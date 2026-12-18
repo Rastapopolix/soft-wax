@@ -66,6 +66,12 @@
 #include "melodee_tables.h"
 
 #include "libc.c"
+/* TEST BUILD: the screen's SPI. lcd.c: lsb / (LCD_BAUD + 1), 4 = 12 MHz (the platform's). ABOUT shows it and the
+ * slowest frame of the last 10 s (drawing and sending), to compare by eye and by number on the FM-1 */
+#ifndef LCD_BAUD
+#define LCD_BAUD 4u                                     /* 12 MHz */
+#endif
+#define SW_LCD_MHZ (60u / (LCD_BAUD + 1u))
 #include "lcd.c"
 #include "gfx.c"
 #include "core.h"            /* (Tessera's header: HALF_FRAMES, the audio profiler; types only, for now) */
@@ -868,7 +874,7 @@ static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, bel
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
-static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+static uint32_t sw_frame_ms, sw_frames, sw_draw_ms, sw_draw_worst, sw_draw_peak, sw_draw_win;   /* (worst: the last 10 s's slowest) */
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED };
@@ -1098,7 +1104,7 @@ static void sw_list_label(void)                         /* a page button held: i
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
-    char t[96];
+    char t[128];
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -1110,7 +1116,11 @@ static void sw_about(void)                              /* the name, the build, 
         return;
     }
     str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
-    str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
+    str_cpy(t, SW_BUILD "\nLCD ", sizeof t);
+    fmt_int(t + str_len(t), (int32_t)SW_LCD_MHZ);
+    str_cpy(t + str_len(t), "MHZ ", 6);
+    fmt_int(t + str_len(t), (int32_t)(sw_draw_worst > sw_draw_peak ? sw_draw_worst : sw_draw_peak));
+    str_cpy(t + str_len(t), " MS\nLOAD ", 12);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
@@ -1361,6 +1371,8 @@ static void sw_draw(void)
     }
     sw_frames++;
     sw_draw_ms = fm1_ms - t;
+    if (sw_draw_ms > sw_draw_peak) sw_draw_peak = sw_draw_ms;
+    if (fm1_ms - sw_draw_win >= 10000u) { sw_draw_win = fm1_ms; sw_draw_worst = sw_draw_peak; sw_draw_peak = 0; }
 }
 
 static void app_redraw(void) { gfx_forget(); }
