@@ -876,6 +876,11 @@ static void bs_show(void);                              /* (with the bass, below
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+/* TEST BUILD (not for merge): the record's frames, for the catch at the bar line. The last 32 frames' starts and times
+ * (frames a second, the average), and each step's frames' average time (frames that began in that 16th, Q4, an
+ * eighth new each time): ABOUT shows the slowest step */
+#define FR_N 32u
+static uint32_t fr_at[FR_N], fr_ms[FR_N], fr_n, fr_step_q4[16], fr_step_n[16];
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED };
@@ -1105,7 +1110,7 @@ static void sw_list_label(void)                         /* a page button held: i
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
-    char t[96];
+    char t[128];
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -1117,10 +1122,27 @@ static void sw_about(void)                              /* the name, the build, 
         return;
     }
     str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
-    str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
+    str_cpy(t, SW_BUILD "\n", sizeof t);
+    fmt_int(t + str_len(t), (int32_t)(60u / (LCD_BAUD + 1u)));
+    str_cpy(t + str_len(t), "MHZ ", 6);
+    {   uint32_t n = fr_n < FR_N ? fr_n : FR_N, i, a = 0, span = n > 1u ? fr_at[(fr_n - 1u) % FR_N] - fr_at[(fr_n - n) % FR_N] : 0u;
+        for (i = 0; i < n; i++) a += fr_ms[i];
+        fmt_int(t + str_len(t), (int32_t)(span ? (n - 1u) * 1000u / span : 0u));
+        str_cpy(t + str_len(t), "FPS ", 6);
+        fmt_int(t + str_len(t), (int32_t)(n ? a / n : 0u));
+    }
+    str_cpy(t + str_len(t), "MS\nLOAD ", 12);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
-    str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
+    str_cpy(t + str_len(t), "\nBY THEO DAINIS\nSTEP ", 24);
+    {   uint32_t i, w = 0;                              /* the step whose frames are slowest */
+        for (i = 1; i < 16u; i++) if (fr_step_q4[i] > fr_step_q4[w]) w = i;
+        fmt_int(t + str_len(t), (int32_t)w + 1);
+        str_cpy(t + str_len(t), " ", 2);
+        fmt_int(t + str_len(t), (int32_t)(fr_step_q4[w] >> 4));
+        str_cpy(t + str_len(t), " MS", 4);
+    }
+    str_cpy(t + str_len(t), "\nAND MELODEE\nGPL-3.0", 24);
     help_wrap(t);
     str_cpy(REC.h_foot, "KNOB 1: < MARK  MANUAL >", sizeof REC.h_foot);
 }
@@ -1373,6 +1395,11 @@ static void sw_draw(void)
     }
     sw_frames++;
     sw_draw_ms = fm1_ms - t;
+    if (sw_page != PG_ABOUT && !REC.help) {
+        uint32_t st = (uint32_t)REC.pos_drawn >> 12;   /* (the 16th the frame began in) */
+        fr_at[fr_n % FR_N] = t; fr_ms[fr_n % FR_N] = sw_draw_ms; fr_n++;
+        fr_step_q4[st] = fr_step_n[st]++ ? fr_step_q4[st] - (fr_step_q4[st] >> 3) + (sw_draw_ms << 1) : sw_draw_ms << 4;
+    }
 }
 
 static void app_redraw(void) { gfx_forget(); }
