@@ -51,5 +51,9 @@ void engine_block(Engine *e, float *L, float *R);      /* BLOCK samples */
 /* after the chord (cl, cr: the voices' sum, GRIT done): chorus, delay, reverb, tape into L, R.
  * engine_block = chord_block + engine_post; the FM-1 splits the voices over its two cores between them. */
 void engine_post(Engine *e, float *cl, float *cr, float *L, float *R);
+/* PROBE (not for main): each part's time, summed (the app reads and clears them). eng_clock: the app's timer, or 0 */
+enum { EP_VOX, EP_GRIT, EP_DRUMS, EP_BASS, EP_PAD, EP_CHORUS, EP_ECHO, EP_REVERB, EP_TAPE, EP_N };
+extern uint32_t (*eng_clock)(void);
+extern volatile uint32_t eng_sum[EP_N];
 
 #endif

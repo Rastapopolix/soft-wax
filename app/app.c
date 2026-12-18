@@ -140,6 +140,7 @@ static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256
  * ABOUT; the half's worst with the loop's 16th it fell on. 0 events, 1 the 16th's step, 2 the stab, 3 the render, 4 the half */
 enum { PRB_EV, PRB_STEP, PRB_STAB, PRB_RENDER, PRB_HALF, PRB_N };
 static volatile uint32_t prb_max[PRB_N], prb_worst_at, prb_step_now;
+static volatile uint32_t eng_n, eng_avg[EP_N];         /* (PROBE: each part's average a block over the last 3 s, in ticks) */
 #define PRB_T0() uint32_t prb_t0 = fm1_ticks()
 #define PRB_END(k) do { uint32_t d_ = fm1_ticks() - prb_t0; if (d_ > prb_max[k]) prb_max[k] = d_; } while (0)
 
@@ -1408,15 +1409,16 @@ static void sw_about(void)                              /* the name, the build, 
     str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
     str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
-    str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
-    {   /* PROBE: the worsts in microseconds (a half: 2902) */
-        static const char *const W[PRB_N] = {" EV ", "\nSTEP ", " STAB ", "\nREND ", "\nHALF "};
-        static const uint8_t ORD[PRB_N] = {PRB_STEP, PRB_STAB, PRB_RENDER, PRB_HALF, PRB_EV};
-        uint32_t k;
-        for (k = 0; k < PRB_N; k++) {
-            if (ORD[k] == PRB_EV) { str_cpy(t + str_len(t), " AT ", 6); fmt_int(t + str_len(t), (int32_t)prb_worst_at); }
-            str_cpy(t + str_len(t), W[ORD[k]], 10); fmt_int(t + str_len(t), (int32_t)(prb_max[ORD[k]] / FM1_TICKS_PER_US));
+    {   /* PROBE: microseconds a 32-frame block (all of it: 725). R: the render's worst in 3 s; the parts: their average
+         * a block over the last 3 s (VOX: the stab's voices, CPU0 with CPU1's wait) */
+        static const char *const W[EP_N] = {"\nVOX ", " GRT ", "\nDRM ", " BAS ", "\nPAD ", " CHO ", "\nECH ", " REV ", "\nTAP "};
+        uint32_t k, sum = 0;
+        str_cpy(t + str_len(t), "% R", 4); fmt_int(t + str_len(t), (int32_t)(prb_max[PRB_RENDER] / FM1_TICKS_PER_US));
+        for (k = 0; k < EP_N; k++) {
+            str_cpy(t + str_len(t), W[k], 10); fmt_int(t + str_len(t), (int32_t)(eng_avg[k] / FM1_TICKS_PER_US));
+            sum += eng_avg[k];
         }
+        str_cpy(t + str_len(t), " ALL ", 8); fmt_int(t + str_len(t), (int32_t)(sum / FM1_TICKS_PER_US));
     }
     help_wrap(t);
     str_cpy(REC.h_foot, "KNOB 1: < MARK  MANUAL >", sizeof REC.h_foot);
@@ -2246,7 +2248,8 @@ static void app_frame(uint32_t m)
     sw_apply();
     if (fm1_ms - load_ms >= 500u) { load_ms = fm1_ms; sw_cpu_peak_q8 = sw_cpu_q8; }
     {   static uint32_t prb_ms; uint32_t k;
-        if (fm1_ms - prb_ms >= 3000u) { prb_ms = fm1_ms; for (k = 0; k < PRB_N; k++) prb_max[k] = 0; prb_worst_at = 0; } }
+        if (fm1_ms - prb_ms >= 3000u) { uint32_t n = eng_n ? eng_n : 1u; prb_ms = fm1_ms; for (k = 0; k < PRB_N; k++) prb_max[k] = 0; prb_worst_at = 0;
+            for (k = 0; k < EP_N; k++) { eng_avg[k] = eng_sum[k] / n; eng_sum[k] = 0; } eng_n = 0; eng_clock = fm1_ticks; } }
     sw_draw();
     while (fm1_ms - m < 15u) {}
 }
@@ -2314,6 +2317,7 @@ static SW_HOT void sw_core1(void *ctx)
 static SW_HOT void sw_render(void)
 {
     int i, on1;
+    uint32_t ep0 = fm1_ticks(), ep1;                    /* (PROBE: the voices, on CPU0 with CPU1's wait, then GRIT) */
     for (i = 0; i < BLOCK; i++) { sw_cl[i] = 0.0f; sw_cr[i] = 0.0f; }
     chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
     on1 = audio_worker_submit(sw_core1, 0);
@@ -2323,7 +2327,9 @@ static SW_HOT void sw_render(void)
         sw_cores = 2;
     } else
         sw_cores = 1;                                   /* (a stalled CPU1's half block is dropped, once) */
+    ep1 = fm1_ticks(); eng_sum[EP_VOX] += ep1 - ep0;
     chord_grit(&E.chord, sw_cl, sw_cr, BLOCK);
+    eng_sum[EP_GRIT] += fm1_ticks() - ep1; eng_n++;
     engine_post(&E, sw_cl, sw_cr, sw_L, sw_R);
 }
 /* ---- the MIDI follower: USB and TRS MIDI in, all channels (the platform's ring, timed: each event plays at its own

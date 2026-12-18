@@ -73,7 +73,7 @@ int main(void)
     down(9); up(9); CHECK(sw_page == PG_PRESETS && !REC.help, "SAVE tapped: PRESETS");
     /* ABOUT: GLO's last page. No settings: its knobs, held or not, touch nothing (they are past K_COUNT) */
     down(7); up(7); down(7); frames(30); select_by(9); up(7); frames(200); CHECK(sw_page == PG_ABOUT && REC.help == 1, "ABOUT, and it stays");
-    CHECK(!strcmp(REC.h_title, "SOFT WAX") && !strncmp(REC.h_line[2], "STEP ", 5) && !strncmp(REC.h_line[4], "HALF ", 5), "its words fit (%s, %s)", REC.h_line[2], REC.h_line[5]);
+    CHECK(!strcmp(REC.h_title, "SOFT WAX") && !strncmp(REC.h_line[2], "VOX ", 4) && !strncmp(REC.h_line[4], "PAD ", 4) && !strncmp(REC.h_line[6], "TAP ", 4), "its words fit (%s, %s)", REC.h_line[2], REC.h_line[5]);
     { uint8_t k0[K_COUNT]; uint32_t j; for (j = 0; j < K_COUNT; j++) k0[j] = knob[j];
       for (j = 1; j < 5u; j++) { turn(j, 1); turn(j, -1); down(1); turn(j, 1); up(1); down(0); up(0); sw_page = PG_ABOUT; }
       turn(1, 1); CHECK(REC.help == 2, "KNOB 1: the manual's code");

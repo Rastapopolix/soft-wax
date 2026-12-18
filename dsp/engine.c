@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the signal path. */
 #include "engine.h"
+uint32_t (*eng_clock)(void);
+volatile uint32_t eng_sum[EP_N];
+#define EP_AT() uint32_t ep_t = eng_clock ? eng_clock() : 0u
+#define EP_ADD(k) do { if (eng_clock) { uint32_t n_ = eng_clock(); eng_sum[k] += n_ - ep_t; ep_t = n_; } } while (0)
 
 void engine_init(Engine *e, int16_t *pool, int pool_samples)
 {
@@ -30,14 +34,19 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
 {
     /* the block's buffers, static: on the FM-1 this runs in the audio interrupt, on its small stack */
     static float sl[BLOCK], sr[BLOCK], dl[BLOCK], dr[BLOCK], rv[BLOCK], pv[BLOCK], wl[BLOCK], wr[BLOCK], ql[BLOCK], qr[BLOCK], xl[BLOCK], xr[BLOCK];
+    EP_AT();
     for (int i = 0; i < BLOCK; i++) { wl[i] = 0.0f; wr[i] = 0.0f; ql[i] = 0.0f; qr[i] = 0.0f; xl[i] = 0.0f; xr[i] = 0.0f; pv[i] = 0.0f; }
     drums_block(&e->drums, ql, qr, xl, xr, BLOCK);     /* (xl, xr: the drums' sends, into the echoes below) */
+    EP_ADD(EP_DRUMS);
     if (e->drums.kick_hit) { e->drums.kick_hit = 0; bass_duck(&e->bass); }   /* the bass dips under each kick */
     bass_block(&e->bass, ql, qr, BLOCK);
+    EP_ADD(EP_BASS);
     for (int k = 0; k < VOICES; k++)                    /* a chord still held (HAND: a key down): the pad keeps on */
         if (e->chord.v[k].on && !e->chord.v[k].choke && e->chord.v[k].amp.stage > 0 && e->chord.v[k].amp.stage < 3) { pad_hold(&e->pad); break; }
     pad_block(&e->pad, ql, qr, pv, BLOCK);             /* (pv: its send into the reverb, below) */
+    EP_ADD(EP_PAD);
     chorus_block(&e->chorus, cl, cr, BLOCK);
+    EP_ADD(EP_CHORUS);
     const ChordBlock *lb = &e->chord.blk;               /* MOVE / MOVE 2 on the echoes and the reverb (chord_prep's, this block) */
     float target = fm_maxf(clampf(e->m.send + 0.5f * lb->send_lfo, 0.0f, 1.0f), e->throw_g);
     for (int i = 0; i < BLOCK; i++) {
@@ -71,13 +80,16 @@ SW_HOT void engine_post(Engine *e, float *cl, float *cr, float *L, float *R)
         L[i] = e->m.dry * cl[i] + dl[i];
         R[i] = e->m.dry * cr[i] + dr[i];
     }
+    EP_ADD(EP_ECHO);
     reverb_block(&e->reverb, rv, wl, wr, BLOCK);
+    EP_ADD(EP_REVERB);
     float rvl = clampf(e->m.rv_level + 0.6f * lb->rev_lfo, 0.0f, 1.2f);
     for (int i = 0; i < BLOCK; i++) {
         L[i] = (L[i] + wl[i] * rvl + ql[i]) * e->m.master;
         R[i] = (R[i] + wr[i] * rvl + qr[i]) * e->m.master;
     }
     tape_block(&e->tape, L, R, BLOCK);
+    EP_ADD(EP_TAPE);
 }
 
 SW_HOT void engine_block(Engine *e, float *L, float *R)
