@@ -86,8 +86,52 @@ int main(void)
         turn1(-1); ok(REC.help == 3u, "further left: stays");
         turn1(1); ok(REC.help == 1u, "right: the words");
         turn1(1); ok(REC.help == 2u && !strcmp(REC.h_title, "MANUAL"), "right again: the manual's code");
-        turn1(1); ok(REC.help == 2u, "further right: stays");
+        turn1(1); ok(REC.help == 3u && REC.h_pic && !strcmp(REC.h_foot, "1 SEEKING THE OX"), "further right: the first ox-herding picture");
+        turn1(1); ok(REC.help == 3u && !strcmp(REC.h_foot, "2 FINDING THE TRACKS"), "and on: the second (all ten, always)");
         turn1(-1);
+        turn1(-1); ok(REC.help == 2u, "left: the code again");
+        turn1(-1);
+    }
+
+    /* the ten ox-herding pictures: past the code, all ten; the sixth the mark itself; the names round the rim */
+    {
+        static const char *const NAME[10] = {"1 SEEKING THE OX", "2 FINDING THE TRACKS", "3 SEEING THE OX", "4 CATCHING THE OX", "5 TAMING THE OX",
+                                             "6 RIDING HOME", "7 THE OX FORGOTTEN", "8 BOTH FORGOTTEN", "9 BACK TO THE SOURCE", "10 INTO THE MARKET"};
+        uint32_t k;
+        sw_day = 0; sw_theme(); sw_page = PG_ABOUT; ab_view = 0; frames(2);
+        for (int t = 0; t < 14; t++) turn1(1);
+        ok(ab_view == 11 && REC.help == 3u && !strcmp(REC.h_foot, NAME[9]), "all ten, the tenth last; no further");
+        for (k = 0; k < 10u; k++) {
+            ab_view = 2 + (int32_t)k; frames(3);
+            ok(!strcmp(REC.h_foot, NAME[k]), "each picture: its number and name");
+            {   /* round the rim: every pixel of the name between the picture (88) and the screen's edge (120), none lost */
+                static uint16_t ring[240 * 240];
+                int in = 0, out = 0, lo = 999, hi = 0;
+                memset(ring, 0, sizeof ring);
+                rec_strip_arc(ring, 0, 240, NAME[k], REC_ARC_RB, 1, 1);   /* (with its halo: the widest it draws) */
+                for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x++) if (ring[y * 240 + x]) {
+                    int d2 = (2 * x - 239) * (2 * x - 239) + (2 * y - 239) * (2 * y - 239), d = (int)fm_sqrtf((float)d2) / 2;
+                    if (d > 92 && d < 112) in++; else out++;
+                    if (y < lo) lo = y;
+                    if (y > hi) hi = y;
+                }
+                ok(in > 60 && !out && lo > 120, "the name round the bottom of the rim, inside the screen, clear of the picture");
+            }
+            if (k == 5u) ok(!REC.h_pic, "the sixth: the herdboy, the mark itself");
+            else {
+                ok(REC.h_pic == ox_buf && ox_unpack(k) == sizeof ox_buf, "unpacked whole, its bytes all used");
+                uint32_t ink = 0; for (uint32_t i = 0; i < sizeof ox_buf; i++) ink += (uint32_t)__builtin_popcount(ox_buf[i]);
+                ok(ink > 1500u && ink < 20000u, "ink on paper, not a blank");
+            }
+        }
+        { int o = 120 - MARK_ABOUT_N / 2, st = (MARK_ABOUT_N + 7) / 8, ink = 0, hit = 0;   /* drawn as the mark is */
+          ab_view = 2; frames(6); uint16_t black = swap16(SW_BLACK);
+          for (int y = 0; y < MARK_ABOUT_N; y++) for (int x = 0; x < MARK_ABOUT_N; x++)
+              if ((ox_buf[y * st + (x >> 3)] >> (x & 7)) & 1) { ink++; hit += fb[(o + y) * 240 + o + x] == black; }
+          ok(ink > 1500 && hit == ink, "the first picture drawn on the card, in ink"); }
+        for (int t = 0; t < 14; t++) turn1(-1);
+        ok(ab_view == -1 && REC.help == 3u && !REC.h_pic, "all the way left: the herdboy, as ever");
+        ab_view = 0; frames(2);
     }
 
     /* SAVE + OCT+: the mark on the label, and back */

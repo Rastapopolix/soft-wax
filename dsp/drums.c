@@ -50,6 +50,7 @@ void drums_hit(Drums *d, int k, float vel)
     float hz = DR_HZ[k] * fm_exp2f(p->tune * (1.0f / 12.0f)), dec = fm_maxf(p->decay, 0.005f);
     v->on = 1;
     v->vel = vel * p->level;
+    if (k == DR_KICK && v->vel > 0.0f) d->kick_hit = 1;
     v->sg = -1.0f;
     if (k == DR_SNARE && d->throw_armed) { v->sg = 1.0f; d->throw_armed = 0; }   /* a throw: this hit alone */
     v->amp = 1.0f;
@@ -167,6 +168,11 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int 
             L[i] += y * pl; R[i] += y * pr;
             if (s > 0.0f) { XL[i] += y * sl; XR[i] += y * sr; }
         }
+        /* the falls that never end by themselves (the click, the pitch's drop) go to 0 under -120 dB: left to fall they
+         * reach denormals, each sample of which costs the FPU many times a normal one (the kick: 20 x, for most of its
+         * tail; Theo's overload on the bar's top, with the loop's 16ths 1 and 9 kicked) */
+        if (v->ne < 1e-6f) v->ne = 0.0f;
+        if (v->pe < 1e-6f && v->pe > -1e-6f) v->pe = 0.0f;
         if (v->amp < 0.0005f && (k != DR_SNARE || v->ne < 0.0005f)) v->on = 0;   /* -66 dB: done */
     }
 }

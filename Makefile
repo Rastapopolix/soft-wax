@@ -3,7 +3,7 @@
 # -ffp-contract=off: the FM-1 has no fused multiply-add, so the PC computes the same samples.
 CFLAGS ?= -O2 -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -std=c11 -ffp-contract=off
 CFLAGS += -Itessera/firmware/src/x0x
-SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/drums.c dsp/bass.c dsp/engine.c
+SRC = dsp/chord.c dsp/delay.c dsp/space.c dsp/drums.c dsp/bass.c dsp/pad.c dsp/engine.c
 
 build/render: host/render.c $(SRC) dsp/*.h
 	@mkdir -p build
@@ -32,12 +32,20 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/hold_test
 	python3 tests/app_host.py tests/answer_test.c build/answer_test
 	./build/answer_test
+	python3 tests/app_host.py tests/loopq_test.c build/loopq_test
+	./build/loopq_test
+	python3 tests/app_host.py tests/grown_test.c build/grown_test
+	./build/grown_test
 	python3 tests/app_host.py tests/pages_test.c build/pages_test
 	./build/pages_test
 	python3 tests/app_host.py tests/drums_test.c build/drums_test
 	./build/drums_test
 	python3 tests/app_host.py tests/bass_test.c build/bass_test
 	./build/bass_test
+	python3 tests/app_host.py tests/bsteps_test.c build/bsteps_test
+	./build/bsteps_test
+	python3 tests/app_host.py tests/pad_test.c build/pad_test
+	./build/pad_test
 	python3 tests/app_host.py tests/tabs_test.c build/tabs_test
 	./build/tabs_test
 	python3 tests/app_host.py tests/menus_test.c build/menus_test
@@ -76,6 +84,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/lfo_test
 	python3 tests/app_host.py tests/usbhost_test.c build/usbhost_test
 	./build/usbhost_test
+	python3 tests/app_host.py tests/mixer_test.c build/mixer_test
+	./build/mixer_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
@@ -93,7 +103,7 @@ clean:
 	rm -rf build out
 .PHONY: boot-picture demos test screens clean pdf
 
-pdf:                                                    # the manual's and the cheat sheet's PDFs (Playwright, Chromium)
+pdf:                                                    # the manual's and the cheat sheet's PDFs (Playwright, Chromium): CI makes them for the site; not committed
 	python3 tools/gen_manual.py
 	python3 tools/gen_cheatsheet.py
 	python3 tools/gen_pdf.py

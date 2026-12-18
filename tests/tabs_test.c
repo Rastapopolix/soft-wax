@@ -33,7 +33,7 @@ int main(void)
             snprintf(what, sizeof what, "%s held: the foot its pages, %s lit", PAGE_NAME[PB_LIST[b][0]], PAGE_NAME[PB_LIST[b][k]]);
             ok(same, what);
             if (!same) printf("  foot: %u tabs, %u lit: %s %s\n", REC.k_tab_n, REC.k_tab_on, REC.k_tabs[0], REC.k_tab_n > 1 ? REC.k_tabs[1] : "");
-            if (PB_LIST[b][k] != PG_STEPS && PB_LIST[b][k] != PG_PERFORM) {
+            if (PB_LIST[b][k] != PG_STEPS && PB_LIST[b][k] != PG_BSTEPS && PB_LIST[b][k] != PG_PERFORM) {   /* (STEPS, BSTEP: the record stopped at STEP, its dial up) */
                 snprintf(what, sizeof what, "%s: no knob marked, none turned", PAGE_NAME[PB_LIST[b][k]]);
                 ok(!REC.k_mark, what);
             }
@@ -44,7 +44,7 @@ int main(void)
     }
     {   /* KIT, alone (the page whose fourth knob is number 99): not marked */
         sw_page = PG_KIT; sw_turned = 0; sw_turned_ms = fm1_ms; frames(3);
-        ok(!REC.k_mark && REC.k_tab_n == 7u && !strcmp(REC.k_tabs[REC.k_tab_on], "KIT"), "KIT: its tabs (ARP's seven), no knob marked");
+        ok(!REC.k_mark && REC.k_tab_n == 5u && !strcmp(REC.k_tabs[REC.k_tab_on], "KIT"), "KIT: its tabs (ARP's five), no knob marked");
     }
     printf("tabs_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;

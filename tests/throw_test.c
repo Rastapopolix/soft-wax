@@ -58,7 +58,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
     ok(knob[K_DR_THROW] == TH_STAB && !knob[K_SN_SEND] && !knob[K_HAT_SEND] && !knob[K_PC_SEND], "power-on: THROW the stab, no sends");
-    ok(pb_at(4, PG_DSEND) == 4u, "SENDS: ARP's fourth page (the drums', then the bass's)");
+    ok(pb_at(4, PG_DSEND) == 4u, "SENDS: ARP's fourth page (the drums' button)");
 
     /* the drums alone, the chord kept out of the echoes (ECHO SEND 0): with no sends, nothing reaches the delay */
     knob[K_SEND] = 0; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_FEEDBACK] = 40;
@@ -133,10 +133,16 @@ int main(void)
     {
         static uint8_t s[PR_SLOT_LEN]; uint16_t key[K_FD_SLOT]; pr_keys(key);
         knob[K_DR_THROW] = TH_BOTH; knob[K_SN_SEND] = 14; knob[K_HAT_SEND] = 3; knob[K_PC_SEND] = 20; knob[K_FEEDBACK] = 33;
-        pr_pack(s);
+        pr_pack(s);                                     /* v5: in the main list */
         knob[K_DR_THROW] = TH_STAB; knob[K_SN_SEND] = knob[K_HAT_SEND] = knob[K_PC_SEND] = 0;
         pr_unpack(s, key);
         ok(knob[K_DR_THROW] == TH_BOTH && knob[K_SN_SEND] == 14 && knob[K_HAT_SEND] == 3 && knob[K_PC_SEND] == 20, "a preset keeps THROW and the sends");
+        { uint32_t a; for (a = 0; PR5_ORDER[a] != K_ID[K_DR_THROW]; a++) {} s[PS5_KNOB + a] = 200; }   /* out of range: held to the top */
+        pr_unpack(s, key); ok(knob[K_DR_THROW] == TH_COUNT - 1u, "a v5 value past the top: held there");
+        knob[K_DR_THROW] = TH_BOTH; pr_pack4(s);         /* v4: at PS3_EXTRA */
+        knob[K_DR_THROW] = TH_STAB; knob[K_SN_SEND] = knob[K_HAT_SEND] = knob[K_PC_SEND] = 0;
+        pr_unpack(s, key);
+        ok(knob[K_DR_THROW] == TH_BOTH && knob[K_SN_SEND] == 14 && knob[K_HAT_SEND] == 3 && knob[K_PC_SEND] == 20, "a v4 preset keeps THROW and the sends (502 .. 505)");
         ok(knob[K_FEEDBACK] == 33, "and the knob list as before");
         for (int i = 0; i < (int)PS3_EXTRA_N; i++) s[PS3_EXTRA + i] = 0;    /* a slot saved before them */
         pr_unpack(s, key);
