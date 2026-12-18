@@ -119,12 +119,15 @@ int main(void)
     /* presets: PAD's four in a slot's knob list (LEVEL's and TONE's FINE eighths too); a slot from before it loads it off */
     {
         static uint8_t s[512];
-        uint32_t k, n = 0;
-        for (k = 0; k < K_COUNT; k++) n += K_ID[k] && !pr_extra(k);
-        ok(n <= 114u, "every kept setting fits a v4 slot's knob list (PS4_N)");
-        ok(pr_fine_id(K_ID[K_PD_LEVEL]) && pr_fine_id(K_ID[K_PD_TONE]), "LEVEL's and TONE's eighths kept");
+        uint32_t k;
+        ok(pr5_fine_at(K_ID[K_PD_LEVEL]) < PS5_FINE && pr5_fine_at(K_ID[K_PD_TONE]) < PS5_FINE, "LEVEL's and TONE's eighths kept (v5)");
         knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 3; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
         pr_pack(s);
+        knob[K_PD_LEVEL] = 0; knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; knob[K_PD_TONE] = 8; knob_f[K_PD_LEVEL] = knob_f[K_PD_TONE] = 0;
+        pr_unpack(s, 0);
+        ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15 && knob_f[K_PD_LEVEL] == 5 && knob_f[K_PD_TONE] == 3, "a v5 slot keeps PAD, LEVEL's and TONE's FINE");
+        knob[K_PD_LEVEL] = 9; knob[K_PD_OCT] = 3; knob[K_PD_PITCH] = 3; knob[K_PD_TONE] = 15; knob_f[K_PD_LEVEL] = 5; knob_f[K_PD_TONE] = 3;
+        pr_pack4(s);                                    /* (a v4 slot: the IDs 129's semitones were kept under) */
         knob[K_PD_LEVEL] = 0; knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = 7; knob[K_PD_TONE] = 8; knob_f[K_PD_LEVEL] = knob_f[K_PD_TONE] = 0;
         pr_unpack(s, 0);
         ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
@@ -145,7 +148,7 @@ int main(void)
     ok(streq(K_NAME[K_PD_LEVEL], "PAD LEVEL") && streq(K_NAME[K_PD_TONE], "PAD TONE") && streq(PR_KEY_NAME[K_PD_PITCH], "PAD PITCH"), "PAD's names in place");
     ok(streq(K_SHORT[K_PD_OCT], "POCT") && streq(K_SHORT[K_COUNT - 1], "BOOT") && streq(K_NAME[K_COUNT - 1], "POWER ON") && streq(PR_KEY_NAME[K_COUNT - 1], "POWER ON"), "short names and names end where they should");
     ok(K_MAX[K_PD_OCT] == 4 && K_MAX[K_PD_TONE] == 20 && K_MAX[K_PR_START] == 1 && K_MAX[K_BS_MOVE] == 20, "ranges in place");
-    ok(streq(PAGE_NAME[PG_PAD], "PAD") && streq(PAGE_NAME[PG_BASS], "BASS") && streq(PAGE_NAME[PG_ABOUT], "ABOUT") && PG_PAD * 4u == K_PD_LEVEL, "the PAD page where its knobs are");
+    ok(streq(PAGE_NAME[PG_PAD], "PAD") && streq(PAGE_NAME[PG_BASS], "BASS") && streq(PAGE_NAME[PG_ABOUT], "ABOUT") && PG_PAD * 4u == K_PD_OCT && PG_MIXER * 4u + 3u == K_PD_LEVEL, "the PAD page where its knobs are (its LEVEL on MIXER)");
     printf("pad: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
