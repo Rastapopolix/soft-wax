@@ -135,6 +135,12 @@ extern uint8_t _resource_start[], _resource_end[];     /* the audio working aren
 static Engine E;
 static Record REC;                                      /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
+/* PROBE (not for main): where a half's time goes on the FM-1, in TIMER4 ticks. The worst of each over 3 s, shown on
+ * ABOUT; the half's worst with the loop's 16th it fell on. 0 events, 1 the 16th's step, 2 the stab, 3 the render, 4 the half */
+enum { PRB_EV, PRB_STEP, PRB_STAB, PRB_RENDER, PRB_HALF, PRB_N };
+static volatile uint32_t prb_max[PRB_N], prb_worst_at, prb_step_now;
+#define PRB_T0() uint32_t prb_t0 = fm1_ticks()
+#define PRB_END(k) do { uint32_t d_ = fm1_ticks() - prb_t0; if (d_ > prb_max[k]) prb_max[k] = d_; } while (0)
 
 /* ---- the knob pages: eight pages of four knobs. SELECT turns the pages; ALGORITHM is CHORD and PRESETS ENGINE on
  * every page. VOICE's four are the engine's own (each engine keeps its own) ---- */
@@ -1136,7 +1142,7 @@ static void sw_list_label(void)                         /* a page button held: i
 static int32_t ab_view;                                 /* ABOUT: KNOB 1 turned: -1 the maker's mark, 0 the words, 1 the manual's code */
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
-    char t[96];
+    char t[200];
     if (ab_view > 0) {
         str_cpy(REC.h_title, "MANUAL", sizeof REC.h_title);
         str_cpy(REC.h_foot, "KNOB 1: BACK", sizeof REC.h_foot);
@@ -1151,7 +1157,15 @@ static void sw_about(void)                              /* the name, the build, 
     str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
-    str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
+    {   /* PROBE: the worsts in microseconds (a half: 2902) */
+        static const char *const W[PRB_N] = {" EV ", "\nSTEP ", " STAB ", "\nREND ", "\nHALF "};
+        static const uint8_t ORD[PRB_N] = {PRB_STEP, PRB_STAB, PRB_RENDER, PRB_HALF, PRB_EV};
+        uint32_t k;
+        for (k = 0; k < PRB_N; k++) {
+            if (ORD[k] == PRB_EV) { str_cpy(t + str_len(t), " AT ", 6); fmt_int(t + str_len(t), (int32_t)prb_worst_at); }
+            str_cpy(t + str_len(t), W[ORD[k]], 10); fmt_int(t + str_len(t), (int32_t)(prb_max[ORD[k]] / FM1_TICKS_PER_US));
+        }
+    }
     help_wrap(t);
     str_cpy(REC.h_foot, "KNOB 1: < MARK  MANUAL >", sizeof REC.h_foot);
 }
@@ -1924,6 +1938,8 @@ static void app_frame(uint32_t m)
     }
     sw_apply();
     if (fm1_ms - load_ms >= 500u) { load_ms = fm1_ms; sw_cpu_peak_q8 = sw_cpu_q8; }
+    {   static uint32_t prb_ms; uint32_t k;
+        if (fm1_ms - prb_ms >= 3000u) { prb_ms = fm1_ms; for (k = 0; k < PRB_N; k++) prb_max[k] = 0; prb_worst_at = 0; } }
     sw_draw();
     while (fm1_ms - m < 15u) {}
 }
@@ -2136,10 +2152,12 @@ static uint32_t sw_gate_left, sw_pend, sw_pend_vel;
 static uint32_t sw_loop_gate, sw_loop_vel;              /* LOOP's place: its length and velocity (0: GROOVE's) */
 static void sw_groove_stab(uint32_t accent)
 {
+    PRB_T0();
     sw_stab((int)sw_root, sw_loop_vel ? 0.3f + 0.7f * (float)sw_loop_vel / 127.0f : accent ? 0.9f : 0.75f);
     rec_stab(&REC, sw_vpos16());
     sw_gate_left = sw_loop_gate ? sw_loop_gate : (1u + (sw_kv[K_GATE] & 3u)) * (knob[K_PATTERN] == PAT_ONE ? 4u : 1u);   /* (ONE: x 4) */
     an_hear(sw_root, sw_loop_vel ? sw_loop_vel : accent ? 115u : 95u, sw_gate_left);   /* (ANSWER repeats the groove's and the loop's stabs too) */
+    PRB_END(PRB_STAB);
 }
 static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars % (n / 16u)) * 16u + sw_step) % n; }
 /* DRUMS: Tessera's ATLAS maps (gen_atlas_banks.h: 25 kick / snare / hat patterns a genre, Grids' layout; read from
@@ -2450,6 +2468,8 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     uint32_t i, j;
     (void)t_out;
+    PRB_T0();
+    uint32_t prb_t1;
     usb_in_have = 0;
 #if MELODEE_USB_AUDIO
     if (ua.play_alt && ua.play_ready && usb.up && usb.config && !usb.suspended) {
@@ -2470,6 +2490,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         }
     }
     sw_midi();
+    PRB_END(PRB_EV);
     float vol = (float)sw_master * (32767.0f / 1024.0f);
     for (j = 0; j + BLOCK <= n; j += BLOCK) {
         /* the bar turns always (the record); PLAY: stabs on the offbeat eighths (16ths 2, 6, 10, 14), a 16th long.
@@ -2485,7 +2506,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             if (sw_q8 >= f) {
                 sw_q8 -= f;
                 if (sw_q8 >= f) sw_q8 = 0;
-                sw_step_on();
+                prb_t1 = fm1_ticks(); sw_step_on(); prb_t1 = fm1_ticks() - prb_t1; if (prb_t1 > prb_max[PRB_STEP]) prb_max[PRB_STEP] = prb_t1;
                 mo_pc = 0;
                 mo_pulses(f, sw_q8);
             }
@@ -2516,7 +2537,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             } else E.chord.p.lfo2_lock = -1.0f;
         }
         usb_in_take(j);
-        sw_render();
+        prb_t1 = fm1_ticks(); sw_render(); prb_t1 = fm1_ticks() - prb_t1; if (prb_t1 > prb_max[PRB_RENDER]) prb_max[PRB_RENDER] = prb_t1;
         sw_vis_turn(f);
         rec_cut(&REC, sw_vpos16(), E.delay.vis, E.delay.vis_n, E.m.wet);   /* the echoes cut into the grooves */
         E.delay.vis[0] = E.delay.vis[1] = E.delay.vis[2] = E.delay.vis[3] = 0.0f;
@@ -2526,6 +2547,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
             out[2u * (j + i) + 1u] = (int32_t)(fm_clampf(sw_R[i], -1.0f, 1.0f) * vol);
         }
     }
+    {   uint32_t d_ = fm1_ticks() - prb_t0; if (d_ > prb_max[PRB_HALF]) { prb_max[PRB_HALF] = d_; prb_worst_at = knob[K_PATTERN] == PAT_LOOP ? sw_step_now() + 1u : sw_step + 1u; } }
 }
 #if MELODEE_USB_AUDIO
 static const int32_t *app_audio_stems(void) { return 0; }   /* (the computer records Soft Wax's stereo mix) */
