@@ -874,7 +874,9 @@ static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, bel
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_look_ms;                             /* SAVE + HOME pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
-static uint32_t sw_frame_ms, sw_frames, sw_draw_ms, sw_draw_worst, sw_draw_peak, sw_draw_win;   /* (worst: the last 10 s's slowest) */
+static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
+#define FR_N 32u                                        /* TEST: the record's last 32 frames (not ABOUT, not a card): their starts, their times */
+static uint32_t fr_at[FR_N], fr_ms[FR_N], fr_n;
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED };
@@ -1116,11 +1118,18 @@ static void sw_about(void)                              /* the name, the build, 
         return;
     }
     str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
-    str_cpy(t, SW_BUILD "\nLCD ", sizeof t);
+    str_cpy(t, SW_BUILD "\n", sizeof t);              /* TEST: 20MHZ 14FPS 55MS: the screen's speed; the record's frames a
+                                                         * second and the average time each took to draw and send */
     fmt_int(t + str_len(t), (int32_t)SW_LCD_MHZ);
     str_cpy(t + str_len(t), "MHZ ", 6);
-    fmt_int(t + str_len(t), (int32_t)(sw_draw_worst > sw_draw_peak ? sw_draw_worst : sw_draw_peak));
-    str_cpy(t + str_len(t), " MS\nLOAD ", 12);
+    {   uint32_t n = fr_n < FR_N ? fr_n : FR_N, i, a = 0, span;
+        span = n > 1u ? fr_at[(fr_n - 1u) % FR_N] - fr_at[(fr_n - n) % FR_N] : 0u;
+        for (i = 0; i < n; i++) a += fr_ms[i];
+        fmt_int(t + str_len(t), (int32_t)(span ? (n - 1u) * 1000u / span : 0u));
+        str_cpy(t + str_len(t), "FPS ", 6);
+        fmt_int(t + str_len(t), (int32_t)(n ? a / n : 0u));
+    }
+    str_cpy(t + str_len(t), "MS\nLOAD ", 12);
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
@@ -1371,8 +1380,7 @@ static void sw_draw(void)
     }
     sw_frames++;
     sw_draw_ms = fm1_ms - t;
-    if (sw_draw_ms > sw_draw_peak) sw_draw_peak = sw_draw_ms;
-    if (fm1_ms - sw_draw_win >= 10000u) { sw_draw_win = fm1_ms; sw_draw_worst = sw_draw_peak; sw_draw_peak = 0; }
+    if (sw_page != PG_ABOUT && !REC.help) { fr_at[fr_n % FR_N] = t; fr_ms[fr_n % FR_N] = sw_draw_ms; fr_n++; }
 }
 
 static void app_redraw(void) { gfx_forget(); }
