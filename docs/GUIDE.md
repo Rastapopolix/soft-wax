@@ -843,12 +843,17 @@ key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it
    hold it. The hits show as notches on the record's rim, with the root's letter where it changes.
 3. Press **REC** again to stop recording. The loop plays on.
 
-A key played over a playing loop moves the whole loop to that root.
+**Playing over the loop** (REC off): a key is heard at once, and the loop's stabs take its root for the rest of the
+bar, in the loop's own rhythm. Play a few keys in time and the loop follows your phrase; stop, and at the next bar line
+the recorded roots come back, the bass with them. A key in the bar's last beat carries through the next bar too, so a
+pickup into the one isn't lost. Hold a key over the bar line and it goes on until you let go and that bar ends. Nothing
+is changed in the loop: to move all of it, turn LOOP TRANSPOSE (LOOP page).
 
 **In NOTES mode** (KEYS page, KEYS MODE) the loop records each hand you play as well as its lowest note: played back, every
 place sounds with the voicing it was recorded with, and LOOP SHIFT moves the voicing too. A loop keeps up to three
-voicings; a fourth replaces the one used least. Playing over a running loop (not recording) changes the voicing only
-until the next place that has its own. Places recorded in CHORDS mode keep the held voicing. A key on the STEPS page
+voicings; a fourth replaces the one used least. Playing over a running loop (not recording) works as above, with your
+hand: its voicing for the bar, then the recorded voicings (and the hand from before) again. Places recorded in CHORDS
+mode keep the held voicing. A key on the STEPS page
 gives that place the hand's voicing too.
 
 **SEQ: LOOP**
