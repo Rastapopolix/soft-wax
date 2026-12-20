@@ -235,7 +235,13 @@ static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number;
     return (uint8_t)(best + 1u);
 }
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
-static volatile int32_t lp_live;                        /* a key played over it: semitones */
+static volatile int32_t lp_live;                        /* a transposition kept over it, in semitones (none now: lp_over) */
+/* a key over a playing LOOP, REC off (Theo 2026-12-21: it used to move the whole loop for good): heard at once, and
+ * the loop's stabs take its root (NOTES: its hand) till the bar ends; pressed in the bar's last beat, the next bar
+ * too; held, till let go and that bar ends. Then the recorded roots and voicings again. LOOP TRANSPOSE moves it all */
+static volatile uint8_t lp_over, lp_over_root, lp_over_stab, lp_over_held;   /* on; the root; its own stab not yet followed by the
+                                                         * loop's; a white key held now */
+static volatile uint32_t lp_over_until, lp_over_own, lp_over_was;   /* the bar it ends on (sw_bars); the hand; the hand before */
 static volatile uint32_t lp_root_due;                   /* a load or PLAY: the root from the loop at the next 16th (lp_root_take) */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
 static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PATTERNS ? p : 0u]; }
@@ -1115,6 +1121,12 @@ static void bt_key_down(uint32_t i);
 static int bt_play_note_v(uint32_t v);
 static float rec_key_pos;                               /* (where in the loop it went down, 16ths) */
 static uint32_t sw_bars;                                /* (the bar count, defined with the bar's clock) */
+static void lp_over_on(uint32_t bars, uint32_t was)     /* a key over a playing LOOP: its root (and hand) for bars */
+{
+    if (!lp_over) lp_over_was = was;                    /* (the hand before: back with the loop) */
+    lp_over_root = (uint8_t)sw_root; lp_over_own = sw_own; lp_over_stab = 1;
+    lp_over_until = sw_bars + bars; lp_over = 1;
+}
 static volatile uint32_t sw_q8;
 static uint32_t sw_step_now(void);
 
@@ -2019,7 +2031,7 @@ static void app_frame(uint32_t m)
                 if (knob[K_BS_MODE] != BM_STEPS) { knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; }   /* (from what's placed: no copy) */
                 if (!sw_groove) { sw_groove = 1; if (!sw_sync) { sw_restart = 1; } }
             } else if (!lp_arm) {
-                lp_arm = 1; knob[K_PATTERN] = PAT_LOOP; lp_live = 0;
+                lp_arm = 1; knob[K_PATTERN] = PAT_LOOP; lp_live = 0; lp_over = 0;
                 if (!sw_groove) { sw_groove = 1; if (!sw_sync) { sw_restart = 1; } }
                 sw_page = PG_LOOP; sw_turned = K_LP_QUANT + 1u; sw_turned_ms = fm1_ms;
             } else lp_arm = 0;
@@ -2293,7 +2305,7 @@ static void app_frame(uint32_t m)
             uint32_t loop = knob[K_PATTERN] == PAT_LOOP && sw_groove;
             sw_root = 41u + i;                         /* (OCTAVE and TRANSPOSE: on the notes, chord_notes) */
             if (knob[K_KMODE]) {                        /* NOTES: this key joins the hand held (a new hand: none held) */
-                uint32_t own = notes & sw_white_mask() & ~bit ? sw_own : 0u, j, n = 0;
+                uint32_t own = notes & sw_white_mask() & ~bit ? sw_own : 0u, j, n = 0, own_was = sw_own;
                 float nt[CHORD_MAX];
                 own |= 1u << sw_white(i);
                 for (j = 0; j < 32u; j++) if ((own >> j) & 1u && ++n > NOTES_MAX[knob[K_ENGINE] % ENG_TYPES]) own &= ~(1u << j);   /* (the CPU's most) */
@@ -2301,7 +2313,13 @@ static void app_frame(uint32_t m)
                 E.chord.p.own = own; E.chord.p.own_shift = 0;   /* (at once: the stab below reads it) */
                 chord_notes(&E.chord.p, 0, nt);
                 sw_root = (uint32_t)((int)nt[0] - E.chord.p.transpose);   /* the lowest: the bass's, ANSWER's, the loop's root */
-                loop = 0;                               /* (over a LOOP: the voicing changes, not its roots) */
+                if (loop && !lp_arm && sw_page != PG_STEPS) {   /* over a playing LOOP: this hand, for the bar (lp_over) */
+                    sw_key_down = i + 1u;
+                    lp_over_on(sw_step >= 12u ? 2u : 1u, own_was);
+                    ev_put(EV_STAB, sw_root);
+                    continue;
+                }
+                loop = 0;
                 if (!sw_live() && !lp_arm && sw_page != PG_STEPS) { sw_key_down = i + 1u; continue; }
             }
             sw_key_down = i + 1u;
@@ -2322,9 +2340,9 @@ static void app_frame(uint32_t m)
                 rec_key_at = at; rec_key_pos = pos;
                 if (at != sw_step_now()) lp_skip = at;   /* (rounded on: not stabbed again when the loop gets there) */
                 ev_put(EV_STAB, sw_root);
-            } else if (loop) {                          /* over the LOOP: it moves (its first root to this key) */
-                uint32_t r0 = lp_first();
-                if (r0) lp_live = (int32_t)sw_root - (int32_t)r0;
+            } else if (loop) {                          /* over a playing LOOP: heard now, the loop on it for the bar */
+                lp_over_on(sw_step >= 12u ? 2u : 1u, sw_own);   /* (the bar's last beat: the next bar too) */
+                ev_put(EV_STAB, sw_root);
             } else if (sw_live()) ev_put(EV_STAB, sw_root);   /* (stopped, or HAND: the key plays) */
         } else if (bt_key == i + 1u && !(notes & bit)) {   /* the bass's key let go: REC, the note's length (1 .. 16) */
             bt_key = 0;
@@ -2339,6 +2357,7 @@ static void app_frame(uint32_t m)
         } else if (knob[K_KMODE] && !(notes & bit) && sw_key_down && !(notes & sw_white_mask()) && rec_key_at >= LP_MAX) {
             sw_key_down = 0;                            /* NOTES: the hand let go, all of it */
             if (sw_live()) ev_put(EV_RELEASE, 0);
+            else if (lp_over && lp_over_stab) { lp_over_stab = 0; ev_put(EV_RELEASE, 0); }   /* (its own stab, the loop not yet on) */
         } else if (!knob[K_KMODE] && sw_key_down == i + 1u && !(notes & bit)) {
             sw_key_down = 0;
             if (rec_key_at < LP_MAX) {                  /* REC: the key's length, in 16ths (1 .. 16) */
@@ -2350,8 +2369,11 @@ static void app_frame(uint32_t m)
                 rec_key_at = LP_MAX;
                 ev_put(EV_RELEASE, 0);
             } else if (sw_live()) ev_put(EV_RELEASE, 0);
+            else if (lp_over && lp_over_stab) { lp_over_stab = 0; ev_put(EV_RELEASE, 0); }   /* (its own stab, the loop not yet on) */
         }
     }
+    lp_over_held = (notes & sw_white_mask()) != 0u;     /* (a key held over the LOOP: it goes on at the bar line) */
+    if (!sw_groove) lp_over = 0;                        /* (stopped: over) */
     {   /* the moves of macro keys let go glide back: a whole move in 0.2 s */
         uint32_t mm, j, dt = fm1_ms - mc_ms;
         float g = (float)(dt > 100u ? 100u : dt) * (1.0f / 200.0f);
@@ -3295,6 +3317,12 @@ static void lp_root_take(void)
     sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
     bs_broot = sw_root;                                 /* (FOLLOW BAR: this bar's too, till its first stab) */
 }
+static void lp_over_off(void)                           /* a key's bar over the LOOP done: the recorded roots and hands */
+{
+    lp_over = 0; lp_over_stab = 0;
+    if (knob[K_KMODE]) { sw_own = lp_over_was; E.chord.p.own = sw_own; E.chord.p.own_shift = 0; }
+    lp_root_due = 1;                                    /* (the bass: the loop's root from the bar's one) */
+}
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
     uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u;
@@ -3303,7 +3331,11 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
     if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
     an_tick();
-    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; bt_hp = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
+    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; bt_hp = 0; lp_over = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
+    if (lp_over && !sw_step && (int32_t)(sw_bars - lp_over_until) >= 0) {   /* (the bar it ends on: held, the next) */
+        if (lp_over_held) lp_over_until = sw_bars + 1u;
+        else lp_over_off();
+    }
     if (lp_root_due) { lp_root_due = 0; if (pat == PAT_LOOP) lp_root_take(); }
     if (!sw_step) ev_bar();                             /* (PAD 3: this bar's move, before its stab) */
     dr_step();
@@ -3318,7 +3350,10 @@ static void sw_stab_step(uint32_t pat)                  /* this 16th's groove or
         uint32_t at = sw_step_now(), src = lp_src(at), rt = src < LP_MAX ? lp_root[src] : 0u;
         if (at == lp_skip) { lp_skip = 0xFFu; return; }
         if (!rt) return;
-        {
+        if (lp_over) {                                  /* a key over it: its root (NOTES: its hand), the loop's rhythm */
+            sw_root = lp_over_root; lp_over_stab = 0;
+            if (knob[K_KMODE]) { sw_own = lp_over_own; E.chord.p.own = sw_own; E.chord.p.own_shift = 0; }
+        } else {
             int32_t r = (int32_t)rt + (int32_t)sw_kv[K_LP_SHIFT] - 12 + lp_live;
             sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
             if (knob[K_KMODE] && lp_vox[src]) {        /* NOTES: the place's voicing, moved as its root is */
@@ -3502,7 +3537,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         /* the bar turns always (the record); PLAY: stabs on the offbeat eighths (16ths 2, 6, 10, 14), a 16th long.
          * Following a clock, its pulses turn the 16ths (mf_pulse): the frames only move the needle between them */
         uint32_t f = sw_f16;
-        if (sw_restart) { sw_restart = 0; lp_root_due = 1; sw_step = 15u; sw_q8 = f - 1u; sw_bars = 0xFFFFFFFFu; mo_pc = 6u; }   /* the next frames: the bar's top */
+        if (sw_restart) { sw_restart = 0; lp_root_due = 1; lp_over = 0; sw_step = 15u; sw_q8 = f - 1u; sw_bars = 0xFFFFFFFFu; mo_pc = 6u; }   /* the next frames: the bar's top */
         sw_q8 += BLOCK * 256u;
         if (sw_sync) {
             uint32_t lim = (mf.pc + 1u) * (f / 6u);
