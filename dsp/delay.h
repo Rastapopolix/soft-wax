@@ -32,6 +32,8 @@ typedef struct {
     int hold, rev;
     int burn;               /* held: the loop is written back through the feedback path each pass, at fb: it wears */
     float speed;            /* held (RESAMPLE, TAPE): how fast the loop plays, 1 as it was; its pitch goes with it */
+    unsigned snap;          /* held: a new count, SPEED turned back to 1: there at once, not by a glide (the reader jumps
+                             * to its place in step, crossfaded) */
 } LineParams;
 
 typedef struct {
@@ -66,6 +68,7 @@ typedef struct {
      * the reader runs over it at its own rate (d = d0 + fr behind w) */
     int was_hold, L, d0, age;                           /* age: samples since it was caught, to a second */
     float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
+    unsigned snap;          /* the last LineParams.snap seen */
     /* BURN: the held loop's own feedback path (the reader's may be at another speed), faded in over 10 ms (bk) */
     Path pb; float bk;
     int16_t ha[HALO_A + 3 * LINES], hb[HALO_B + 7 * LINES]; int hai, hbi;    /* HALO's allpasses */

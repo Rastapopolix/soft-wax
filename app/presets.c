@@ -434,6 +434,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     for (i = 0; i < 3u; i++) lp_vmask[i] = v3 ? pr_r16(s + PS3_VOX + 2u * i) : 0u;
     for (i = 0; v3 && !v5 && i < PS3_EXTRA_N; i++) if (s[PS3_EXTRA + i]) pr_knob_in(PR_EXTRA[i], s[PS3_EXTRA + i] - 1u, 0);
     lp_arm = 0; lp_live = 0; lp_skip = 0xFFu; rec_key_at = LP_MAX;
+    lp_root_due = 1;                                    /* (playing: the bass in the loaded loop's key at the next 16th) */
     for (i = 0; i < BS_MAX; i++) { bt_note[i] = 0; bt_len[i] = 1u; bt_feel[i] = 0; }   /* BASS STEPS: a v6 slot's (older: none) */
     if (v6) {
         uint32_t last = 0;

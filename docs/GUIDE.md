@@ -296,7 +296,7 @@ Each line can be held on its own, while the others go on taking new sound.
 **SPEED.** On a held line, with CHARACTER (FX: ECHO) on **TAPE** or **RESAMP**, TIME becomes SPEED: the loop plays
 faster or slower, and higher or lower (the dial reads SPD), in steps that fit the music: -24, -19, -17, -12, -7, -5, 0, +5, +7, +12, +17,
 +19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at
-four pitches. At 0 ST the loop slides back into step with the beat. REVERSE works with it. Letting the line go brings
+four pitches. Turned back to 0 ST, the loop is at its own pitch at once and back in step with the beat (a short crossfade). REVERSE works with it. Letting the line go brings
 back its old time and resets its speed. On **DIGITAL**, TIME still sets a held loop's length, with no pitch change.
 
 The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on TAPE or RESAMP keeps its length when
@@ -516,7 +516,7 @@ off at power-on: turn PAD LEVEL (on MIXER) to start it.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **-1** at power-on: an octave under the stabs. |
+| 1 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **0** at power-on: in the stabs' octave. |
 | 2 | PAD PITCH | Musical intervals along SCALE: **5TH DN**, **4TH DN**, **3RD DN**, **0** (at power-on), **3RD UP**, **4TH UP**, **5TH UP**. Each pad note moves that many steps of the scale, so the pad stays in key: in C minor, a C minor chord a third up is Eb, G, Bb (Eb major), the third chosen by the scale, not fixed. Presets from the earlier PITCH load as the same interval. |
 | 3 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
 | 4 | PAD NOTES | How many of the chord's notes it holds: **1** (the root), **2** (the root and its fifth, the classic dub bed), **3** or **4** (at power-on: then the next lowest). If the chord has no fifth, 2 is the root and the next note up. |

@@ -121,6 +121,13 @@ static SW_HOT void held(Line *l, const LineParams *lp, float tgt, float gl)
         l->d0 = (int)l->d; l->fr = l->d - (float)l->d0;
         l->rate = lp->rev ? -1.0f : 1.0f;
     }
+    if (lp->snap != l->snap) {                          /* SPEED back to 1: the loop's pitch at once, in step (Theo: it glided) */
+        l->snap = lp->snap;
+        if (lp->speed == 1.0f && !lp->rev && l->xf >= 1.0f) {
+            l->dold = l->d; l->xf = 0.0f;               /* (the old place fades out, as DIGITAL's time change) */
+            l->d0 = l->L; l->fr = 0.0f; l->rate = 1.0f; l->d = (float)l->L;
+        }
+    }
     if (lp->speed == 1.0f && !lp->rev) {
         float e = (float)l->L - l->d;
         if (e > 0.5f * (float)l->L) e -= (float)l->L;

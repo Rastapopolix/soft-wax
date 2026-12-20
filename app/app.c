@@ -236,6 +236,7 @@ static uint8_t lp_vox_of(uint32_t own)                  /* the voicing's number;
 }
 static volatile uint32_t lp_skip = 0xFFu;              /* a place just recorded (played live): not again this pass */
 static volatile int32_t lp_live;                        /* a key played over it: semitones */
+static volatile uint32_t lp_root_due;                   /* a load or PLAY: the root from the loop at the next 16th (lp_root_take) */
 static uint32_t lp_arm, lp_ask_ms;                      /* REC armed; CLEAR asked "SURE?" at */
 static uint16_t pat_mask(uint32_t p) { return PAT_MASK[p < PATTERNS ? p : 0u]; }
 static const char *const GATE_NAME[4] = {"1/16", "1/8", "3/16", "1/4"};
@@ -438,7 +439,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     SC_MINOR, 0, 3, 0,
     12, 0, 4, 1,
     0, 2, 0, 6,
-    1, PD_INT0, 8, PAD_NOTES - 1,
+    2, PD_INT0, 8, PAD_NOTES - 1,                       /* (PAD OCTAVE 0: in the chord's octave, Theo 2026-12-21; was -1) */
     0, 1, PD_SWELL0, 0,                                 /* (PAD 2: no MOVE, 2 bars, the swell as before, no DUCK) */
     BM_GEN, 1, 0, 0,
     6, 10, 0, 10,
@@ -488,6 +489,12 @@ static uint32_t lp_src(uint32_t at)
     return LP_MAX;
 }
 static uint32_t lp_root_at(uint32_t at) { uint32_t s = lp_src(at); return s < LP_MAX ? lp_root[s] : 0u; }
+static uint32_t lp_root_back(uint32_t at)              /* the loop's last stab at or before at, round the loop: its root (0: none) */
+{
+    uint32_t n = lp_places(), d, r;
+    for (d = 0; d < n; d++) if ((r = lp_root_at((at + n - d) % n)) != 0u) return r;
+    return 0;
+}
 static uint32_t lp_first(void) { uint32_t i; for (i = 0; i < lp_places(); i++) if (lp_root[i]) return lp_root[i]; return 0; }
 /* VOICE: each engine's four, their ranges and power-on values */
 static const char *const V_NAME[ENG_TYPES][4] = {{"WAVE", "DETUNE", "SUB", "PW"}, {"RATIO", "INDEX", "I DECAY", "FM FB"},
@@ -677,6 +684,8 @@ static const int8_t SPEED_ST[SPEEDS] = {-24, -19, -17, -12, -7, -5, 0, 5, 7, 12,
 static uint8_t ln_div[4], ln_ms[4], ln_sync[4] = {1, 1, 1, 1}, ln_rev[4], ln_ratio[4] = {RATIO_1, RATIO_1, RATIO_1, RATIO_1};
 static uint8_t ln_burn[4];                              /* held and BURN: written back through the path each pass */
 static uint8_t ln_hold[4], ln_speed[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};     /* (not a preset's: the loop isn't either) */
+static uint8_t ln_speed_was[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};
+static unsigned ln_snap[4];                             /* SPEED turned back to 0 on a held line: counted, the delay jumps (Delay snap) */
 static uint32_t ln_mode, ln_play_shown;                 /* TIME's knob as it stands; HOLD/REV as last shown */
 static uint32_t ln_held(void) { return (uint32_t)(ln_hold[0] | ln_hold[1] << 1 | ln_hold[2] << 2 | ln_hold[3] << 3); }
 static void ln_hold_all(uint32_t on) { uint32_t i; for (i = 0; i < 4u; i++) { ln_hold[i] = (uint8_t)on; ln_burn[i] = 0; } }
@@ -887,6 +896,11 @@ static void sw_apply(void)
         if (!ln_hold[i] && !ln_wants(i)) ln_speed[i] = SPEED_1;   /* (the next HOLD starts as the line plays; set while it waits: kept for it) */
         d->l[i].speed = !ln_hold[i] || ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
         d->l[i].hold = ln_hold[i];
+        if (ln_speed[i] != ln_speed_was[i]) {           /* (back to 0 while held: there at once; the BRAKE's spin-up still glides) */
+            if (ln_hold[i] && ln_speed[i] == SPEED_1) ln_snap[i]++;
+            ln_speed_was[i] = ln_speed[i];
+        }
+        d->l[i].snap = ln_snap[i];
         if (br_on) {                                    /* BRAKE: caught, slowing; heard to the last fifth, then gone */
             d->l[i].hold = 1;
             d->l[i].speed *= fm_maxf(br_b, 0.02f);
@@ -3123,6 +3137,17 @@ static void bs_show(void)                              /* BASS: this bar's notes
     }
 }
 static void sw_stab_step(uint32_t pat);
+/* after a load or PLAY on a LOOP: the root its last stab left, as if the loop had been playing (Theo: a loaded preset's
+ * bass started in the key played before and went to the loop's only at its first stab). sw_root is not in a preset */
+static void lp_root_take(void)
+{
+    uint32_t rt = lp_root_back(sw_step_now());
+    int32_t r;
+    if (!rt) return;
+    r = (int32_t)rt + (int32_t)sw_kv[K_LP_SHIFT] - 12 + lp_live;
+    sw_root = (uint32_t)(r < 24 ? 24 : r > 96 ? 96 : r);
+    bs_broot = sw_root;                                 /* (FOLLOW BAR: this bar's too, till its first stab) */
+}
 static void sw_step_on(void)                            /* the next 16th: PLAY's groove, ANSWER */
 {
     uint32_t pat = knob[K_PATTERN] < PATTERNS ? knob[K_PATTERN] : 0u;
@@ -3132,6 +3157,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
     an_tick();
     if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
+    if (lp_root_due) { lp_root_due = 0; if (pat == PAT_LOOP) lp_root_take(); }
     dr_step();
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
     sw_stab_step(pat);
@@ -3235,13 +3261,13 @@ static void sw_midi(void)                               /* the events due by thi
             if (sw_sync && sw_sync != src && t - mf.last < MF_LOST) continue;
             sw_sync = src;
             if (st == 0xFAu) { sw_step = 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u; }   /* the next pulse: the top */
-            sw_groove = 1;
+            sw_groove = 1; lp_root_due = 1;
         } else if (st == 0xFCu) {                       /* Stop */
             if (sw_sync && sw_sync != src) continue;
             sw_groove = 0;
             sw_release();
         } else if (st == 0xF2u) {                       /* Song Position: in 16ths */
-            sw_step = ((d1 | d2 << 7) + 15u) & 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u;
+            sw_step = ((d1 | d2 << 7) + 15u) & 15u; mf.pc = 5u; sw_q8 = sw_f16 - 1u; lp_root_due = 1;
         } else if ((st & 0xF0u) == 0x90u && d2) {
             mf.held[d1 >> 5] |= 1u << (d1 & 31u);
             if (!mf.gather) mf.low_vel = 0;
@@ -3328,7 +3354,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         /* the bar turns always (the record); PLAY: stabs on the offbeat eighths (16ths 2, 6, 10, 14), a 16th long.
          * Following a clock, its pulses turn the 16ths (mf_pulse): the frames only move the needle between them */
         uint32_t f = sw_f16;
-        if (sw_restart) { sw_restart = 0; sw_step = 15u; sw_q8 = f - 1u; sw_bars = 0xFFFFFFFFu; mo_pc = 6u; }   /* the next frames: the bar's top */
+        if (sw_restart) { sw_restart = 0; lp_root_due = 1; sw_step = 15u; sw_q8 = f - 1u; sw_bars = 0xFFFFFFFFu; mo_pc = 6u; }   /* the next frames: the bar's top */
         sw_q8 += BLOCK * 256u;
         if (sw_sync) {
             uint32_t lim = (mf.pc + 1u) * (f / 6u);

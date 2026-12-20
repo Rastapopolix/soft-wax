@@ -97,6 +97,33 @@ int main(void)
         }
         CHECK(p > 1 && 10 * log10(e / p + 1e-12) < -40, "back at 0 ST the loop is off by %.1f dB", 10 * log10(e / p + 1e-12));
     }
+    /* SPEED back to 0 (Theo: up was at once, back down glided; from -5 too): the loop's own pitch at once, and still
+     * in step: a loop sent away and snapped back sounds as one never touched */
+    for (int ch = 0; ch < 2; ch++)
+        for (int k = 0; k < 2; k++) {
+            float got, sp = k ? fm_exp2f(-5.0f / 12.0f) : 2.0f;
+            hz = 300; ph = 0; fresh(ch, 0.4f); D.p.tape = D.p.flutter = 0.0f; play(1, 1);
+            D.p.l[0].hold = 1; play(0.5f, 0);
+            D.p.l[0].speed = sp; play(1.37f, 0);
+            D.p.l[0].speed = 1.0f; D.p.l[0].snap++; play(0.05f, 0);
+            got = freq(play(0.2f, 0));
+            CHECK(fabsf(1200 * log2f(got / 300.0f)) < 5.0f, "SPEED %s back to 0, %s: 300 Hz at once, not %.2f", k ? "-5" : "+12", CHARACTER_NAME[ch], got);
+        }
+    {
+        static float ref[44100 * 2];
+        double e = 0, p = 0; int n;
+        for (int k = 0; k < 2; k++) {
+            ph = 0; fresh(DC_RESAMPLE, 0.4f); D.p.tape = D.p.flutter = 0.0f;
+            for (int i = 0; i < 20; i++) { hz = 200 + 40 * i; play(0.05f, 1); }
+            D.p.l[0].hold = 1; play(1, 0);
+            if (k) D.p.l[0].speed = fm_exp2f(-5.0f / 12.0f); play(1.37f, 0);
+            if (k) { D.p.l[0].speed = 1.0f; D.p.l[0].snap++; } play(1, 0);
+            n = play(2, 0);
+            if (!k) for (int i = 0; i < n; i++) ref[i] = outb[i];
+            else for (int i = 0; i < n; i++) { e += (outb[i] - ref[i]) * (outb[i] - ref[i]); p += ref[i] * ref[i]; }
+        }
+        CHECK(p > 1 && 10 * log10(e / p + 1e-12) < -40, "snapped back to 0 ST: the loop is off by %.1f dB", 10 * log10(e / p + 1e-12));
+    }
     /* one line held, the others not: A's loop rings on with no input, B dies away; let go: A takes sound again */
     hz = 300;
     fresh(DC_TAPE, 0.3f); D.p.l[1].level = 1; D.p.l[1].pan = 1; D.p.l[0].hold = 1; play(1, 1);
@@ -316,6 +343,16 @@ int main(void)
         CHECK(!strcmp(REC.k_val[2], "HELD") && !strcmp(REC.k_label[0], "A"), "C shown HELD once caught");
         hold_up(); (void)w; }
     sw_groove = 0; ln_hold_all(0); hq_pend = 0; frames(2);
+    {   /* the app: SPEED turned back to 0 on held LINE A asks for the jump; another SPEED doesn't */
+        unsigned s0;
+        knob[K_CHARACTER] = DC_RESAMPLE; ln_hold[0] = 1; knob[K_LINE] = 0; frames(2);
+        knob[K_LTIME] = 5u; frames(2); s0 = E.delay.p.l[0].snap;
+        CHECK(!strcmp(val(K_LTIME), "-5 ST") && E.delay.p.l[0].speed < 1.0f, "A held at -5 (%s)", val(K_LTIME));
+        knob[K_LTIME] = 7u; frames(2); CHECK(E.delay.p.l[0].snap == s0, "-5 to +5: a glide as before");
+        knob[K_LTIME] = SPEED_1; frames(2); CHECK(E.delay.p.l[0].snap == s0 + 1u && E.delay.p.l[0].speed == 1.0f, "+5 to 0: at once");
+        knob[K_LTIME] = 5u; frames(2); knob[K_LTIME] = SPEED_1; frames(2); CHECK(E.delay.p.l[0].snap == s0 + 2u, "-5 to 0: at once");
+        ln_hold[0] = 0; frames(2);
+    }
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }
