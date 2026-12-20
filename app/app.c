@@ -2695,7 +2695,11 @@ static int pd_notes(float *f, int n)                    /* the pad's notes: PITC
  * the ninth, rootless under the bass), 11 shades (every note a scale third up or down: Cm7 to EbMAJ7 or AbMAJ7), 16 drift (a fourth or a
  * fifth up, a step down: Fm7, Gm7, Bb7). Higher, a bar moves more often. Never the same move twice running. The moves
  * are relative to whatever chord plays, and seeded from the phrase's number and the settings, so a preset plays the
- * same from PLAY. Only while the pad sounds (pad_retune); the bass stays on the root played. 0: the pad as before */
+ * same from PLAY. Only while the pad sounds (pad_retune); the bass stays on the root played. 0: the pad as before.
+ * Clash-free (Theo 2026-12-21: the stabs keep the chord played, and a move a semitone from them was too dissonant;
+ * moving the stabs too changed the progression): a moved note a semitone from any of the stab's notes or the root is
+ * left out (ev_try). A move left with under two notes, or with nothing new, isn't used: from Cm7 the shades and drifts
+ * keep their new F or their upper part (EbMAJ7: Eb G Bb; Fm7: F C Eb) */
 enum { EVM_HOME, EVM_INV_UP, EVM_INV_DN, EVM_SUS4, EVM_SUS2, EVM_NINE, EVM_SH_UP, EVM_SH_DN, EVM_FOURTH, EVM_FIFTH, EVM_STEP_DN, EVM_N };
 static const uint8_t EV_FROM[EVM_N] = {0, 1, 1, 6, 6, 6, 11, 11, 16, 16, 16};
 static const int8_t EV_DEG[EVM_N] = {0, 0, 0, 0, 0, 0, 2, -2, 3, 4, -1};   /* (the whole chord along SCALE) */
@@ -2717,11 +2721,38 @@ static int ev_apply(uint32_t m, int root, float *f, int n)   /* move m on the ch
     } else if (EV_DEG[m]) for (i = 0; i < n; i++) f[i] = (float)an_degrees((int)(f[i] + 0.5f), EV_DEG[m]);
     return n;
 }
+static uint32_t ev_pcs(const float *f, int n) { uint32_t m = 0; for (int i = 0; i < n; i++) m |= 1u << ((((int)(f[i] + 0.5f)) % 12 + 12) % 12); return m; }
+static int ev_try(uint32_t m, int root, float *f, int *rt)   /* the chord on root with move m, clash-free: its notes (0: m
+                                                         * not usable here: the chord played is in f then); *rt its root */
+{
+    int n = chord_notes(&E.chord.p, root, f), i, k = 0;
+    uint32_t home, near, got;
+    if (E.chord.p.own && n) { int lo = (int)(f[0] + 0.5f); for (i = 1; i < n; i++) if ((int)(f[i] + 0.5f) < lo) lo = (int)(f[i] + 0.5f); root = lo; }   /* (NOTES: its lowest) */
+    if (rt) *rt = root;
+    if (m == EVM_HOME || n < 1) return n;
+    home = ev_pcs(f, n) | 1u << ((root % 12 + 12) % 12);
+    near = (home << 1 | home >> 1 | home << 11 | home >> 11) & 0xFFFu & ~home;   /* (a semitone from the stab or the root) */
+    {
+        float g[CHORD_MAX];
+        for (i = 0; i < n; i++) g[i] = f[i];
+        n = ev_apply(m, root, g, n);
+        for (i = 0; i < n; i++) if (!((near >> ((((int)(g[i] + 0.5f)) % 12 + 12) % 12)) & 1u)) g[k++] = g[i];
+        got = ev_pcs(g, k);
+        if (k < 2 || (m > EVM_INV_DN && got == (home & ev_pcs(f, n)))) return 0;   /* (too thin, or nothing new) */
+        for (i = 0; i < k; i++) f[i] = g[i];
+    }
+    if (rt) {                                           /* its root: moved with it if kept, else the root if kept, else its lowest */
+        int r2 = EV_DEG[m] ? an_degrees(root, EV_DEG[m]) : root, lo = 0;
+        for (i = 1; i < k; i++) if (f[i] < f[lo]) lo = i;
+        *rt = (got >> ((r2 % 12 + 12) % 12)) & 1u ? r2 : (got >> ((root % 12 + 12) % 12)) & 1u ? root : (int)(f[lo] + 0.5f);
+    }
+    return k;
+}
 static int pd_build(int root, float *f)                 /* the pad's notes for a chord on root: EVOLVE's move, PITCH, OCT */
 {
-    int n = chord_notes(&E.chord.p, root, f);
-    if (E.chord.p.own && n) { int lo = (int)(f[0] + 0.5f); for (int i = 1; i < n; i++) if ((int)(f[i] + 0.5f) < lo) lo = (int)(f[i] + 0.5f); root = lo; }   /* (NOTES: its lowest) */
-    return pd_notes(f, ev_apply(ev_move, root, f, n));
+    int n = ev_try(ev_move, root, f, 0);
+    if (!n) n = ev_try(EVM_HOME, root, f, 0);
+    return pd_notes(f, n);
 }
 static void ev_bar(void)                                /* a bar line, PLAY on: this bar's move (and the pad to it) */
 {
@@ -2731,11 +2762,18 @@ static void ev_bar(void)                                /* a bar line, PLAY on: 
         uint32_t h = (sw_bars / len) * 0x9E3779B1u ^ bar * 0x85EBCA77u ^ (amt | len << 5 | sw_kv[K_KEY] << 10 | sw_kv[K_SCALE] << 14 | sw_kv[K_CHORD] << 18) * 0xC2B2AE3Du;
         h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;
         if (h % 100u < (bar == len - 1u ? 15u : 30u) + 3u * amt) {   /* (a bar moves; the last, less often) */
-            uint32_t k, c = 0, top = bar == len - 1u ? 6u : amt;   /* (the last bar: voicings and colour at most) */
-            for (k = 1; k < EVM_N; k++) c += EV_FROM[k] <= amt && EV_FROM[k] <= top && k != was;
-            if (c) {
+            uint32_t k, c = 0, top = bar == len - 1u ? 6u : amt, ok = 0, now;   /* (the last bar: voicings and colour at most) */
+            float f[CHORD_MAX];
+            int n = ev_try(was, E.chord.root, f, 0);
+            now = n ? ev_pcs(f, n) : 0u;                /* (what sounds now: a move that sounds the same isn't one) */
+            for (k = 1; k < EVM_N; k++) {
+                if (EV_FROM[k] > amt || EV_FROM[k] > top || k == was || !(n = ev_try(k, E.chord.root, f, 0))) continue;
+                if (k > EVM_INV_DN && ev_pcs(f, n) == now) continue;
+                ok |= 1u << k; c++;
+            }
+            if (c) {                                    /* (the moves that are clash-free on the chord now) */
                 uint32_t pick = (h >> 8) % c;
-                for (k = 1; k < EVM_N; k++) if (EV_FROM[k] <= amt && EV_FROM[k] <= top && k != was && !pick--) { m = k; break; }
+                for (k = 1; k < EVM_N; k++) if ((ok >> k) & 1u && !pick--) { m = k; break; }
             }
         }
     }
@@ -2751,15 +2789,13 @@ static void ev_name(char *v)                            /* PAD NOW: the pad's ch
     if (!sw_kv[K_PD_EVOLVE]) { str_cpy(v, "OFF", 4); return; }
     if (E.pad.level <= 0.0f || E.pad.keep <= 0) { str_cpy(v, "-", 2); return; }
     if (ev_move == EVM_HOME) { str_cpy(v, "HOME", 5); return; }
-    n = chord_notes(&E.chord.p, r, f);
-    if (E.chord.p.own && n) { r = (int)(f[0] + 0.5f); for (i = 1; i < n; i++) if ((int)(f[i] + 0.5f) < r) r = (int)(f[i] + 0.5f); }
-    n = ev_apply(ev_move, r, f, n);
-    if (EV_DEG[ev_move]) r = an_degrees(r, EV_DEG[ev_move]);
+    n = ev_try(ev_move, r, f, &r);
+    if (!n) { str_cpy(v, "HOME", 5); return; }          /* (not usable on this chord: the pad is home) */
     rp = ((r % 12) + 12) % 12;
     for (i = 0; i < n; i++) has[(((int)(f[i] + 0.5f) % 12) - rp + 12) % 12] = 1;
     if (has[3] && !has[4]) q = has[6] && !has[7] ? MIN[3] : has[2] && (has[10] || has[11]) ? MIN[2] : has[10] || has[11] ? MIN[1] : MIN[0];
     else if (has[4]) q = has[11] ? (has[2] ? MAJ[3] : MAJ[2]) : has[10] ? MAJ[1] : has[2] ? MAJ[4] : MAJ[0];
-    else q = has[5] ? "SUS4" : has[2] ? "SUS2" : "5";
+    else q = has[5] ? "SUS4" : has[2] ? "SUS2" : has[10] ? "7NO3" : "5";
     str_cpy(v, NOTE_NAME[rp], 3); str_cpy(v + str_len(v), q, 6);
 }
 static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
