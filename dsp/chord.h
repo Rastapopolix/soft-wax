@@ -103,6 +103,8 @@ typedef struct {
     float lfo2_ph, lfo2_v, lfo2_sh; Rng lfo2_rng;         /* (its own noise: LFO's sequence stays as it was) */
     float hold[2], hold_ph;                               /* GRIT's sample-and-hold */
     Rng rng;
+    int (*shape)(int root, float *notes, int n);          /* if set: the chord's notes reshaped after chord_notes, for a stab
+                                                           * and a retune (Soft Wax's EVOLVE); returns how many */
 } Chord;
 
 void chord_init(Chord *c);

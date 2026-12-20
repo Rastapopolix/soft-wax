@@ -229,6 +229,7 @@ void chord_on(Chord *c, int root, float vel)
 {
     float notes[CHORD_MAX];
     int n = chord_notes(&c->p, root, notes);
+    if (c->shape) n = c->shape(root, notes, n);
     chord_off(c);
     c->root = root;
     /* CHOKE: the last chord's tails fade out in ~5 ms under the new stab, as one hand on a keyboard would; the delay
@@ -279,6 +280,7 @@ void chord_retune(Chord *c)
 {
     float notes[CHORD_MAX];
     int n = chord_notes(&c->p, c->root, notes);
+    if (c->shape) n = c->shape(c->root, notes, n);
     for (int k = 0; k < VOICES; k++) {
         Voice *v = &c->v[k];
         if (!v->on || v->choke || v->chord != c->chord_id) continue;

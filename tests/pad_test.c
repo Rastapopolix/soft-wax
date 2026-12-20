@@ -33,6 +33,13 @@ static int notes_now(float *out)                         /* the pad's sounding n
     for (int i = 1; i < n; i++) for (int j = i; j > 0 && out[j] < out[j - 1]; j--) { float t = out[j]; out[j] = out[j - 1]; out[j - 1] = t; }
     return n;
 }
+static uint32_t stab_pcs(void)                           /* the stab's sounding notes (the newest chord), as pitch classes */
+{
+    uint32_t m = 0;
+    for (int k = 0; k < (int)(sizeof E.chord.v / sizeof E.chord.v[0]); k++) if (E.chord.v[k].on && E.chord.v[k].chord == E.chord.chord_id) m |= 1u << (((int)(E.chord.v[k].note + 0.5f) % 12 + 12) % 12);
+    return m;
+}
+static uint32_t pad_pcs(void) { float f[8]; int n = notes_now(f); uint32_t m = 0; for (int i = 0; i < n; i++) m |= 1u << (((int)(f[i] + 0.5f) % 12 + 12) % 12); return m; }
 static int chord_lowest(int root, float *out)            /* what the pad should hold for a stab on root */
 {
     float f[8];
@@ -289,7 +296,7 @@ int main(void)
         sw_val_text(K_PD_EPHRASE, v); ok(streq(v, "4 BARS"), "PHRASE: 4 BARS");
         sw_val_text(K_PD_NOW, v); ok(streq(v, "OFF"), "NOW with EVOLVE 0: OFF");
         for (int pass = 0; pass < 3; pass++) {          /* 0: EVOLVE 0; 1, 2: EVOLVE 20 twice from PLAY */
-            float home[8], now[8], mid[8]; int nh, nn, nm, still = 1, homed = 1, inscale = 1, same_home = 1;
+            float home[8], now[8], mid[8]; int nh, nn, nm, still = 1, homed = 1, inscale = 1, same_home = 1, outside = 0;
             knob[K_PD_EVOLVE] = pass ? 20u : 0u; sw_groove = 0; run(0.2f);
             sw_groove = 1; sw_restart = 1; run(0.01f);
             nh = chord_lowest(48, home);
@@ -301,6 +308,7 @@ int main(void)
                 if (sw_bars % 4u == 0u) { if (ev_move != EVM_HOME || nn != nh) homed = 0; else for (int j = 0; j < nn; j++) if (fabsf(now[j] - home[j]) > 0.01f) homed = 0; }
                 if (!pass) { if (nn != nh) same_home = 0; else for (int j = 0; j < nn; j++) if (fabsf(now[j] - home[j]) > 0.01f) same_home = 0; }
                 for (int j = 0; j < nn; j++) { int pc = (int)(now[j] + 0.5f) % 12; if (!((0x5AD >> pc) & 1u)) inscale = 0;   /* (C natural minor: C D Eb F G Ab Bb) */ }
+                if (stab_pcs() && (pad_pcs() & ~stab_pcs())) outside++;   /* (the pad's notes: the stab's chord's) */
                 run(bar_len * 0.2f);
             }
             sw_groove = 0; run(0.1f);
@@ -308,6 +316,7 @@ int main(void)
             snprintf(msg, sizeof msg, "EVOLVE 20, pass %d: a bar's notes don't change inside it", pass); ok(still, msg);
             snprintf(msg, sizeof msg, "pass %d: each phrase's first bar is home", pass); ok(homed, msg);
             snprintf(msg, sizeof msg, "pass %d: every note in C minor", pass); ok(inscale, msg);
+            snprintf(msg, sizeof msg, "pass %d: the pad holds only the stabs' notes, bar after bar (%d bars not)", pass, outside); ok(!outside, msg);
         }
         {
             uint32_t kinds = 0, twice = 0, lastok = 1, diff = 0;
@@ -354,6 +363,20 @@ int main(void)
             ev_move = EVM_SH_UP; sw_retune(); run(0.05f);
             { float nw[8]; int n = notes_now(nw), pcs = 0; for (int j = 0; j < n; j++) pcs |= 1 << ((int)(nw[j] + 0.5f) % 12);
               ok(n >= 3 && pcs == (1 << 3 | 1 << 7 | 1 << 10 | 1 << 2), "a shade up: the pad on Eb, G, Bb, D"); }
+            {   /* the move is the chord's (Theo: the pad alone moved a semitone against the stabs): stabs, MIDI out; not the bass */
+                uint32_t mo = 0;
+                knob[K_MO_CHORDS] = MO_ALL; run(0.05f);
+                ev_move = EVM_SH_UP; ev_put(EV_STAB, 48); run(0.05f);
+                for (int j = 0; j < mo_cn_n; j++) mo |= 1u << (mo_cn[j] % 12u);
+                ok(stab_pcs() == (1u << 3 | 1u << 7 | 1u << 10 | 1u << 2), "a shade up: the stab plays Eb, G, Bb, D too");
+                ok(mo == (1u << 3 | 1u << 7 | 1u << 10 | 1u << 2), "and MIDI chords out");
+                ok(sw_root == 48u && E.chord.root == 48, "the root played stays C: the bass's");
+                ev_move = EVM_SUS2; sw_retune(); run(0.05f);
+                ok(stab_pcs() == (1u << 0 | 1u << 2 | 1u << 7 | 1u << 10), "a retune (a setting turned): the stab keeps the move");
+                ev_move = EVM_HOME; ev_put(EV_STAB, 48); run(0.05f);
+                ok(stab_pcs() == (1u << 0 | 1u << 3 | 1u << 7 | 1u << 10), "home: the stab on Cm7");
+                knob[K_MO_CHORDS] = MO_OFF; ev_put(EV_RELEASE, 0); run(0.05f);
+            }
             ev_move = EVM_HOME; ev_put(EV_RELEASE, 0); knob[K_PD_LEVEL] = 0; run(3.0f);
             sw_val_text(K_PD_NOW, v); ok(streq(v, "-"), "NOW with the pad silent: -");
         }

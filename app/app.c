@@ -665,6 +665,7 @@ static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE",
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 static void ev_name(char *v);                           /* (PAD 3's NOW: the pad's chord by name, with the pad below) */
+static int ev_shape(int root, float *f, int n);         /* (EVOLVE's move on the stabs' chord, with the pad below) */
 
 /* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan. A route turned to
  * sets the lines' synced times to its own (TIME then changes them) */
@@ -1040,6 +1041,7 @@ static void sw_engine_init(void)
     uint32_t bytes = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
     uint32_t n = bytes / 2u > POOL_SAMPLES ? POOL_SAMPLES : bytes / 2u;
     engine_init(&E, (int16_t *)_resource_start, (int)n);
+    E.chord.shape = ev_shape;                           /* (EVOLVE's move: the stabs' chord too) */
     sw_preset();
 }
 
@@ -2695,7 +2697,9 @@ static int pd_notes(float *f, int n)                    /* the pad's notes: PITC
  * the ninth, rootless under the bass), 11 shades (every note a scale third up or down: Cm7 to EbMAJ7 or AbMAJ7), 16 drift (a fourth or a
  * fifth up, a step down: Fm7, Gm7, Bb7). Higher, a bar moves more often. Never the same move twice running. The moves
  * are relative to whatever chord plays, and seeded from the phrase's number and the settings, so a preset plays the
- * same from PLAY. Only while the pad sounds (pad_retune); the bass stays on the root played. 0: the pad as before */
+ * same from PLAY. The move is the chord's, not only the pad's (Theo 2026-12-21: the pad alone moved against the stabs
+ * a semitone away): the stabs, ANSWER's repeats and MIDI chords out play it from their next stab (E.chord.shape), the
+ * pad glides to it on the bar line; the bass stays on the root played, a pedal under it. 0: as before */
 enum { EVM_HOME, EVM_INV_UP, EVM_INV_DN, EVM_SUS4, EVM_SUS2, EVM_NINE, EVM_SH_UP, EVM_SH_DN, EVM_FOURTH, EVM_FIFTH, EVM_STEP_DN, EVM_N };
 static const uint8_t EV_FROM[EVM_N] = {0, 1, 1, 6, 6, 6, 11, 11, 16, 16, 16};
 static const int8_t EV_DEG[EVM_N] = {0, 0, 0, 0, 0, 0, 2, -2, 3, 4, -1};   /* (the whole chord along SCALE) */
@@ -2717,12 +2721,14 @@ static int ev_apply(uint32_t m, int root, float *f, int n)   /* move m on the ch
     } else if (EV_DEG[m]) for (i = 0; i < n; i++) f[i] = (float)an_degrees((int)(f[i] + 0.5f), EV_DEG[m]);
     return n;
 }
-static int pd_build(int root, float *f)                 /* the pad's notes for a chord on root: EVOLVE's move, PITCH, OCT */
+static int ev_shape(int root, float *f, int n)          /* EVOLVE's move on a chord's notes (E.chord.shape: the stabs too) */
 {
-    int n = chord_notes(&E.chord.p, root, f);
+    if (ev_move == EVM_HOME) return n;
     if (E.chord.p.own && n) { int lo = (int)(f[0] + 0.5f); for (int i = 1; i < n; i++) if ((int)(f[i] + 0.5f) < lo) lo = (int)(f[i] + 0.5f); root = lo; }   /* (NOTES: its lowest) */
-    return pd_notes(f, ev_apply(ev_move, root, f, n));
+    return ev_apply(ev_move, root, f, n);
 }
+static int ev_notes(int root, float *f) { return ev_shape(root, f, chord_notes(&E.chord.p, root, f)); }   /* the chord as it plays */
+static int pd_build(int root, float *f) { return pd_notes(f, ev_notes(root, f)); }   /* the pad's: PITCH, OCT on it */
 static void ev_bar(void)                                /* a bar line, PLAY on: this bar's move (and the pad to it) */
 {
     uint32_t amt = sw_kv[K_PD_EVOLVE] > 20u ? 20u : sw_kv[K_PD_EVOLVE], len = 4u << (sw_kv[K_PD_EPHRASE] > 2u ? 2u : sw_kv[K_PD_EPHRASE]);
@@ -2769,7 +2775,7 @@ static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's,
     mo_chord_off();
     if (sw_kv[K_MO_CHORDS] != MO_OFF) {
         float f[CHORD_MAX];
-        int n = chord_notes(&E.chord.p, root, f), i, j;
+        int n = ev_notes(root, f), i, j;               /* (with EVOLVE's move, as the engine plays it) */
         uint32_t v = (uint32_t)(vel * 127.0f + 0.5f);
         if (n > E.chord.room) n = E.chord.room;         /* (the notes the engine plays) */
         mo_cn_ch = (uint8_t)(sw_kv[K_MO_CH] & 15u);
