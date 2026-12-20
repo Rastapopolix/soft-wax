@@ -684,6 +684,8 @@ static const int8_t SPEED_ST[SPEEDS] = {-24, -19, -17, -12, -7, -5, 0, 5, 7, 12,
 static uint8_t ln_div[4], ln_ms[4], ln_sync[4] = {1, 1, 1, 1}, ln_rev[4], ln_ratio[4] = {RATIO_1, RATIO_1, RATIO_1, RATIO_1};
 static uint8_t ln_burn[4];                              /* held and BURN: written back through the path each pass */
 static uint8_t ln_hold[4], ln_speed[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};     /* (not a preset's: the loop isn't either) */
+static uint8_t ln_speed_was[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};
+static unsigned ln_snap[4];                             /* SPEED turned back to 0 on a held line: counted, the delay jumps (Delay snap) */
 static uint32_t ln_mode, ln_play_shown;                 /* TIME's knob as it stands; HOLD/REV as last shown */
 static uint32_t ln_held(void) { return (uint32_t)(ln_hold[0] | ln_hold[1] << 1 | ln_hold[2] << 2 | ln_hold[3] << 3); }
 static void ln_hold_all(uint32_t on) { uint32_t i; for (i = 0; i < 4u; i++) { ln_hold[i] = (uint8_t)on; ln_burn[i] = 0; } }
@@ -894,6 +896,11 @@ static void sw_apply(void)
         if (!ln_hold[i] && !ln_wants(i)) ln_speed[i] = SPEED_1;   /* (the next HOLD starts as the line plays; set while it waits: kept for it) */
         d->l[i].speed = !ln_hold[i] || ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
         d->l[i].hold = ln_hold[i];
+        if (ln_speed[i] != ln_speed_was[i]) {           /* (back to 0 while held: there at once; the BRAKE's spin-up still glides) */
+            if (ln_hold[i] && ln_speed[i] == SPEED_1) ln_snap[i]++;
+            ln_speed_was[i] = ln_speed[i];
+        }
+        d->l[i].snap = ln_snap[i];
         if (br_on) {                                    /* BRAKE: caught, slowing; heard to the last fifth, then gone */
             d->l[i].hold = 1;
             d->l[i].speed *= fm_maxf(br_b, 0.02f);
