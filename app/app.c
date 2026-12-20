@@ -703,6 +703,11 @@ static uint32_t sw_br_len(void)                         /* one beat, ms (a quart
     return ms < 250.0f ? 250u : ms > 1000.0f ? 1000u : (uint32_t)ms;
 }
 static uint32_t ln_want(void) { return hq_pend ? hq_want : ln_held(); }
+static uint32_t ln_wants(uint32_t l) { return (ln_want() >> l) & 1u; }   /* line l held, or to be held on the beat (shown so at once) */
+static uint32_t ln_waits(uint32_t l) { return hq_pend && ((hq_want >> l) & 1u) != ln_hold[l]; }   /* (its change waiting for the beat) */
+enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
+static uint32_t hold_key;                               /* OP2 (HOLD): up, or down and what it did */
+static uint32_t hk_ms, hk_time;                         /* OP2 went down then; it has opened TIME since */
 static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
 {
     uint32_t i;
@@ -717,7 +722,7 @@ static uint8_t ln_play(uint32_t l) { return (uint8_t)(ln_rev[l] | (ln_hold[l] ? 
 static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
 static uint32_t ln_mode_of(uint32_t l)                  /* what line l's TIME is: SYNC's three, or a held line's SPEED */
 {
-    return ln_hold[l] && sw_kv[K_CHARACTER] != DC_DIGITAL ? LM_SPEED : ln_sync[l];
+    return ln_wants(l) && sw_kv[K_CHARACTER] != DC_DIGITAL ? LM_SPEED : ln_sync[l];   /* (to be held: SPEED already, Theo 2026-12-20) */
 }
 static uint8_t ln_fold[4];                              /* SYNCED halved this many times to fit */
 static float ln_ms_of(uint32_t v) { return 20.0f * fm_exp2f((float)v * (1.0f / 16.0f)); }   /* FREE's steps */
@@ -879,8 +884,8 @@ static void sw_apply(void)
         d->l[i].level = knob[K_LON_A + i] ? ROUTE_LINES[r][i][1] : 0.0f;   /* LINES: muted, the loop runs on */
         d->l[i].pan = ROUTE_LINES[r][i][2];
         d->l[i].fb = r == DM_CASCADE ? fb * (0.5f + 0.15f * (float)i) : fb;
-        if (!ln_hold[i]) ln_speed[i] = SPEED_1;             /* (the next HOLD starts as the line plays) */
-        d->l[i].speed = ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
+        if (!ln_hold[i] && !ln_wants(i)) ln_speed[i] = SPEED_1;   /* (the next HOLD starts as the line plays; set while it waits: kept for it) */
+        d->l[i].speed = !ln_hold[i] || ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
         d->l[i].hold = ln_hold[i];
         if (br_on) {                                    /* BRAKE: caught, slowing; heard to the last fifth, then gone */
             d->l[i].hold = 1;
@@ -1559,8 +1564,9 @@ static void sw_big_label(void)
             b[0] = (char)('A' + j); b[1] = ' '; b[2] = 0;
             if (sp && ln_burn[j]) str_cpy(b + 2, sw_rev || ln_rev[j] ? "B+R " : "BURN ", 6);
             else if (sp) str_cpy(b + 2, sw_rev || ln_rev[j] ? "H+R " : "HOLD ", 6);
-            else if (ln_hold[j]) str_cpy(b + 2, ln_burn[j] ? (sw_rev || ln_rev[j] ? "BR " : "B ") : sw_rev || ln_rev[j] ? "HR " : "H ", 4);     /* (DIGITAL) */
+            else if (ln_wants(j)) str_cpy(b + 2, ln_burn[j] ? (sw_rev || ln_rev[j] ? "BR " : "B ") : sw_rev || ln_rev[j] ? "HR " : "H ", 4);     /* (DIGITAL) */
             else if (sw_rev || ln_rev[j]) str_cpy(b + 2, "R ", 3);
+            if (ln_waits(j) && ln_wants(j) && (fm1_ms >> 8) & 1u) { uint32_t c; for (c = 2u; b[c] && b[c + 1u]; c++) b[c] = ' '; }   /* (waiting for the beat: HOLD blinks) */
             if (ln_fold[j] && !sp && str_len(b) + n > 10u) { while (t[--n] != '/') {} t[n] = 0; }   /* (its /2: in the corner) */
             str_cpy(b + str_len(b), t, 12u - str_len(b));
             if (str_len(b) > w) w = str_len(b);
@@ -1624,7 +1630,18 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
-    if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
+    if (hold_key != HK_UP && hk_time && pg == PG_TIME) {   /* OP2 down: the knobs hold A-D, so the corners say so (Theo 2026-12-20) */
+        for (j = 0; j < 4u; j++) {
+            char *v = REC.k_val[j];
+            REC.k_label[j][0] = (char)('A' + j); REC.k_label[j][1] = 0;
+            str_cpy(v, ln_waits(j) ? ((fm1_ms >> 8) & 1u ? "" : "WAIT") : ln_wants(j) ? "HELD" : "LIVE", 10);
+            REC.k_list[j] = 1;
+            sw_dial(j, ln_wants(j) ? 1.0f : 0.0f);
+        }
+        REC.k_mark = 0;
+        str_cpy(REC.k_tabs[0], "TIME", 9); str_cpy(REC.k_tabs[1], "HOLD A-D", 14);
+        REC.k_tab_n = 2; REC.k_tab_on = 1;
+    } else if (REC.k_mark && !pb_down) {                       /* a knob turned: its whole name at the foot (a page button held: its pages) */
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     }
@@ -1857,10 +1874,7 @@ static void mu_to(uint32_t w)                           /* the mutes to w: on th
     else { mu_want = (uint8_t)w; mu_pend = 1; }
 }
 static uint32_t mu_wants(void) { return mu_pend ? mu_want : mu_on; }
-enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
-static uint32_t hold_key;
-static uint32_t hk_ms, hk_time;                         /* OP2 (HOLD) went down then; it has opened TIME since */
-#define HK_TIME_MS 300u                                 /* kept down this long: to TIME (Theo 2026-12-20) */
+#define HK_TIME_MS 500u                                 /* kept down this long: to TIME (Theo 2026-12-20; 0.3 s: a firm tap went there) */
 static void hk_to_time(void)                            /* OP2 kept down (or a knob turned with it): TIME, to hold lines and set SPEED */
 {
     hk_time = 1;

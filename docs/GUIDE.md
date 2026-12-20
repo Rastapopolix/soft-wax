@@ -284,9 +284,11 @@ Each line can be held on its own, while the others go on taking new sound.
   comes up.
 - **Keep HOLD down and turn KNOB 1-4:** turning right holds that line (A-D), turning left lets it go. If nothing was
   held, turning left first holds all but that line.
-- **Keep HOLD down a moment** (a third of a second, or turn a knob with it): the TIME page opens, wherever you were, so
-  you see the four lines and which are held. Let go and TIME stays, with LINE on the last line you held or let go, so
-  KNOB 2 sets that line's SPEED straight away (KNOB 1 picks another; a page button takes you back). A quick tap stays
+- **Keep HOLD down a moment** (half a second, or turn a knob with it): the TIME page opens, wherever you were, so
+  you see the four lines and which are held. While HOLD is down the corners read **A** to **D**, each **HELD** or
+  **LIVE**; with PLAY on, a line waiting for the beat shows **WAIT** (blinking), and its HOLD blinks in the list until
+  the beat catches it. Let go and TIME stays, with LINE on the last line you held or let go, so
+  KNOB 2 sets that line's SPEED straight away, even before the beat has caught it (KNOB 1 picks another; a page button takes you back). A quick tap stays
   where you are.
 - **HOLD/REV** on the TIME page does the same for the line KNOB 1 points at.
 - MIDI CCs 24-27 hold lines A-D, CC 21 all four ([MIDI](#midi)).

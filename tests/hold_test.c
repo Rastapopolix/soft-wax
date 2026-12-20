@@ -272,7 +272,7 @@ int main(void)
     sw_groove = 0; knob[K_CHARACTER] = DC_TAPE; ln_hold_all(0); hold_key = HK_UP; sw_page = PG_DUB; frames(2);
     hold_down(); hold_up(); CHECK(sw_page == PG_DUB && ln_held() == 15u, "a tap: all four held, the page stays");
     hold_down(); hold_up(); CHECK(sw_page == PG_DUB && !ln_held(), "a tap again: let go, the page stays");
-    { uint32_t t0 = fm1_ms; hold_down(); while (fm1_ms - t0 < 200u) frames(1); CHECK(sw_page == PG_DUB, "down 0.2 s: not yet"); }
+    { uint32_t t0 = fm1_ms; hold_down(); while (fm1_ms - t0 < 400u) frames(1); CHECK(sw_page == PG_DUB, "down 0.4 s: not yet (a firm tap stays)"); }
     frames(6); CHECK(sw_page == PG_TIME && ln_held() == 15u, "kept down: TIME, all four held");
     hold_up(); CHECK(sw_page == PG_TIME, "let go: TIME stays");
     ln_hold_all(0); sw_page = PG_CHORD; knob[K_LINE] = 0; frames(2);
@@ -288,6 +288,34 @@ int main(void)
     { uint32_t bit = 0, k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == MV_THROW) bit = 1u << k;
       fm1_in.notes |= bit; fm1_in.notes_pressed |= bit; frames(1); fm1_in.notes &= ~bit; frames(30);
       CHECK(sw_page == PG_DUB, "another key down long: no TIME"); }
+    /* OP2 + a knob while PLAY runs (Theo 2026-12-20: "it takes several turns"): on the beat still, but shown at once */
+    ln_hold_all(0); hq_pend = 0; ln_speed[2] = SPEED_1; knob[K_CHARACTER] = DC_TAPE; sw_page = PG_DUB;
+    knob[K_PATTERN] = PAT_SKANK; sw_groove = 1; sw_restart = 1; frames(4);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); turn(3, 1);
+    CHECK(!ln_held() && hq_pend && ln_wants(2) && ln_waits(2), "OP2 + KNOB 3 off the beat: C waits for the beat");
+    CHECK(sw_page == PG_TIME && knob[K_LINE] == 2u && strstr(val(K_LTIME), "ST") != 0, "TIME at once, LINE on C, KNOB 2 its SPEED already (%s)", val(K_LTIME));
+    CHECK(!strcmp(REC.k_label[2], "C") && (!strcmp(REC.k_val[2], "WAIT") || !REC.k_val[2][0]) && !strcmp(REC.k_val[0], "LIVE") && !strcmp(REC.k_tabs[1], "HOLD A-D"),
+          "OP2 down: the corners are A-D, C waiting (%s, %s)", REC.k_label[2], REC.k_val[2]);
+    {   int blank = 0, hold = 0;
+        for (int f = 0; f < 20 && hq_pend; f++) { frames(1); if (strstr(REC.b_line[2], "HOLD")) hold = 1; else blank = 1; }
+        CHECK(hold, "the lines list shows C HOLD before the beat (%s)", REC.b_line[2]);
+        (void)blank;
+    }
+    hold_up(); ln_hold_all(0); hq_pend = 0; frames(2);
+    { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+    hold_down(); turn(3, 1); hold_up();
+    turn(2, 3);                                         /* KNOB 2 before the beat: C's SPEED */
+    {   uint8_t sp = ln_speed[2];
+        CHECK(sp != SPEED_1 && !ln_held() && E.delay.p.l[2].speed == 1.0f, "SPEED set while C waits: kept, not heard yet (%u)", sp);
+        int n = 0; while (hq_pend && n++ < 100) frames(1);
+        frames(2); CHECK(ln_held() == 4u && ln_speed[2] == sp && E.delay.p.l[2].speed != 1.0f, "on the beat: C held at that SPEED (held %u, speed %u/%u, %.3f)", ln_held(), ln_speed[2], sp, E.delay.p.l[2].speed);
+    }
+    {   uint32_t w = 0; for (int f = 0; f < 3; f++) { frames(1); if (!strcmp(REC.k_val[2], "HELD")) w = 1; }
+        hold_down(); frames(2); turn(1, 1); frames(1);
+        CHECK(!strcmp(REC.k_val[2], "HELD") && !strcmp(REC.k_label[0], "A"), "C shown HELD once caught");
+        hold_up(); (void)w; }
+    sw_groove = 0; ln_hold_all(0); hq_pend = 0; frames(2);
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;
 }
