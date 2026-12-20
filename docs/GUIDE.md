@@ -178,7 +178,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
-| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2: the notes |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes |
 | **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2: the envelopes and the LFOs, all the chord's movement |
 | **LFO** | BASS, BASS 2, BASS 3, BSTEP: the bass |
@@ -554,6 +554,41 @@ time to spare, the pad's notes sounding again at once if its chord still holds.
 > **Try this:** PATTERN SKANK, PAD LEVEL (MIXER) about half, PAD OCTAVE -1, PAD TONE dark: the offbeat stabs sit on a low, still bed,
 > and the echoes stay clear above it. Then on PAD 2, PAD MOVE about 8 at 4 BARS and a little PAD DUCK: the bed breathes
 > with the bar and the kick.
+
+### SEL: PAD 3
+
+The pad slowly moving away from the chord you play and back, phrase by phrase: **PAD EVOLVE**. Off at power-on.
+
+It moves only on bar lines while PLAY runs, and only while the pad sounds. Every move stays in SCALE and KEY, and is
+made on whatever chord is playing, so it follows a LOOP's changes too. The phrase is counted from PLAY. Its first bar
+is always the chord you play (home); its last bar leans home, with only a new voicing or a coloured note at most. The
+bass stays on the root you play, so a moved pad sits over the same bass note: the classic dub move of a chord that
+shifts above a held root.
+
+Turning EVOLVE up opens more moves, and a bar moves more often:
+
+- **1 to 5, voicings:** the same chord, its lowest note up an octave or its highest down.
+- **6 to 10, colour:** the chord's third a scale step up (sus4) or down (sus2), or its root up to the ninth (rootless:
+  the bass still has the root). From Cm7: Csus4, Csus2, Cm9.
+- **11 to 15, shades:** every note a scale third up or down: from Cm7 in C minor, EbMAJ7 or AbMAJ7, which share most
+  of its notes.
+- **16 to 20, drift:** also a fourth or a fifth up, or a step down: Fm7, Gm7, Bb7.
+
+Never the same move two bars running. The moves are worked out from the phrase's number and your settings, so a
+preset plays the same way each time from PLAY, and still changes from phrase to phrase; turn EVOLVE or PAD PHRASE for
+another piece.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PAD EVOLVE | How far and how often the pad moves: **OFF** (power-on), then **1** to **20**. |
+| 2 | PAD PHRASE | How many bars from one home to the next: **4 BARS**, **8 BARS** (power-on) or **16 BARS**. |
+| 3 | PAD NOW | The pad's chord now, by name (as CHORD names them: M7 minor seventh, MAJ7 major seventh), or **HOME** on the chord you play. **OFF** with EVOLVE off, **-** while the pad is silent. Turning it does nothing. |
+
+> **Try this:** PATTERN SKANK, a pad as above, PAD EVOLVE about 12 at 8 BARS: every few bars the bed shifts to a
+> related chord over the same bass and comes home at the top of the phrase.
+
+A preset keeps EVOLVE and PAD PHRASE. A preset from before PAD 3 loads with EVOLVE off. Earlier Soft Wax builds load
+a preset with EVOLVE, without it.
 
 ### LFO: BASS
 
