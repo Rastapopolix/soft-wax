@@ -62,17 +62,19 @@ int main(void)
     ok(env_max == 0.0f && !pad_count(&E.pad), "no pad at power-on");
     all = cnt = 0; run(4); double g0 = 10 * log10(all / cnt);
 
+    knob[K_PD_OCT] = 1;   /* (the level as tuned, an octave under: at power-on's 0 it reads about 0.6 dB softer in the mix) */
     knob[K_PD_LEVEL] = 12; all = cnt = 0; run(3); all = cnt = 0; run(4); double g1 = 10 * log10(all / cnt);
     printf("groove %.1f dB, with the pad %.1f dB\n", g0, g1);
     ok(pad_count(&E.pad) > 0, "LEVEL up: the pad plays");
     ok(g1 > g0 + 0.3 && g1 < g0 + 6.0, "heard, not louder than the groove");
+    knob[K_PD_OCT] = 2; run(0.5f);
     int na = notes_now(a), nb = chord_lowest((int)sw_root, b);
     ok(same_notes(a, na, b, nb), "it holds the chord's lowest notes (four at most)");
     ok(na <= PAD_NOTES && na >= 2, "two to four notes");
 
     /* OCTAVE and PITCH: the whole pad, PITCH a fifth either way at most */
-    ok(fabsf(E.pad.shift + 12.0f) < 0.01f, "power-on: an octave under the chord");
-    sw_val_text(K_PD_OCT, v); ok(streq(v, "-1"), "OCTAVE shows -1");
+    ok(fabsf(E.pad.shift) < 0.01f, "power-on: in the chord's octave");
+    sw_val_text(K_PD_OCT, v); ok(streq(v, "0"), "OCTAVE shows 0");
     knob[K_PD_OCT] = 4; run(0.05f); ok(fabsf(E.pad.shift - 24.0f) < 0.01f, "OCTAVE +2: two octaves up");
     sw_val_text(K_PD_OCT, v); ok(streq(v, "+2"), "OCTAVE shows +2");
     knob[K_PD_OCT] = 0; run(0.05f); ok(fabsf(E.pad.shift + 24.0f) < 0.01f, "OCTAVE -2: two octaves down");
@@ -212,7 +214,7 @@ int main(void)
         }
         for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == 133u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
         knob[K_PD_LEVEL] = 9; pr_unpack(s, 0);
-        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 1 && knob[K_PD_PITCH] == PD_INT0 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
+        ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 2 && knob[K_PD_PITCH] == PD_INT0 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
     }
     /* the tables line up: PAD's names, short names, ranges and power-on values where its knobs are, the last where it was */
     ok(streq(K_NAME[K_PD_LEVEL], "PAD LEVEL") && streq(K_NAME[K_PD_TONE], "PAD TONE") && streq(PR_KEY_NAME[K_PD_PITCH], "PAD PITCH"), "PAD's names in place");

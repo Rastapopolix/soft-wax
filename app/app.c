@@ -439,7 +439,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     SC_MINOR, 0, 3, 0,
     12, 0, 4, 1,
     0, 2, 0, 6,
-    1, PD_INT0, 8, PAD_NOTES - 1,
+    2, PD_INT0, 8, PAD_NOTES - 1,                       /* (PAD OCTAVE 0: in the chord's octave, Theo 2026-12-21; was -1) */
     0, 1, PD_SWELL0, 0,                                 /* (PAD 2: no MOVE, 2 bars, the swell as before, no DUCK) */
     BM_GEN, 1, 0, 0,
     6, 10, 0, 10,
