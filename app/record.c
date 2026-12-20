@@ -78,8 +78,8 @@ typedef struct {
     char k_map[4][16];
     uint8_t drums_on, dhit[16];         /* the drum pages: each 16th's hits (KICK SNARE HATS PERC bits, accents << 4), as
                                          * spokes in a cleared band inside the grooves A and B */
-    uint8_t bass_on, bdeg[16], blen[16];/* the BASS page: the bar's notes (blen 0: none), arcs in the same band, a note's
-                                         * scale degree its radius, its length the arc's */
+    uint8_t bass_on, bdeg[32], blen[32];/* the BASS page: the bar's notes a 32nd a place (blen 0: none; 16ths long), arcs in
+                                         * the same band, a note's scale degree its radius, its length the arc's */
     uint16_t vin;                       /* the vinyl's own ink (as drawn: byte-swapped): grooves, dust, pressing, the rim's
                                          * steps and notches; 0: the ink. Label, needle, letters and corners keep the ink */
 } Record;
@@ -545,13 +545,13 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
         }
     }
     if (r->bass_on) {                                               /* the bass: an arc a note, higher degrees further out */
-        for (s = 0; s < 16; s++) {
+        for (s = 0; s < 32; s++) {
             float a0, rr, da, a;
             int k;
             if (!r->blen[s]) continue;
             rr = 48.0f + 4.0f * (float)r->bdeg[s];
             if (rr <= (float)r->big + 2.0f) continue;                /* (under a grown label: none) */
-            a0 = ang - (float)s * (6.2831853f / 16.0f);
+            a0 = ang - (float)s * (6.2831853f / 32.0f);
             da = 0.8f / rr;
             for (a = a0; a > a0 - ((float)r->blen[s] - 0.15f) * (6.2831853f / 16.0f); a -= da) {
                 float sa = fm_sinf(a), ca = fm_cosf(a);

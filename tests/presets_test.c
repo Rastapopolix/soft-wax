@@ -58,7 +58,7 @@ static void ui_save(int s) { to_slot(s); frames(30); turn(3, 1); frames(30); tur
 static void ui_load(int s) { to_slot(s); frames(30); turn(2, 1); frames(3); }
 
 /* everything a preset holds, as the sound takes it */
-typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[256], bt[192]; uint16_t vm[3]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
+typedef struct { uint8_t kf[K_FD_SLOT * 4], vk[4 * ENG_TYPES], ed[ENG_TYPES], ln[16], dest[28], dep[28], lp[256], bt[3 * BT_MAX]; uint16_t vm[3]; ChordParams c; float fb[4], bpm, t[4]; } Snap;
 static Snap snap(void)
 {
     Snap s; uint32_t i;
@@ -70,7 +70,7 @@ static Snap snap(void)
     memcpy(s.dest, mc_dest, 28); memcpy(s.dep, mc_depth, 28);
     for (i = 0; i < LP_MAX; i++) if (lp_root[i]) { s.lp[i] = lp_root[i]; s.lp[64 + i] = lp_len[i]; s.lp[128 + i] = lp_vel[i]; s.lp[192 + i] = lp_vox[i]; }
     memcpy(s.vm, lp_vmask, sizeof s.vm);
-    for (i = 0; i < BS_MAX; i++) if (bt_note[i]) { s.bt[i] = bt_note[i]; s.bt[64 + i] = bt_len[i]; s.bt[128 + i] = bt_feel[i]; }   /* BASS STEPS */
+    for (i = 0; i < BT_MAX; i++) if (bt_note[i]) { s.bt[i] = bt_note[i]; s.bt[BT_MAX + i] = bt_len[i]; s.bt[2u * BT_MAX + i] = bt_feel[i]; }   /* BASS STEPS */
     s.c = E.chord.p; s.c.lfo_lock = 0;
     if (knob[K_ENGINE] != ENG_VA) s.c.wave = 0, s.c.sub = s.c.pw = 0;    /* (an engine not played: not heard) */
     if (knob[K_ENGINE] != ENG_FM) s.c.ratio = s.c.index = s.c.fmfb = 0;

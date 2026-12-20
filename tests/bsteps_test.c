@@ -56,19 +56,19 @@ int main(void)
     {   /* placing: C (the root) at 1, G at 5, G again at 5: off */
         knob[K_BT_STEP] = 0; frames(2); key(key_of(48));
         CHECK(bt_note[0] == BT_ROOT && knob[K_BS_MODE] == BM_STEPS && bt_count() == 1u, "a key: its note at STEP, as the root; MODE to STEPS, nothing copied (%u)", bt_count());
-        knob[K_BT_STEP] = 4; frames(2); key(key_of(55));
-        CHECK(bt_note[4] == BT_ROOT + 7, "G: a fifth above the root (%u)", bt_note[4]);
+        knob[K_BT_STEP] = 8; frames(2); key(key_of(55));   /* (places in 32nds: 1:5) */
+        CHECK(bt_note[8] == BT_ROOT + 7, "G: a fifth above the root (%u)", bt_note[8]);
         CHECK(knob[K_BT_NOTE] == BT_ROOT + 7, "NOTE shows the place");
         key(key_of(55));
-        CHECK(!bt_note[4] && bt_count() == 1u, "the same key again: off");
+        CHECK(!bt_note[8] && bt_count() == 1u, "the same key again: off");
         key(key_of(43));                                /* (G1: left of the root's key, C2) */
-        CHECK(bt_note[4] == BT_ROOT - 5, "where it is on the keys: G1, left of the root, a fourth below (%u)", bt_note[4]);
+        CHECK(bt_note[8] == BT_ROOT - 5, "where it is on the keys: G1, left of the root, a fourth below (%u)", bt_note[8]);
         key(key_of(55));
-        CHECK(bt_note[4] == BT_ROOT + 7, "G2 on G1's place: replaced, a fifth up (not taken off)");
+        CHECK(bt_note[8] == BT_ROOT + 7, "G2 on G1's place: replaced, a fifth up (not taken off)");
         key(key_of(67));
-        CHECK(bt_note[4] == BT_ROOT + 19, "G3: an octave and a fifth up (%u)", bt_note[4]);
+        CHECK(bt_note[8] == BT_ROOT + 19, "G3: an octave and a fifth up (%u)", bt_note[8]);
         key(key_of(41));
-        CHECK(bt_note[4] == BT_ROOT - 7, "F1, the lowest key: a fifth below (%u)", bt_note[4]);
+        CHECK(bt_note[8] == BT_ROOT - 7, "F1, the lowest key: a fifth below (%u)", bt_note[8]);
         key(key_of(55));
         knob[K_BT_STEP] = 0; frames(3);
         CHECK(knob[K_BT_NOTE] == BT_ROOT, "STEP back: NOTE shows that place");
@@ -77,16 +77,16 @@ int main(void)
         turn(3, 3); frames(2);                          /* LENGTH: 4 16ths */
         CHECK(bt_len[0] == knob[K_BT_LEN] + 1u, "LENGTH writes the place (%u)", bt_len[0]);
         turn(1, 8); frames(2); turn(2, 5); frames(2);   /* STEP: place 9, NOTE up from none */
-        CHECK(bt_note[8] == 5u && knob[K_BT_STEP] == 8u, "NOTE turned at an empty place: a note there (%u)", bt_note[8]);
+        CHECK(bt_note[16] == 5u && knob[K_BT_STEP] == 16u, "NOTE turned at an empty place: a note there (%u)", bt_note[16]);
         turn(2, -30); frames(2);
         CHECK(!bt_note[knob[K_BT_STEP]], "NOTE fully left: none");
     }
     {   /* playing: the places' notes, from the bass's root, and following it */
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
-        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT;
-        bt_note[6] = BT_ROOT + 3; bt_len[6] = 1; bt_feel[6] = 0;
-        bt_note[10] = BT_ROOT + 7; bt_len[10] = 1; bt_feel[10] = BF_SLIDE;
-        bt_note[9] = BT_ROOT + 5; bt_len[9] = 1; bt_feel[9] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT;   /* (places: 32nds, a 16th's even) */
+        bt_note[12] = BT_ROOT + 3; bt_len[12] = 1; bt_feel[12] = 0;
+        bt_note[20] = BT_ROOT + 7; bt_len[20] = 1; bt_feel[20] = BF_SLIDE;
+        bt_note[18] = BT_ROOT + 5; bt_len[18] = 1; bt_feel[18] = 0;
         knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; sw_page = PG_GROOVE; frames(3);
         home = bs_note_of(0);
         play(32);
@@ -102,7 +102,7 @@ int main(void)
         sw_root = 48u; frames(2);
     }
     {   /* REC on a BASS page: the bass, at the nearest place */
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_LP_QUANT] = 0; sw_page = PG_BASS; frames(2);
         press(SW_BTN_TAP);
         CHECK(bt_arm && sw_groove && !lp_arm, "REC on a BASS page: the bass armed, PLAY on");
@@ -117,17 +117,17 @@ int main(void)
                 key_up(key_of(53)); done = 1;
             }
         }
-        CHECK(bt_note[8] == BT_ROOT + 5, "the key: F, cut in at its 16th (%u)", bt_note[8]);
-        CHECK(bt_len[8] >= 1u && bt_len[8] <= 3u, "as long as it was held (%u)", bt_len[8]);
+        CHECK(bt_note[16] == BT_ROOT + 5, "the key: F, cut in at its 16th (%u)", bt_note[16]);
+        CHECK(bt_len[16] >= 1u && bt_len[16] <= 3u, "as long as it was held (%u)", bt_len[16]);
         press(SW_BTN_TAP);
         CHECK(!bt_arm, "REC again: off");
         sw_groove = 0; frames(4);
     }
     {   /* REC on BSTEP with PLAY on: the record turns, the bar playing's notes on it; REC off: it stops at STEP again */
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_PHRASE] = 1; frames(2);               /* (two bars: the arcs must be the bar playing's) */
-        bt_note[2] = BT_ROOT + 3; bt_len[2] = 1;        /* bar 1: the 3rd 16th */
-        bt_note[16 + 9] = BT_ROOT + 7; bt_len[16 + 9] = 1;   /* bar 2: the 10th */
+        bt_note[4] = BT_ROOT + 3; bt_len[4] = 1;        /* bar 1: the 3rd 16th */
+        bt_note[32 + 18] = BT_ROOT + 7; bt_len[32 + 18] = 1;   /* bar 2: the 10th */
         sw_page = PG_BSTEPS; knob[K_BT_STEP] = 0; frames(3);
         CHECK(REC.view >= 0, "BSTEP, stopped: the record stops at STEP");
         press(SW_BTN_TAP);
@@ -141,16 +141,16 @@ int main(void)
                 turned &= REC.view < 0;
                 if (pos0 == 0xFFFFFFFFu) pos0 = REC.pos; else moved |= REC.pos != pos0;
                 uint32_t bar = sw_bars % 2u;
-                if (bar == 0u && sw_step > 3u) seen1 |= REC.blen[2] && !REC.blen[9];
-                if (bar == 1u && sw_step > 3u) seen2 |= REC.blen[9] && !REC.blen[2];
+                if (bar == 0u && sw_step > 3u) seen1 |= REC.blen[4] && !REC.blen[18];
+                if (bar == 1u && sw_step > 3u) seen2 |= REC.blen[18] && !REC.blen[4];
             }
         }
         CHECK(turned && moved, "recording: the record turns (not stopped at STEP)");
         CHECK(seen1 && seen2, "its arcs: the bar playing's notes, each bar in turn");
         press(SW_BTN_TAP); frames(3);
         CHECK(!bt_arm && REC.view < 0, "REC off, PLAY still on: it goes on turning (Theo)");
-        knob[K_BT_STEP] = 9; frames(3);
-        CHECK(REC.view >= 0 && REC.blen[2] && !REC.blen[9], "STEP turned while playing: stopped at STEP, its bar's notes");
+        knob[K_BT_STEP] = 18; frames(3);
+        CHECK(REC.view >= 0 && REC.blen[4] && !REC.blen[18], "STEP turned while playing: stopped at STEP, its bar's notes");
         for (int b = 0; b < 44100 * 3 / BLOCK; b++) { app_audio_block(o, BLOCK, 0); if (b % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); } }
         CHECK(REC.view < 0, "2 s after the edit: turning with the bass again");
         key(key_of(48)); frames(2);
@@ -162,14 +162,14 @@ int main(void)
     {   /* MODE turned to STEPS with nothing placed: the made line, to start from */
         /* (Theo 2026-12-20: its first bar alone, and PHRASE to 1 BAR: build one bar, then turn PHRASE up to copy it on) */
         uint8_t hit0[16];
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_MODE] = BM_GEN; knob[K_BS_PHRASE] = 1; frames(2); bs_made = 0xFFFFFFFFu; frames(2);
         if (bs_want() != bs_made) { bs_made = bs_want(); bs_make(); }
         for (int i = 0; i < 16; i++) hit0[i] = bs_hit[i];
         knob[K_BS_MODE] = BM_STEPS; frames(2);
         uint32_t n = bt_count(), same = 1, past = 0;
-        for (uint32_t i = 0; i < 16u; i++) if (!!hit0[i] != !!bt_note[i]) same = 0;
-        for (uint32_t i = 16u; i < BS_MAX; i++) if (bt_note[i]) past++;
+        for (uint32_t i = 0; i < 16u; i++) if (!!hit0[i] != !!bt_note[2u * i] || bt_note[2u * i + 1u]) same = 0;
+        for (uint32_t i = 32u; i < BT_MAX; i++) if (bt_note[i]) past++;
         CHECK(n > 0u && same && bt_note[0] == BT_ROOT, "STEPS: the made line's first bar copied in (%u notes)", n);
         CHECK(!past && knob[K_BS_PHRASE] == 0u, "and nothing past it: PHRASE 1 BAR (%u past, PHRASE %u)", past, knob[K_BS_PHRASE]);
         {   char v[16]; sw_val_text(K_BS_PHRASE, v); CHECK(!strcmp(v, "1 BAR"), "PHRASE shows 1 BAR"); }
@@ -180,51 +180,51 @@ int main(void)
               "STEPS' KNOB 1: PLACE, BSTEP's: BASS PLACE (no STEPS STEP at the foot); the frozen key names kept");
     }
     {   /* PHRASE turned up on BASS, in STEPS: the new bars start as copies; a bar with notes kept; not from a preset */
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; sw_page = PG_BASS; knob[K_BS_PHRASE] = 0; frames(2);
-        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT; bt_note[6] = BT_ROOT + 7; bt_len[6] = 1; bt_feel[6] = BF_SLIDE;
+        bt_note[0] = BT_ROOT; bt_len[0] = 2; bt_feel[0] = BF_ACCENT; bt_note[12] = BT_ROOT + 7; bt_len[12] = 1; bt_feel[12] = BF_SLIDE;
         knob[K_BS_PHRASE] = 1; frames(2);
-        CHECK(bt_note[16] == BT_ROOT && bt_len[16] == 2 && bt_feel[16] == BF_ACCENT && bt_note[22] == BT_ROOT + 7 && bt_feel[22] == BF_SLIDE && bt_count() == 4u, "1 to 2 bars: bar 1 copied into bar 2");
-        bt_note[16 + 10] = BT_ROOT + 3; bt_len[16 + 10] = 1;   /* (bar 2 changed) */
+        CHECK(bt_note[32] == BT_ROOT && bt_len[32] == 2 && bt_feel[32] == BF_ACCENT && bt_note[44] == BT_ROOT + 7 && bt_feel[44] == BF_SLIDE && bt_count() == 4u, "1 to 2 bars: bar 1 copied into bar 2");
+        bt_note[32 + 20] = BT_ROOT + 3; bt_len[32 + 20] = 1;   /* (bar 2 changed) */
         knob[K_BS_PHRASE] = 2; frames(2);
-        CHECK(bt_note[32] == BT_ROOT && bt_note[48] == BT_ROOT && bt_note[48 + 10] == BT_ROOT + 3 && bt_note[32 + 6] == BT_ROOT + 7 && bt_count() == 10u, "2 to 4 bars: bars 1 and 2 into 3 and 4 (%u notes)", bt_count());
+        CHECK(bt_note[64] == BT_ROOT && bt_note[96] == BT_ROOT && bt_note[96 + 20] == BT_ROOT + 3 && bt_note[64 + 12] == BT_ROOT + 7 && bt_count() == 10u, "2 to 4 bars: bars 1 and 2 into 3 and 4 (%u notes)", bt_count());
         knob[K_BS_PHRASE] = 0; frames(2); bt_note[0] = BT_ROOT + 5; knob[K_BS_PHRASE] = 2; frames(2);
-        CHECK(bt_note[16] == BT_ROOT && bt_note[48 + 10] == BT_ROOT + 3, "shorter, then longer again: the bars kept are as they were");
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        CHECK(bt_note[32] == BT_ROOT && bt_note[96 + 20] == BT_ROOT + 3, "shorter, then longer again: the bars kept are as they were");
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_PHRASE] = 0; frames(2); bt_note[0] = BT_ROOT; sw_page = PG_PRESETS; knob[K_BS_PHRASE] = 1; frames(2);
-        CHECK(!bt_note[16], "PHRASE changed away from BASS (a preset loading): nothing copied");
+        CHECK(!bt_note[32], "PHRASE changed away from BASS (a preset loading): nothing copied");
         knob[K_BS_PHRASE] = 0; frames(2); knob[K_BS_MODE] = BM_GEN; bt_mode_seen = BM_GEN; sw_page = PG_BASS; knob[K_BS_PHRASE] = 1; frames(2);
-        CHECK(!bt_note[16], "in GEN: nothing copied");
+        CHECK(!bt_note[32], "in GEN: nothing copied");
         knob[K_BS_PHRASE] = 0; knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; frames(2);
     }
     {   /* 32 at most */
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_PHRASE] = 2; frames(2);               /* four bars */
         sw_page = PG_BSTEPS; frames(2);
         for (int i = 0; i < 40; i++) { knob[K_BT_STEP] = (uint8_t)i; frames(2); key(key_of(48)); }
         CHECK(bt_count() == BT_NOTES, "32 notes at most (%u)", bt_count());
     }
     {   /* a preset keeps them (v6); a v5 slot loads with none */
-        static uint8_t s6[PR_SLOT_LEN], s5[PR_SLOT_LEN], keep[3][BS_MAX];
+        static uint8_t s6[PR_SLOT_LEN], s5[PR_SLOT_LEN], keep[3][BT_MAX];
         uint16_t kk[K_FD_SLOT]; pr_keys(kk);
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
-        for (int i = 0; i < 64; i += 2) { bt_note[i] = (uint8_t)(1 + (i * 7) % 37); bt_len[i] = (uint8_t)(1 + i % 16); bt_feel[i] = (uint8_t)(i % 4); }
-        for (int i = 0; i < BS_MAX; i++) { keep[0][i] = bt_note[i]; keep[1][i] = bt_note[i] ? bt_len[i] : 0; keep[2][i] = bt_note[i] ? bt_feel[i] : 0; }
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < 128; i += 4) { bt_note[i] = (uint8_t)(1 + (i * 7) % 37); bt_len[i] = (uint8_t)(1 + i % 16); bt_feel[i] = (uint8_t)(i % 4); }
+        for (int i = 0; i < BT_MAX; i++) { keep[0][i] = bt_note[i]; keep[1][i] = bt_note[i] ? bt_len[i] : 0; keep[2][i] = bt_note[i] ? bt_feel[i] : 0; }
         pr_pack(s6);
         CHECK(s6[0] == PS6_TAG, "a save writes v6");
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         pr_unpack(s6, kk); frames(2);
         int same = 1;
-        for (int i = 0; i < BS_MAX; i++) if (bt_note[i] != keep[0][i] || (bt_note[i] && (bt_len[i] != keep[1][i] || bt_feel[i] != keep[2][i]))) same = 0;
+        for (int i = 0; i < BT_MAX; i++) if (bt_note[i] != keep[0][i] || (bt_note[i] && (bt_len[i] != keep[1][i] || bt_feel[i] != keep[2][i]))) same = 0;
         CHECK(same && bt_count() == 32u, "loaded: the steps come back (%u)", bt_count());
         pr_pack5(s5); pr_unpack(s5, kk); frames(2);
         CHECK(!bt_count(), "a v5 slot: no steps");
     }
     {   /* BASS MODE on to CLEAR: asks, then empties your steps (UNDO brings them back); the made line's knobs GEN ONLY */
         char v[16];
-        for (int i = 0; i < BS_MAX; i++) bt_note[i] = 0;
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         knob[K_BS_MODE] = BM_STEPS; frames(2);
-        bt_note[0] = BT_ROOT; bt_note[5] = BT_ROOT + 3; bt_len[5] = 2;
+        bt_note[0] = BT_ROOT; bt_note[10] = BT_ROOT + 3; bt_len[10] = 2;
         sw_val_text(K_BS_MOVE, v); CHECK(!strcmp(v, "GEN ONLY"), "STEPS: WANDER shows GEN ONLY");
         knob[K_BS_MODE] = 2; frames(2);
         sw_val_text(K_BS_MODE, v);
@@ -233,7 +233,7 @@ int main(void)
         sw_val_text(K_BS_MODE, v);
         CHECK(knob[K_BS_MODE] == BM_STEPS && bt_count() == 0u && !strcmp(v, "CLEARED"), "again within 1.5 s: emptied, still STEPS");
         CHECK(bt_mode_seen == BM_STEPS && bt_count() == 0u, "and nothing copied in (it stayed STEPS)");
-        un_swap(); CHECK(bt_count() == 2u && bt_note[5] == BT_ROOT + 3 && bt_len[5] == 2, "UNDO: the steps back");
+        un_swap(); CHECK(bt_count() == 2u && bt_note[10] == BT_ROOT + 3 && bt_len[10] == 2, "UNDO: the steps back");
         un_swap(); CHECK(bt_count() == 0u, "REDO: empty again");
         knob[K_BS_MODE] = 2; frames(2); fm1_ms += 2000; frames(2); knob[K_BS_MODE] = 2; frames(2);
         CHECK(knob[K_BS_MODE] == BM_STEPS && bt_ask_ms && fm1_ms - bt_cleared_ms >= 1500u, "slower than 1.5 s: it asks again, no clear");
@@ -244,13 +244,13 @@ int main(void)
     }
     {   /* STEP goes round the record: past the last place to 1:1, before 1:1 to the last (one bar, then two) */
         sw_groove = 0; frames(2);
-        knob[K_BS_PHRASE] = 0; sw_page = PG_BSTEPS; knob[K_BT_STEP] = 14; frames(2);
-        turn(1, 1); CHECK(knob[K_BT_STEP] == 15u, "BSTEP, one bar: to 1:16");
+        knob[K_BS_PHRASE] = 0; sw_page = PG_BSTEPS; knob[K_BT_STEP] = 28; frames(2);
+        turn(1, 1); CHECK(knob[K_BT_STEP] == 30u, "BSTEP, one bar: to 1:16");
         turn(1, 1); CHECK(knob[K_BT_STEP] == 0u, "BSTEP, one bar: past 1:16 to 1:1, not 2:1");
-        turn(1, -1); CHECK(knob[K_BT_STEP] == 15u, "BSTEP, one bar: back from 1:1 to 1:16");
-        knob[K_BS_PHRASE] = 1; knob[K_BT_STEP] = 15; frames(2);
-        turn(1, 1); CHECK(knob[K_BT_STEP] == 16u, "BSTEP, two bars: on to 2:1");
-        knob[K_BT_STEP] = 31; frames(2); turn(1, 1); CHECK(knob[K_BT_STEP] == 0u, "BSTEP, two bars: past 2:16 to 1:1");
+        turn(1, -1); CHECK(knob[K_BT_STEP] == 30u, "BSTEP, one bar: back from 1:1 to 1:16");
+        knob[K_BS_PHRASE] = 1; knob[K_BT_STEP] = 30; frames(2);
+        turn(1, 1); CHECK(knob[K_BT_STEP] == 32u, "BSTEP, two bars: on to 2:1");
+        knob[K_BT_STEP] = 62; frames(2); turn(1, 1); CHECK(knob[K_BT_STEP] == 0u, "BSTEP, two bars: past 2:16 to 1:1");
         knob[K_LP_BARS] = 0; sw_page = PG_STEPS; knob[K_ST_STEP] = 15; frames(2);
         turn(1, 1); CHECK(knob[K_ST_STEP] == 0u, "STEPS, one bar: past 1:16 to 1:1");
         turn(1, -1); CHECK(knob[K_ST_STEP] == 15u, "STEPS, one bar: back from 1:1 to 1:16");
@@ -264,6 +264,86 @@ int main(void)
         frames(100); CHECK(REC.view < 0, "... then turns on");
         sw_groove = 0; frames(2); CHECK(REC.view >= 0, "STEPS stopped again: at STEP");
         knob[K_BS_PHRASE] = 0; sw_page = PG_BASS; frames(2);
+    }
+    {   /* 32nds (Theo 2026-12-21): FINE (OCT- held) + BASS PLACE moves a 32nd; a note there plays half way to the next
+         * 16th (as swing has it); presets keep them; an older build's reader keeps the 16ths */
+        char v[16];
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+        knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; knob[K_BS_PHRASE] = 0; sw_page = PG_BSTEPS; sw_groove = 0;
+        knob[K_BT_STEP] = 0; frames(2);
+        int32_t oct = sw_octv;
+        fm1_in.buttons |= 1u << SW_BTN_OCTDN; fm1_in.pressed |= 1u << SW_BTN_OCTDN; frames(1);
+        turn(1, 1); sw_val_text(K_BT_STEP, v);
+        CHECK(knob[K_BT_STEP] == 1u && !strcmp(v, "1:1+"), "FINE + BASS PLACE: a 32nd on, 1:1+ (%s)", v);
+        turn(1, -2); sw_val_text(K_BT_STEP, v);
+        CHECK(knob[K_BT_STEP] == 31u && !strcmp(v, "1:16+"), "FINE back past 1:1: the last 32nd, 1:16+ (%s)", v);
+        fm1_ms += 600; fm1_in.buttons &= ~(1u << SW_BTN_OCTDN); fm1_in.released |= 1u << SW_BTN_OCTDN; frames(2);
+        CHECK(sw_octv == oct, "OCT- held to turn: no octave down when let go");
+        knob[K_BT_STEP] = 5; frames(2); turn(1, 1); CHECK(knob[K_BT_STEP] == 6u, "from 1:3+, a plain click on: 1:4");
+        knob[K_BT_STEP] = 5; frames(2); turn(1, -1); CHECK(knob[K_BT_STEP] == 4u, "from 1:3+, a plain click back: 1:3");
+        knob[K_BT_STEP] = 4; frames(2); turn(1, 2); CHECK(knob[K_BT_STEP] == 8u, "plain clicks: a 16th each");
+        knob[K_BT_STEP] = 9; frames(2); key(key_of(55));
+        CHECK(bt_note[9] == BT_ROOT + 7 && !bt_note[8], "a key at 1:5+: the note on that 32nd, not its 16th");
+        knob[K_BT_STEP] = 8; frames(2); key(key_of(48));
+        CHECK(bt_note[8] == BT_ROOT && bt_note[9] == BT_ROOT + 7 && bt_count() == 2u, "1:5 and 1:5+ both hold a note");
+        knob[K_BT_STEP] = 8; frames(3);
+        CHECK(REC.blen[8] && REC.blen[9] && !REC.blen[10], "the record: an arc on the 32nd too");
+        /* when they sound: 1:5+ half a 16th after 1:5; with swing, half way to the swung 1:6; 2:? an odd 16th's 32nd */
+        for (int sw = 0; sw < 2; sw++) {
+            static int32_t o[2 * BLOCK];
+            int64_t frame = 0, t8 = -1, t9 = -1, t2 = -1, t3 = -1, t13 = -1; float was = 0.0f, hz = 0.0f;
+            for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+            bt_note[8] = BT_ROOT; bt_len[8] = 1; bt_feel[8] = 0;
+            bt_note[9] = BT_ROOT + 7; bt_len[9] = 1; bt_feel[9] = 0;
+            bt_note[2] = BT_ROOT + 3; bt_len[2] = 1; bt_feel[2] = 0;   /* (1:2, an odd 16th: swung) */
+            bt_note[3] = BT_ROOT + 10; bt_len[3] = 1; bt_feel[3] = 0;  /* (1:2+) */
+            bt_note[13] = BT_ROOT + 12; bt_len[13] = 1; bt_feel[13] = 0;   /* (1:7+, alone) */
+            knob[K_SWING] = sw ? 10u : 0u; sw_page = PG_GROOVE; frames(3);
+            sw_groove = 1; sw_restart = 1;
+            for (int b = 0; b < (int)(15u * (sw_f16 >> 8) / BLOCK); b++) {   /* (to 1:16: the bar once) */
+                app_audio_block(o, BLOCK, 0);
+                if (b % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+                frame += BLOCK;
+                if (E.bass.gate > was + 0.01f || (E.bass.gate > 0.0f && fabsf(E.bass.hz_to - hz) > 0.5f)) {
+                    int nt = (int)lroundf(note_of(E.bass.hz_to)) - bt_play_note_v(BT_ROOT);
+                    if (nt == 0 && sw_step == 4u && t8 < 0) t8 = frame; else if (nt == 7 && t9 < 0) t9 = frame;
+                    else if (nt == 3 && t2 < 0) t2 = frame; else if (nt == 10 && t3 < 0) t3 = frame; else if (nt == 12 && t13 < 0) t13 = frame;
+                }
+                was = E.bass.gate; hz = E.bass.hz_to;
+            }
+            sw_groove = 0; frames(4);
+            float f = (float)sw_f16 / 256.0f, s = sw ? f * 0.04f * 10.0f : 0.0f;
+            CHECK(t8 > 0 && t9 > 0 && t2 > 0 && t3 > 0 && t13 > 0, "swing %d: all five heard (%lld %lld %lld %lld %lld)", sw * 10, (long long)t8, (long long)t9, (long long)t2, (long long)t3, (long long)t13);
+            CHECK(fabsf((float)(t9 - t8) - (f + s) / 2.0f) < 2.0f * BLOCK, "swing %d: 1:5+ half way from 1:5 to 1:6 as it sounds (%lld frames, want %.0f)", sw * 10, (long long)(t9 - t8), (f + s) / 2.0f);
+            CHECK(fabsf((float)(t3 - t2) - (f - s) / 2.0f) < 2.0f * BLOCK, "swing %d: 1:2+ half way from the swung 1:2 to 1:3 (%lld, want %.0f)", sw * 10, (long long)(t3 - t2), (f - s) / 2.0f);
+            CHECK(fabsf((float)(t13 - t8) - (2.0f * f + (f + s) / 2.0f)) < 2.0f * BLOCK, "swing %d: a 32nd alone, 1:7+, in its place (%lld, want %.0f)", sw * 10, (long long)(t13 - t8), 2.0f * f + (f + s) / 2.0f);
+        }
+        knob[K_SWING] = 0; sw_page = PG_BSTEPS; frames(2);
+        {   /* a preset: 16ths and 32nds back as they were; an older build's reader (the list in order, 16ths) keeps the 16ths */
+            static uint8_t s6[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+            for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+            bt_note[0] = BT_ROOT; bt_len[0] = 3; bt_feel[0] = BF_ACCENT;
+            bt_note[1] = BT_ROOT + 2; bt_len[1] = 1; bt_feel[1] = BF_SLIDE;
+            bt_note[14] = BT_ROOT + 5; bt_len[14] = 2;
+            bt_note[23] = BT_ROOT + 7; bt_len[23] = 4; bt_feel[23] = 3;
+            bt_note[24] = BT_ROOT + 9; bt_len[24] = 1; bt_feel[24] = 0;
+            pr_pack(s6);
+            for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+            pr_unpack(s6, kk); frames(2);
+            CHECK(bt_count() == 5u && bt_note[1] == BT_ROOT + 2 && bt_feel[1] == BF_SLIDE && bt_note[23] == BT_ROOT + 7 && bt_len[23] == 4 && bt_feel[23] == 3 &&
+                  bt_note[0] == BT_ROOT && bt_len[0] == 3 && bt_note[14] == BT_ROOT + 5 && bt_note[24] == BT_ROOT + 9, "saved and loaded: the 32nds on their places");
+            uint8_t old[64] = {0}; uint32_t acc = 0, bits = 0, last = 0, got = 0; const uint8_t *q = s6 + PS6_FINE_AT + (3u * PS6_FINE + 7u) / 8u;   /* (PS6_BASS) */
+            for (uint32_t i = 0; i < BT_NOTES; i++) {   /* (the reader before 32nds, as it was) */
+                uint32_t at, nt;
+                for (; bits < 18u; bits += 8u) acc |= (uint32_t)*q++ << bits;
+                at = acc & 63u; nt = acc >> 6 & 63u;
+                if (!nt || (i && at <= last)) break;
+                old[at] = (uint8_t)nt; got++; last = at; acc >>= 18; bits -= 18u;
+            }
+            CHECK(got == 3u && old[0] == BT_ROOT && old[7] == BT_ROOT + 5 && old[12] == BT_ROOT + 9, "an older build: the 16ths, the 32nds left out (%u)", got);
+        }
+        for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
+        sw_page = PG_BASS; frames(2);
     }
     printf("bsteps_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
