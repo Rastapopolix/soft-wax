@@ -613,7 +613,7 @@ How the bass sounds, whichever line plays. The arcs show here too.
 
 ### LFO again: BSTEP
 
-Your own bass line, a 16th at a time: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note
+Your own bass line, a 16th at a time, or a 32nd: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note
 here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs.
 Turning BASS PLACE stopped, the needle ticks over each place it passes, and where it comes to rest the place's note plays
 briefly (the needle drop), so you hear what is there.
@@ -638,18 +638,18 @@ copies count towards the 32 notes a line can hold.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS PLACE | The place, a 16th a click: bar and 16th (1:1 to 4:16). It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
+| 1 | BASS PLACE | The place, a 16th a click: bar and 16th (1:1 to 4:16). With **FINE** (hold OCT-) it moves a 32nd: the 32nd after a 16th shows a **+** (1:3+), and a note there plays half way to the next 16th, moving with SWING as the 16ths do. A 16th and the 32nd after it can each hold a note, for quick pickups into the beat. From a 32nd, a plain click goes to the 16th either side. It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
 | 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
 | 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
 | 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
 
 **Recording the bass:** on any BASS page, press **REC**. PLAY starts, and BASS MODE goes to STEPS. The keys now play
-bass notes, cut in at the nearest QUANTISE place (LOOP page), as long as you hold them, and you hear each one as you
+bass notes, cut in at the nearest QUANTISE place (LOOP page; 16ths at the finest: place 32nds with FINE on BSTEP), as long as you hold them, and you hear each one as you
 play it, placed on the keys as on BSTEP. The chord's root and the loop stay as they are. On BSTEP the record turns
 while you record, with the notes already placed going round on it, bar by bar.
 Press REC again to stop. Elsewhere REC records the loop.
 
-A preset keeps up to 32 placed notes. BSTEP takes no more once 32 are placed. INIT leaves your steps, as it leaves the
+A preset keeps up to 32 placed notes, 32nds included. BSTEP takes no more once 32 are placed. Earlier Soft Wax builds load such a preset with its 16ths and without its 32nds. INIT leaves your steps, as it leaves the
 loop; BASS MODE goes back to GEN.
 
 ### SEQ: GROOVE

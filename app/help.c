@@ -17,7 +17,7 @@ static const char *const HELP[K_COUNT] = {
     /* BASS */ "GEN: the line made for you. STEPS: your own, on BSTEP.", "How many bars before the bass line repeats.", "ROOT: each chord's. PEDAL: one note. BAR: the bar's first chord, kept.", "The note PEDAL stays on. KEY uses the scale's.",
     /* BASS 2 */ "How far the bass wanders from its home note. At 0 it stays there.", "How many notes the bass plays.", "Where bass notes may fall. Coarser is steadier.", "How long each bass note lasts.",
     /* BASS 3 */ "How much louder the first note of the bar is.", "How slowly one bass note slides to the next.", "The whole bass line down or up an octave.", "The bass from dark to bright.",
-    /* BSTEP */ "Turns the record a 16th a click; stopped, the note plays where it rests. A key puts a bass note here; the same key again takes it off.", "The note, from the chord's root. Fully left: none.", "How long the note lasts, in 16ths.", "ACCENT: louder. SLIDE: glides in from the note before.",
+    /* BSTEP */ "Turns the record a 16th a click; FINE (OCT- held): a 32nd, shown as 1:3+. Stopped, the note plays where it rests. A key puts a bass note here; the same key again takes it off.", "The note, from the chord's root. Fully left: none.", "How long the note lasts, in 16ths.", "ACCENT: louder. SLIDE: glides in from the note before.",
     /* VOICE */ "", "", "", "",
     /* FILTER */ "How bright the chord is. The echoes have their own, ECHO CUTOFF.", "Makes the chord ring at CUTOFF.", "How far each stab opens the filter.", "Low pass (two slopes), band pass or high pass.",
     /* DIRT */ "Dirt on the chord itself, before its filter.", "An old sampler's rough, low quality sound.", "", "",
