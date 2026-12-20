@@ -107,6 +107,30 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     ok(fabsf(g10 - 0.02f) < 1e-4f && fabsf(E.bass.level / g10 - 3.2f) < 0.01f, "LEVEL: 10 as before, 20 4 dB louder than before");
     knob[K_BS_LEVEL] = 0; app_frame(fm1_ms += 17);
  }
+ {  /* a LOOP whose first stab comes late (Theo: a preset loaded, the bass started in the last key played, then went to
+     * the loop's): the bass is in the loop's key from its first note, on PLAY and on a load while playing */
+    uint32_t i; static uint8_t slot[PR_SLOT_LEN];
+    knob[K_BS_LEVEL] = 12; knob[K_BS_MODE] = 0; knob[K_BS_FOLLOW] = BS_ROOT; knob[K_BS_MOVE] = 0; knob[K_BS_DENS] = 20;
+    knob[K_LP_BARS] = 0; knob[K_LP_QUANT] = 0; knob[K_LP_SHIFT] = 12; knob[K_PATTERN] = PAT_LOOP;
+    for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
+    lp_root[6] = 55; lp_len[6] = 2; lp_vel[6] = 100;    /* a G (C minor), on the bar's 7th 16th only */
+    sw_groove = 0; run(0.2f); sw_root = 48; run(0.05f);  /* the last root played: a C */
+    sw_groove = 1; sw_restart = 1; run(0.02f);           /* PLAY: the one, before the G */
+    ok(sw_step < 6u && bs_note_of(0) % 12 == 7, "PLAY: the bass's one is the loop's G, not the C played before");
+    run(2);
+    pr_pack(slot); sw_groove = 0; run(0.1f);
+    for (i = 0; i < LP_MAX; i++) lp_root[i] = 0;
+    lp_root[6] = 48; sw_root = 48;                       /* another loop, in C, playing */
+    sw_groove = 1; sw_restart = 1; run(0.5f); ok(bs_note_of(0) % 12 == 0, "the C loop plays in C");
+    while (sw_step != 1u) run(0.003f);                   /* load the G preset mid-bar, before its stab */
+    { uint16_t key[K_FD_SLOT]; pr_keys(key); pr_unpack(slot, key); }
+    while (sw_step == 1u) run(0.003f);                   /* the next 16th: the bass's next note */
+    ok(sw_step < 6u && bs_note_of(0) % 12 == 7, "a load while playing: the bass goes to the loaded loop's G at once");
+    knob[K_BS_FOLLOW] = BS_BAR; sw_groove = 0; run(0.1f); sw_root = 48; E.chord.chord_id++;
+    sw_groove = 1; sw_restart = 1; run(0.02f);
+    ok(sw_step < 6u && bs_note_of(0) % 12 == 7, "FOLLOW BAR: the same");
+    sw_groove = 0; knob[K_BS_FOLLOW] = BS_ROOT; knob[K_BS_LEVEL] = 0; knob[K_PATTERN] = PAT_SKANK; run(0.1f);
+ }
  printf("bass_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }
