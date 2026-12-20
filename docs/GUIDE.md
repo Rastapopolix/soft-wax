@@ -557,12 +557,15 @@ time to spare, the pad's notes sounding again at once if its chord still holds.
 
 ### SEL: PAD 3
 
-The pad slowly moving away from the chord you play and back, phrase by phrase: **PAD EVOLVE**. Off at power-on.
+The chord slowly moving away from the one you play and back, phrase by phrase: **PAD EVOLVE**. Off at power-on. The
+move is the whole chord's: the stabs, ANSWER's repeats and MIDI chords out play it from their next stab, and the pad
+glides to it on the bar line, so nothing holds the old chord against the new one but the fading echoes. Above the
+voicings (EVOLVE 6 and up), the stabs play chords you didn't press; each phrase still starts on yours.
 
 It moves only on bar lines while PLAY runs, and only while the pad sounds. Every move stays in SCALE and KEY, and is
 made on whatever chord is playing, so it follows a LOOP's changes too. The phrase is counted from PLAY. Its first bar
 is always the chord you play (home); its last bar leans home, with only a new voicing or a coloured note at most. The
-bass stays on the root you play, so a moved pad sits over the same bass note: the classic dub move of a chord that
+bass stays on the root you play, so a moved chord sits over the same bass note: the classic dub move of a chord that
 shifts above a held root.
 
 Turning EVOLVE up opens more moves, and a bar moves more often:
