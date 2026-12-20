@@ -565,16 +565,22 @@ is always the chord you play (home); its last bar leans home, with only a new vo
 bass stays on the root you play, so a moved pad sits over the same bass note: the classic dub move of a chord that
 shifts above a held root.
 
+The stabs keep playing the chord you play, so the pad never clashes with them: a moved note that would sit a
+semitone from one of the stab's notes, or from the root, is left out. A move left with fewer than two notes, or with
+nothing new, isn't used on that chord. So the moves are lighter than their names: from Cm7 a shade up to EbMAJ7 keeps
+its Eb G Bb (its D would rub against the stab's Eb), and a fourth up to Fm7 keeps F C Eb.
+
 Turning EVOLVE up opens more moves, and a bar moves more often:
 
 - **1 to 5, voicings:** the same chord, its lowest note up an octave or its highest down.
 - **6 to 10, colour:** the chord's third a scale step up (sus4) or down (sus2), or its root up to the ninth (rootless:
-  the bass still has the root). From Cm7: Csus4, Csus2, Cm9.
-- **11 to 15, shades:** every note a scale third up or down: from Cm7 in C minor, EbMAJ7 or AbMAJ7, which share most
-  of its notes.
-- **16 to 20, drift:** also a fourth or a fifth up, or a step down: Fm7, Gm7, Bb7.
+  the bass still has the root). From Cm7, clash-free: Csus4 (C F G Bb), and the chord thinned to C G Bb or Eb G Bb.
+- **11 to 15, shades:** every note a scale third up or down, keeping what doesn't rub: from Cm7, Eb G Bb (Eb over C)
+  or C Eb G.
+- **16 to 20, drift:** also a fourth or a fifth up, or a step down, the same way: from Cm7, F C Eb, G Bb F, Bb F.
 
-Never the same move two bars running. The moves are worked out from the phrase's number and your settings, so a
+PAD NOW names what the pad holds (Eb, F7NO3: an F seventh without its third). Never the same move, or the same
+notes, two bars running. The moves are worked out from the phrase's number and your settings, so a
 preset plays the same way each time from PLAY, and still changes from phrase to phrase; turn EVOLVE or PAD PHRASE for
 another piece.
 
