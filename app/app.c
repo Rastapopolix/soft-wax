@@ -578,7 +578,6 @@ enum { BF_ACCENT = 1, BF_SLIDE = 2 };                   /* a place's FEEL */
 static volatile uint8_t bt_note[BS_MAX], bt_len[BS_MAX], bt_feel[BS_MAX];
 static int bs_note_of(uint32_t deg);                    /* (with the bass, below) */
 static uint32_t bs_steps(void);
-static void ev_name(char *v);                           /* (PAD 3's NOW, with the pad below) */
 static uint32_t bt_count(void);
 static uint32_t bt_edit_ms;                             /* BSTEP: the last edit (STEP, NOTE, LENGTH, FEEL turned, a key) */
 static uint32_t st_edit_ms;                             /* STEPS: the same (STEP, ROOT, LENGTH, VEL turned, a key) */
@@ -661,6 +660,7 @@ static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE", "RESON", "WAVE"};
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
+static void ev_name(char *v);                           /* (PAD 3's NOW: the pad's chord by name, with the pad below) */
 
 /* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan. A route turned to
  * sets the lines' synced times to its own (TIME then changes them) */
