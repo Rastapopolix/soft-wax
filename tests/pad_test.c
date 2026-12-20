@@ -274,6 +274,99 @@ int main(void)
         ok(rep <= 1, "REV DECAY: each click shows a new time (one pair near 1.1 S at most)");
         knob[K_REV_DECAY] = r0; knob_f[K_REV_DECAY] = f0; run(0.02f);
     }
+    {   /* PAD 3, EVOLVE (Theo 2026-12-21): the pad away from the chord played and back, on bar lines, a phrase at a time,
+         * along SCALE; 0: as before; each EVOLVE step opens its moves; the same from PLAY each time; NOW names it */
+        char v[16], msg[96];
+        uint32_t bars = 32u, i;
+        uint8_t seq[3][32];
+        float bar_len = 16.0f * (float)sw_f16 / (256.0f * 44100.0f);
+        knob[K_PD_LEVEL] = 12; knob[K_PD_NOTES] = PAD_NOTES - 1; knob[K_PD_PITCH] = PD_INT0; knob[K_PD_OCT] = 2;
+        knob[K_CHORD] = CH_M7; knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; knob[K_PATTERN] = PAT_SKANK; knob[K_KMODE] = 0;
+        knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; sw_groove = 0; sw_root = 48; run(0.2f);
+        ok(K_PD_EVOLVE == PG_PAD3 * 4u && streq(PAGE_NAME[PG_PAD3], "PAD 3") && streq(K_NAME[K_PD_EVOLVE], "PAD EVOLVE") && streq(K_NAME[K_PD_EPHRASE], "PAD PHRASE"), "PAD 3: EVOLVE, PHRASE, NOW");
+        ok(pb_at(3, PG_PAD3) == pb_at(3, PG_PAD2) + 1u, "PAD 3 on SEL, after PAD 2");
+        sw_val_text(K_PD_EVOLVE, v); ok(streq(v, "OFF"), "EVOLVE 0: OFF");
+        sw_val_text(K_PD_EPHRASE, v); ok(streq(v, "4 BARS"), "PHRASE: 4 BARS");
+        sw_val_text(K_PD_NOW, v); ok(streq(v, "OFF"), "NOW with EVOLVE 0: OFF");
+        for (int pass = 0; pass < 3; pass++) {          /* 0: EVOLVE 0; 1, 2: EVOLVE 20 twice from PLAY */
+            float home[8], now[8], mid[8]; int nh, nn, nm, still = 1, homed = 1, inscale = 1, same_home = 1;
+            knob[K_PD_EVOLVE] = pass ? 20u : 0u; sw_groove = 0; run(0.2f);
+            sw_groove = 1; sw_restart = 1; run(0.01f);
+            nh = chord_lowest(48, home);
+            for (i = 0; i < bars; i++) {
+                run(bar_len * 0.4f); nn = notes_now(now);
+                run(bar_len * 0.4f); nm = notes_now(mid);
+                seq[pass][i] = ev_move;
+                if (nn != nm) still = 0; else for (int j = 0; j < nn; j++) if (fabsf(now[j] - mid[j]) > 0.01f) still = 0;
+                if (sw_bars % 4u == 0u) { if (ev_move != EVM_HOME || nn != nh) homed = 0; else for (int j = 0; j < nn; j++) if (fabsf(now[j] - home[j]) > 0.01f) homed = 0; }
+                if (!pass) { if (nn != nh) same_home = 0; else for (int j = 0; j < nn; j++) if (fabsf(now[j] - home[j]) > 0.01f) same_home = 0; }
+                for (int j = 0; j < nn; j++) { int pc = (int)(now[j] + 0.5f) % 12; if (!((0x5AD >> pc) & 1u)) inscale = 0;   /* (C natural minor: C D Eb F G Ab Bb) */ }
+                run(bar_len * 0.2f);
+            }
+            sw_groove = 0; run(0.1f);
+            if (!pass) { ok(same_home, "EVOLVE 0: the pad holds the chord played, bar after bar, as before"); continue; }
+            snprintf(msg, sizeof msg, "EVOLVE 20, pass %d: a bar's notes don't change inside it", pass); ok(still, msg);
+            snprintf(msg, sizeof msg, "pass %d: each phrase's first bar is home", pass); ok(homed, msg);
+            snprintf(msg, sizeof msg, "pass %d: every note in C minor", pass); ok(inscale, msg);
+        }
+        {
+            uint32_t kinds = 0, twice = 0, lastok = 1, diff = 0;
+            for (i = 0; i < bars; i++) {
+                kinds |= 1u << seq[1][i];
+                if (i && seq[1][i] && seq[1][i] == seq[1][i - 1u]) twice++;
+                if (i % 4u == 3u && seq[1][i] > EVM_NINE) lastok = 0;
+                diff |= seq[1][i] != seq[2][i];
+            }
+            ok(__builtin_popcount(kinds) >= 6, "EVOLVE 20: many kinds of move over 32 bars");
+            ok(!twice, "never the same move two bars running");
+            ok(lastok, "a phrase's last bar: a voicing or colour at most (leaning home)");
+            ok(!diff, "the same moves each time from PLAY");
+        }
+        for (uint32_t amt = 5u; amt <= 15u; amt += 5u) {   /* each step opens its moves, no more */
+            uint32_t top = 0;
+            knob[K_PD_EVOLVE] = (uint8_t)amt; knob[K_PD_EPHRASE] = 2; sw_groove = 1; sw_restart = 1;
+            for (i = 0; i < 48u; i++) { run(bar_len); if (ev_move > top) top = ev_move; }
+            sw_groove = 0; run(0.1f);
+            snprintf(msg, sizeof msg, "EVOLVE %u: moves up to %s only (%u)", amt, amt == 5u ? "voicings" : amt == 10u ? "colour" : "shades", top);
+            ok(top >= (amt == 5u ? EVM_INV_UP : amt == 10u ? EVM_SUS4 : EVM_SH_UP) && top <= (amt == 5u ? EVM_INV_DN : amt == 10u ? EVM_NINE : EVM_SH_DN), msg);
+        }
+        {   /* PHRASE: 4, 8, 16 bars between homes; another EVOLVE, another piece */
+            uint8_t a[32], b[32]; int nd = 0;
+            knob[K_PD_EPHRASE] = 1; knob[K_PD_EVOLVE] = 20; sw_groove = 1; sw_restart = 1; run(0.01f);
+            int at8 = 1; for (i = 0; i < 32u; i++) { run(bar_len * 0.5f); a[i] = ev_move; if (sw_bars % 8u == 0u && ev_move) at8 = 0; run(bar_len * 0.5f); }
+            sw_groove = 0; run(0.1f); ok(at8, "PHRASE 8 BARS: home every 8th bar");
+            knob[K_PD_EVOLVE] = 19; sw_groove = 1; sw_restart = 1; run(0.01f);
+            for (i = 0; i < 32u; i++) { run(bar_len * 0.5f); b[i] = ev_move; run(bar_len * 0.5f); }
+            sw_groove = 0; run(0.1f);
+            for (i = 0; i < 32u; i++) nd += a[i] != b[i];
+            ok(nd > 4, "EVOLVE turned: other moves");
+        }
+        {   /* NOW: the pad's chord by name, from Cm7 (C minor) */
+            static const struct { uint8_t m; const char *name; } NM[] = {{EVM_SH_UP, "EbMAJ7"}, {EVM_SH_DN, "AbMAJ7"}, {EVM_FOURTH, "FM7"},
+                {EVM_FIFTH, "GM7"}, {EVM_STEP_DN, "Bb7"}, {EVM_SUS4, "CSUS4"}, {EVM_SUS2, "CSUS2"}, {EVM_NINE, "CM9"}, {EVM_INV_UP, "CM7"}};
+            knob[K_PD_EVOLVE] = 20; sw_groove = 0; run(0.05f);
+            ev_put(EV_STAB, 48); run(0.1f);
+            ev_move = EVM_HOME; sw_val_text(K_PD_NOW, v); ok(streq(v, "HOME"), "NOW at home: HOME");
+            for (i = 0; i < sizeof NM / sizeof NM[0]; i++) {
+                ev_move = NM[i].m; sw_val_text(K_PD_NOW, v);
+                snprintf(msg, sizeof msg, "NOW: %s (%s)", NM[i].name, v); ok(streq(v, NM[i].name), msg);
+            }
+            ev_move = EVM_SH_UP; sw_retune(); run(0.05f);
+            { float nw[8]; int n = notes_now(nw), pcs = 0; for (int j = 0; j < n; j++) pcs |= 1 << ((int)(nw[j] + 0.5f) % 12);
+              ok(n >= 3 && pcs == (1 << 3 | 1 << 7 | 1 << 10 | 1 << 2), "a shade up: the pad on Eb, G, Bb, D"); }
+            ev_move = EVM_HOME; ev_put(EV_RELEASE, 0); knob[K_PD_LEVEL] = 0; run(3.0f);
+            sw_val_text(K_PD_NOW, v); ok(streq(v, "-"), "NOW with the pad silent: -");
+        }
+        {   /* presets keep EVOLVE and PHRASE; a slot from before loads EVOLVE off */
+            static uint8_t sl[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+            knob[K_PD_EVOLVE] = 13; knob[K_PD_EPHRASE] = 2; pr_pack(sl);
+            knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; pr_unpack(sl, kk); run(0.05f);
+            ok(knob[K_PD_EVOLVE] == 13u && knob[K_PD_EPHRASE] == 2u, "a preset keeps EVOLVE and PHRASE");
+            sl[1] = (uint8_t)(sl[1] - 2u); knob[K_PD_EVOLVE] = 7; pr_unpack(sl, kk); run(0.05f);
+            ok(knob[K_PD_EVOLVE] == 0u && knob[K_PD_EPHRASE] == 1u, "a slot from before PAD 3: EVOLVE off, 8 bars");
+        }
+        knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 1; knob[K_PD_LEVEL] = 0; run(0.1f);
+    }
     printf("pad: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
