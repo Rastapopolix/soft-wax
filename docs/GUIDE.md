@@ -278,7 +278,7 @@ All four are kept in a preset.
 | --- | --- | --- |
 | 1 | ECHO SEND | How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says. |
 | 2 | ROUTE | **MULTI**: four parallel taps. **DUAL**: two ping-pong pairs. **CASCADE**: A into B into C into D. **CROSS**: every line feeds all four, a feedback network. **PING**: one ping-pong pair, A left and B right. **ADRIFT**: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own. |
-| 3 | ECHO TYPE | The type of the filter in the delay's loop: LP, BP or HP. |
+| 3 | ECHO TYPE | The type of the filter in the delay's loop: LP, BP, HP or **COMB**. COMB is on the echoes as they come out instead: ECHO CUTOFF sets its pitch, ECHO RESO its ring, and sweeping ECHO CUTOFF (or an LFO on **E CUT**) gives the metallic dub flange. The loop itself is then left open, only its low cut, ECHO DRIVE and AGE darkening it. |
 | 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, darker and saturated. **DIGITAL**: the new time crossfades in. WOBBLE and FLUTTER (FX: TAPE) sway every character; turn them to 0 for steady echoes. |
 
 ### FX: TIME
@@ -463,7 +463,7 @@ chip's waves and their mixes). They are made from sums of harmonics, with no sam
 | 1 | CUTOFF | The chord's filter. |
 | 2 | RESO | Its resonance. |
 | 3 | ENV AMOUNT | How far the filter envelope (F.ENV, on ENV) opens it, in octaves. |
-| 4 | FILTER TYPE | LP 24, LP 12, BP or HP. |
+| 4 | FILTER TYPE | LP 24, LP 12, BP, HP or **COMB**: a short line fed back, so the stabs ring metallic at a pitch. With COMB, CUTOFF sets that pitch (the envelope and an LFO on CUTOFF sweep it) and RESO how long it rings. |
 
 ### EDIT again: DIRT
 

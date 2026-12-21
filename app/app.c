@@ -425,7 +425,7 @@ static uint8_t K_MAX[K_COUNT] = {
     20, 20, 2, 20,
     127, 37, 15, 3,                                     /* (BASS PLACE: BT_MAX - 1, 32nds) */
     0, 0, 0, 0,
-    48, 20, 40, 3,
+    48, 20, 40, 4,
     20, 20, 0, 0,
     48, 48, 20, 48,
     48, 48, 20, 48,
@@ -531,7 +531,7 @@ static const char *const FM_RATIO_NAME[8] = {"0.5", "1", "1.5", "2", "3", "4", "
 static const char *const WAVE_NAME[W_TYPES] = {"SAW", "SQUARE", "TRI"};
 static const char *const MAT_NAME[4] = {"STRING", "WIRE", "BAR", "BELL"};   /* RESON: at 0, a third, two thirds, full */
 static const char *const PD_NAME[PD_TYPES] = {"SAW", "SQUARE", "PULSE", "DOUBLE", "RESO", "RESO 2"};
-static const char *const FB_FILTER_NAME[DF_TYPES] = {"LP", "BP", "HP"};
+static const char *const FB_FILTER_NAME[DF_TYPES] = {"LP", "BP", "HP", "COMB"};
 static const char *const CHARACTER_NAME[DC_TYPES] = {"RESAMP", "TAPE", "DIGITAL"};
 static const char *const SPREAD_NAME[4] = {"CLOSE", "DROP 2", "OPEN", "WIDE"};
 static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYG", "MAJOR", "MIXOLYD", "LYDIAN", "HARMMIN",
@@ -539,7 +539,7 @@ static const char *const SCALE_NAME[SC_TYPES] = {"MINOR", "DORIAN", "PHRYG", "MA
 static const char *const SCALE_LABEL[SC_TYPES] = {"min", "dor", "phr", "maj", "mix", "lyd", "hm", "pm", "pM"};
 static const char *const STACK_NAME[3] = {"3RDS", "4THS", "5THS"};
 static const uint8_t NOTES_MAX[ENG_TYPES] = {7, 6, 8, 6, 6, 6};  /* SCALE's NOTES: FM's six is the CPU's most (M11: 71 %) */
-static const char *const FTYPE_NAME[4] = {"LP 24", "LP 12", "BP", "HP"};
+static const char *const FTYPE_NAME[5] = {"LP 24", "LP 12", "BP", "HP", "COMB"};   /* (COMB added at the end: presets keep them by number) */
 static const char *const LFO_DEST_NAME[LD_ALL] = {"CUTOFF", "PITCH", "PAN", "AMP", "PW", "INDEX", "E SEND", "E FDBK", "E CUT", "E RESO", "REVERB", "RESO", "ATTACK", "RELEASE", "ENV AMT",
     "P TONE", "P LEVEL", "P PAN", "B TONE", "H SEND", "S SEND"};   /* (P: the pad, B: the bass, H, S: the hats, the snare: Theo 2026-12-22; added at the end: presets keep them by number) */
 static const char *const LFO_SHAPE_NAME[3] = {"SINE", "TRI", "S+H"};
@@ -1069,7 +1069,7 @@ static void sw_apply(void)
     }
     c->cutoff = 100.0f * fm_exp2f(0.125f * sw_kf[K_CUTOFF]);
     c->reso = sw_k20(K_RESO); c->fenv = 0.1f * sw_kf[K_ENV_AMT];
-    c->ftype = kv[K_FTYPE] <= 1u ? FT_LP : kv[K_FTYPE] == 2u ? FT_BP : FT_HP;
+    c->ftype = kv[K_FTYPE] <= 1u ? FT_LP : kv[K_FTYPE] == 2u ? FT_BP : kv[K_FTYPE] == 3u ? FT_HP : FT_COMB;
     c->poles = kv[K_FTYPE] == 0u ? 4 : 2;
     c->fa = sw_time(sw_kf[K_FATTACK]); c->fd = sw_time(sw_kf[K_FDECAY]); c->fs = sw_k20(K_FSUSTAIN); c->fr = sw_time(sw_kf[K_FRELEASE]);
     c->a = sw_time(sw_kf[K_ATTACK]); c->d = sw_time(sw_kf[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(sw_kf[K_RELEASE]);

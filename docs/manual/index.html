@@ -224,7 +224,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>ECHO SEND</td><td>How much of the chord goes into the delay. What goes in then repeats as FEEDBACK says.</td></tr>
 <tr><td>2</td><td>ROUTE</td><td><b>MULTI</b>: four parallel taps. <b>DUAL</b>: two ping-pong pairs. <b>CASCADE</b>: A into B into C into D. <b>CROSS</b>: every line feeds all four, a feedback network. <b>PING</b>: one ping-pong pair, A left and B right. <b>ADRIFT</b>: a ring, the sound into A alone, A feeding B, B feeding C, C feeding D and D back into A, so each echo drifts round the lines and across the stereo field, every hop at its own time. Turning to a route sets the lines' times to its own.</td></tr>
-<tr><td>3</td><td>ECHO TYPE</td><td>The type of the filter in the delay's loop: LP, BP or HP.</td></tr>
+<tr><td>3</td><td>ECHO TYPE</td><td>The type of the filter in the delay's loop: LP, BP, HP or <b>COMB</b>. COMB is on the echoes as they come out instead: ECHO CUTOFF sets its pitch, ECHO RESO its ring, and sweeping ECHO CUTOFF (or an LFO on <b>E CUT</b>) gives the metallic dub flange. The loop itself is then left open, only its low cut, ECHO DRIVE and AGE darkening it.</td></tr>
 <tr><td>4</td><td>CHARACTER</td><td>How a time change sounds. <b>RESAMP</b>: the echoes bend in pitch. <b>TAPE</b>: the same, darker and saturated. <b>DIGITAL</b>: the new time crossfades in. WOBBLE and FLUTTER (FX: TAPE) sway every character; turn them to 0 for steady echoes.</td></tr></table></div>
 <h3 id="fx-time">FX: TIME</h3>
 <p class="shot"><img class="pix" src="../img/screen-time.png" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
@@ -317,7 +317,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>1</td><td>CUTOFF</td><td>The chord's filter.</td></tr>
 <tr><td>2</td><td>RESO</td><td>Its resonance.</td></tr>
 <tr><td>3</td><td>ENV AMOUNT</td><td>How far the filter envelope (F.ENV, on ENV) opens it, in octaves.</td></tr>
-<tr><td>4</td><td>FILTER TYPE</td><td>LP 24, LP 12, BP or HP.</td></tr></table></div>
+<tr><td>4</td><td>FILTER TYPE</td><td>LP 24, LP 12, BP, HP or <b>COMB</b>: a short line fed back, so the stabs ring metallic at a pitch. With COMB, CUTOFF sets that pitch (the envelope and an LFO on CUTOFF sweep it) and RESO how long it rings.</td></tr></table></div>
 <h3 id="edit-again-dirt">EDIT again: DIRT</h3>
 <p>The chord's own dirt (the echoes have theirs: ECHO DRIVE). (KNOBS 3 and 4 are free.)</p>
 <div class="tbl"><table>
