@@ -658,7 +658,8 @@ groove. A new root (a key, the LOOP, MIDI in) moves the same phrase to it.
 **A new line:** hold SAVE and turn BASS WANDER. Each click rolls a new line; turned back, the ones before come back.
 WANDER's own setting doesn't change, the corner shows `NEW LINE`, and UNDO (SAVE + OCT-) brings back the line from
 before the rolls. Turning WANDER, DENSITY, GRID, LENGTH or PHRASE on their own reshapes the same roll, so turning a knob
-back brings the line back. Presets keep the roll, so a preset plays its own line.
+back brings the line back. Presets keep the roll, so a preset plays its own line. Each power-on starts on a new roll, thrown when the bass
+first plays (from the moment you start it); INIT starts on the first one, as a built-in sound does.
 
 While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with
 it: each arc starts with a tick where the note starts and runs as long as it is held. The root sits nearest the label;
