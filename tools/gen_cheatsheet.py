@@ -18,7 +18,7 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
          ("3", "REVERSE", "the lines backwards"), ("4", "SPEED", "held + KNOB 1-4: A-D's speed; tap: all back"),
          ("5", "PURGE", "the delay fades and empties"),
          ("6-9", "MACROS", "SPIRAL FILTER SPACE DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
-         ("11", "BASS", "mute, on the next bar")]
+         ("11", "BRAKE", "the record slows and stops")]
 SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
         ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),

@@ -37,7 +37,8 @@ static void tap(uint32_t n)
     fm1_in.notes |= black(n); fm1_in.notes_pressed |= black(n); frame();
     fm1_in.notes &= ~black(n); frame();
 }
-static const uint32_t DRUMS_KEY = MV_COUNT + MACROS, BASS_KEY = MV_COUNT + MACROS + 1u;
+static const uint32_t DRUMS_KEY = MV_COUNT + MACROS, BRAKE_KEY = MV_COUNT + MACROS + 1u;
+static void bass_tap(void) { mu_to(mu_wants() ^ MU_BASS); frame(); }   /* (the bass mute: MIXER's BASS key, as it does it) */
 
 int main(void)
 {
@@ -45,7 +46,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
-    ok(MV_COUNT == 5u && MACROS == 4u && black(BASS_KEY) && !black(BASS_KEY + 1u), "eleven black keys: five moves, four macros, two mutes");
+    ok(MV_COUNT == 5u && MACROS == 4u && black(BRAKE_KEY) && !black(BRAKE_KEY + 1u), "eleven black keys: five moves, four macros, DRUMS, BRAKE");
     knob[K_DR_BANK] = 1; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
     sw_groove = 1; sw_restart = 1; run(3);
     ok(dr_n > 8 && bs_n > 2, "the groove: drums and bass play");
@@ -67,11 +68,11 @@ int main(void)
     ok(mu_on == 0, "nothing muted");
 
     /* BASS the same; two taps before the bar line: nothing changes */
-    to_step(4); tap(BASS_KEY); to_step(0); bs_n = dr_n = 0; run(2);
+    to_step(4); bass_tap(); to_step(0); bs_n = dr_n = 0; run(2);
     ok((mu_on & MU_BASS) && bs_n == 0 && dr_n > 0, "BASS muted on the bar line, the drums play on");
-    to_step(3); tap(BASS_KEY); tap(BASS_KEY); ok(!mu_pend, "tapped twice: no change waiting");
+    to_step(3); bass_tap(); bass_tap(); ok(!mu_pend, "tapped twice: no change waiting");
     to_step(0); run(1); ok(mu_on & MU_BASS, "still muted");
-    tap(BASS_KEY); to_step(0); bs_n = 0; run(2); ok(bs_n > 0 && !mu_on, "BASS back");
+    bass_tap(); to_step(0); bs_n = 0; run(2); ok(bs_n > 0 && !mu_on, "BASS back");
 
     /* SAVE held: at once */
     to_step(5); fm1_in.buttons |= 1u << SW_BTN_SAVE; tap(DRUMS_KEY); fm1_in.buttons &= ~(1u << SW_BTN_SAVE);
@@ -85,9 +86,9 @@ int main(void)
     mf_cc(28, 0); frame(); ok(!mu_on && !mu_pend, "CC 28 0: back");
 
     /* stopped: at once; a wait left when PLAY stops is done then */
-    to_step(7); tap(BASS_KEY); ok(mu_pend, "waiting");
+    to_step(7); bass_tap(); ok(mu_pend, "waiting");
     sw_groove = 0; frame(); ok(mu_on == MU_BASS && !mu_pend, "PLAY stopped: the wait done at once");
-    tap(BASS_KEY); ok(!mu_on, "stopped: a tap acts at once");
+    bass_tap(); ok(!mu_on, "stopped: a tap acts at once");
 
     /* INIT clears them */
     tap(DRUMS_KEY); ok(mu_on == MU_DRUMS, "muted"); sw_init(); ok(!mu_on && !mu_pend, "INIT: nothing muted");
@@ -140,6 +141,13 @@ int main(void)
         ok(km == KM_PLAY, "ALGORITHM left: PLAY");
         to_step(6); tap(DRUMS_KEY); ok(mu_pend && (mu_want & MU_DRUMS), "PLAY: the DRUMS key mutes as ever");
         tap(DRUMS_KEY); sw_groove = 0; run(0.1f); mu_to(0); frame();
+    }
+    {   /* the last black key in PLAY (Theo 2026-12-22): the BRAKE, as SAVE + PLAY; the bass mute is MIXER's */
+        sw_groove = 1; sw_restart = 1; run(0.5f); mu_to(0); frame();
+        tap(BRAKE_KEY);
+        ok(br_on && !sw_groove && !mu_on && !mu_pend, "the last key: the BRAKE (PLAY off, slowing), nothing muted");
+        run(1.5f); ok(!br_on, "stopped");
+        tap(BRAKE_KEY); ok(!br_on && !sw_groove, "stopped already: nothing");
     }
     printf("mute_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
