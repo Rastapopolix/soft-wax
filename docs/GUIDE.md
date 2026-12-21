@@ -77,7 +77,7 @@ The whole screen is one record, in one ink.
 | **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
 | **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
 | **Bottom left** | The tempo, upright. |
-| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `DICE`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
+| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `DICE`, `NEW LINE`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
 | **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
 
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
@@ -187,7 +187,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([LFO again: BSTEP](#lfo-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -206,7 +206,7 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
     ringing, notes start quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Each
     roll comes out about as loud as the power-on sound: Soft Wax sets the synth's level to match, and a preset you
     save keeps it. INIT goes back to the usual level.
-- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE, CLEAR of the loop, CLEAR of the bass steps, or
+- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE, CLEAR of the loop, CLEAR of the bass steps, new bass line, or
   macro move kept with HOLD, whichever came last, even after more playing. After INIT or DICE, the sound comes back as a
   preset load would bring it (held lines are let go) and the loop stays as it is now; after a CLEAR, the loop or the
   steps come back and the sound stays as it is; after a kept macro, its four settings go back to where they were. Press it again to
@@ -610,8 +610,12 @@ about 8 dB at once, back over about a tenth of a second. The two don't fight ove
 With no kick (DRUM BANK OFF, the drums muted, or KICK LEVEL at 0), nothing dips.
 
 Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the
-groove. Turning BASS WANDER, BASS DENSITY or BASS PHRASE draws a new phrase; a new root (a key, the LOOP, MIDI in) moves the
-same phrase to it.
+groove. A new root (a key, the LOOP, MIDI in) moves the same phrase to it.
+
+**A new line:** hold SAVE and turn BASS WANDER. Each click rolls a new line; turned back, the ones before come back.
+WANDER's own setting doesn't change, the corner shows `NEW LINE`, and UNDO (SAVE + OCT-) brings back the line from
+before the rolls. Turning WANDER, DENSITY, GRID, LENGTH or PHRASE on their own reshapes the same roll, so turning a knob
+back brings the line back. Presets keep the roll, so a preset plays its own line.
 
 While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with
 it: each arc starts with a tick where the note starts and runs as long as it is held. The root sits nearest the label;

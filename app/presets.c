@@ -79,6 +79,7 @@ static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_
 #define PS5_ARR (PS5_FINE_AT + (3u * PS5_FINE + 7u) / 8u)   /* small arrays (a byte each, 0: the slot hasn't it) */
 #define PS5_ARR_N 16u
 #define PS5_FINE_N PS3_EXTRA
+#define PS5_ROLL 503u                                   /* the bass line's roll (SAVE + WANDER; 2026-12-21): 0, the first line, in slots from before */
 _Static_assert(PS5_ARR + PS5_ARR_N <= PS_MORE, "a v5 slot's settings, eighths and arrays");
 /* each setting's place in a v5 slot: its ID. FIXED: only ever append (a new setting's ID, at the end), never reorder or
  * remove. A setting retired keeps its place (written as 0, read as nothing, or through pr_knob_id's old IDs) */
@@ -247,6 +248,7 @@ static void pr_pack_base(uint8_t *s)                    /* all but the knobs: as
     memset(s, 0, PR_SLOT_LEN);
     s[0] = PS5_TAG; s[2] = ENG_TYPES;
     s[3] = sw_trim ? (uint8_t)(128 + sw_trim) : 0u;     /* the synth's level (DICE's): 0 none, else 128 + half dB (a v3 slot's spare byte) */
+    s[PS5_ROLL] = bs_roll;                              /* (an older build: a spare byte, not read) */
     for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
@@ -381,6 +383,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     const uint8_t *q;
     sw_init();
     if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
+    if (v5) bs_roll = s[PS5_ROLL];                      /* (a v5 or v6 slot from before: 0, the first line) */
     if (v5) {
         uint32_t nf = s[PS5_FINE_N] > sizeof PR5_FINE ? sizeof PR5_FINE : s[PS5_FINE_N], fat = v6 ? PS6_FINE_AT : PS5_FINE_AT;
         n = s[1] > sizeof PR5_ORDER ? sizeof PR5_ORDER : s[1];   /* (a slot from a build with fewer: the rest power-on) */

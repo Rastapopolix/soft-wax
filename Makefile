@@ -70,6 +70,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/undo_test
 	python3 tests/app_host.py tests/dice_test.c build/dice_test
 	./build/dice_test
+	python3 tests/app_host.py tests/bassroll_test.c build/bassroll_test
+	./build/bassroll_test
 	python3 tests/app_host.py tests/grooves_test.c build/grooves_test
 	./build/grooves_test
 	python3 tests/app_host.py tests/loopover_test.c build/loopover_test
