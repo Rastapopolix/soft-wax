@@ -15,9 +15,9 @@ KNOBS_BY_HAND = {                                       # pages whose knobs are 
     "ABOUT": ["< MARK · MANUAL >", "", "", ""],
 }
 BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the lines loop; held + KNOB 1-4: one line"),
-         ("3", "REVERSE", "the lines backwards"), ("4", "PING-PONG", "held lines back and forth (none: hold all)"),
-         ("5", "SPEED", "held + KNOB 1-4: A-D's speed; tap: all back"), ("6", "PURGE", "the delay fades and empties"),
-         ("7-9", "MACROS", "SPIRAL FILTER SPACE: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
+         ("3", "REVERSE", "the lines backwards"), ("4", "SPEED", "held + KNOB 1-4: A-D's speed; tap: all back"),
+         ("5", "PURGE", "the delay fades and empties"),
+         ("6-9", "MACROS", "SPIRAL FILTER SPACE DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
          ("11", "BASS", "mute, on the next bar")]
 SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
         ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
@@ -30,7 +30,7 @@ HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob"
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
         ("Macro key + HOLD", "keep the moves")]
-OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "CHORD, from any page"), ("PRESETS", "ENGINE, from any page"),
+OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the keys: PLAY, or MIXER (eleven mutes)"), ("PRESETS", "ENGINE, from any page"),
          ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
          ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "tapped: an octave down / up")]
 

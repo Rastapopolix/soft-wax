@@ -15,13 +15,13 @@ static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("F
 
 /* the hits heard: each new drum hit and bass note, with the bar and 16th it came on */
 static uint32_t dr_n, bs_n, dr_bar, dr_st, bs_bar, bs_st;
-static float dr_amp[4]; static uint32_t bs_was;
+static float dr_amp[4]; static uint32_t bs_was, dr_kn[4];
 static void block(void)
 {
     static int32_t o[2 * BLOCK];
     app_audio_block(o, BLOCK, 0);
     for (int k = 0; k < 4; k++) {
-        if (E.drums.v[k].on && E.drums.v[k].amp > dr_amp[k] + 0.01f) { dr_n++; dr_bar = sw_bars; dr_st = sw_step; }
+        if (E.drums.v[k].on && E.drums.v[k].amp > dr_amp[k] + 0.01f) { dr_n++; dr_kn[k]++; dr_bar = sw_bars; dr_st = sw_step; }
         dr_amp[k] = E.drums.v[k].on ? E.drums.v[k].amp : 0.0f;
     }
     if (bs_left > bs_was) { bs_n++; bs_bar = sw_bars; bs_st = sw_step; }
@@ -45,7 +45,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
-    ok(MV_COUNT == 6u && MACROS == 3u && black(BASS_KEY) && !black(BASS_KEY + 1u), "eleven black keys: six moves, three macros, two mutes");
+    ok(MV_COUNT == 5u && MACROS == 4u && black(BASS_KEY) && !black(BASS_KEY + 1u), "eleven black keys: five moves, four macros, two mutes");
     knob[K_DR_BANK] = 1; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
     sw_groove = 1; sw_restart = 1; run(3);
     ok(dr_n > 8 && bs_n > 2, "the groove: drums and bass play");
@@ -92,13 +92,55 @@ int main(void)
     /* INIT clears them */
     tap(DRUMS_KEY); ok(mu_on == MU_DRUMS, "muted"); sw_init(); ok(!mu_on && !mu_pend, "INIT: nothing muted");
 
-    /* the three macro keys still play; the old DIRT, DARK, SWAY and SWELL keys move no knobs */
-    fm1_in.notes |= black(MV_COUNT + 2u); fm1_in.notes_pressed |= black(MV_COUNT + 2u); frame();
-    ok(mc_held == 1u << 2, "SPACE, the third macro key, held");
-    fm1_in.notes &= ~black(MV_COUNT + 2u); frame(); ok(!mc_held, "SPACE let go");
+    /* the four macro keys still play (DARK back on MONO); the old DIRT, SWAY and SWELL keys move no knobs */
+    fm1_in.notes |= black(MV_COUNT + 3u); fm1_in.notes_pressed |= black(MV_COUNT + 3u); frame();
+    ok(mc_held == 1u << 3 && !strcmp(MACRO_NAME[3], "DARK") && mc_dest[3][0] == K_CUTOFF && mc_depth[3][0] == -60, "DARK, the fourth macro key, held, its moves as before");
+    fm1_in.notes &= ~black(MV_COUNT + 3u); frame(); ok(!mc_held, "DARK let go");
+    {   /* a preset keeps DARK where it always had it (its fifth macro place; DIRT's, the fourth, unused) */
+        static uint8_t sl[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk);
+        mc_dest[3][0] = K_RESO; mc_depth[3][0] = -35; mc_dest[4][0] = K_GRIT;
+        pr_pack(sl);
+        ok(sl[PS2_MCT + 16u] == K_ID[K_RESO] && (int8_t)sl[PS2_MCD + 16u] == -35 && sl[PS2_MCT + 12u] == K_ID[K_GRIT],
+           "saved: DARK's settings in the fifth place, DIRT's row in the fourth");
+        mc_dest[3][0] = K_CUTOFF; mc_depth[3][0] = -60; pr_unpack(sl, kk); frame();
+        ok(mc_dest[3][0] == K_RESO && mc_depth[3][0] == -35, "loaded: back on DARK");
+        mc_dest[3][0] = K_CUTOFF; mc_depth[3][0] = -60; mc_dest[4][0] = K_DRIVE;
+    }
     fm1_in.notes |= black(DRUMS_KEY); fm1_in.notes_pressed |= black(DRUMS_KEY); frame();
     ok(!mc_held, "the DRUMS key is no macro"); fm1_in.notes &= ~black(DRUMS_KEY); frame();
 
+    {   /* ALGORITHM: the keys' mode. MIXER (Theo 2026-12-22): STAB PAD BASS KICK SNARE HATS PERC LINE A-D; a tap mutes (drums
+         * and bass on the bar line, STAB, PAD and the lines at once); held, KNOB 1: its level */
+        char c[24];
+        mu_to(0); knob[K_DR_BANK] = 1; knob[K_DR_DENS] = 20; knob[K_PD_LEVEL] = 10; sw_groove = 1; sw_restart = 1; run(1);
+        fm1_in.enc_steps[1] += 1; frame();
+        ok(km == KM_MIXER, "ALGORITHM right: MIXER");
+        str_cpy(c, REC.corner[3], sizeof c); ok(strstr(c, "KEYS MIX") != 0, "the corner: KEYS MIX");
+        help_key(3); ok(!strcmp(REC.h_title, "MIX: KICK"), "OCT+ and the fourth key: MIX: KICK's card");
+        to_step(6); tap(3);                                  /* KICK */
+        ok(mu_pend && !(mu_on & MU_KICK), "KICK tapped mid-bar: waits for the bar line");
+        to_step(0); run(0.05f); for (int k = 0; k < 4; k++) dr_kn[k] = 0; run(2);
+        ok(mu_on & MU_KICK && dr_kn[DR_KICK] == 0 && dr_kn[DR_HATS] + dr_kn[DR_SNARE] > 0, "on the bar: no kick, the other drums play on");
+        tap(0);                                              /* STAB: at once */
+        ok(mu_on & MU_STAB && !mu_pend, "STAB: muted at once");
+        { int id = E.chord.chord_id; run(2); ok(E.chord.chord_id == id, "no stab sounds while muted"); }
+        tap(1); frame();                                     /* PAD: at once */
+        ok(mu_on & MU_PAD && E.pad.level == 0.0f, "PAD: muted at once");
+        tap(7); frame(); ok(!knob[K_LON_A] && E.delay.p.l[0].level == 0.0f, "LINE A: muted at once (LINES' LINE A OFF)");
+        {   uint8_t lv = knob[K_SN_LVL];                     /* SNARE held, KNOB 1: its level, no mute */
+            fm1_in.notes |= black(4); fm1_in.notes_pressed |= black(4); frame();
+            fm1_in.enc_steps[2] += 3; frame();
+            fm1_in.notes &= ~black(4); frame();
+            ok(knob[K_SN_LVL] == lv + 3u && !(mu_wants() & MU_SNARE), "SNARE held, KNOB 1 +3: its level up, not muted");
+        }
+        tap(0); tap(1); tap(7); tap(3); frame();
+        ok(!(mu_on & MU_STAB) && !(mu_on & MU_PAD) && knob[K_LON_A] && E.pad.level > 0.0f, "tapped again: STAB, PAD, LINE A back at once");
+        to_step(0); run(0.05f); ok(!(mu_on & MU_KICK), "KICK back on the bar");
+        fm1_in.enc_steps[1] -= 1; frame();
+        ok(km == KM_PLAY, "ALGORITHM left: PLAY");
+        to_step(6); tap(DRUMS_KEY); ok(mu_pend && (mu_want & MU_DRUMS), "PLAY: the DRUMS key mutes as ever");
+        tap(DRUMS_KEY); sw_groove = 0; run(0.1f); mu_to(0); frame();
+    }
     printf("mute_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

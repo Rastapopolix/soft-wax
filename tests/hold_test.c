@@ -392,49 +392,49 @@ int main(void)
         knob[K_LTIME] = 5u; frames(2); knob[K_LTIME] = SPEED_1; frames(2); CHECK(E.delay.p.l[0].snap == s0 + 2u, "-5 to 0: at once");
         ln_hold[0] = 0; frames(2);
     }
-    {   /* the app: HOLD/REV's HOLD+P and BURN+P; LINE ALL: SPEED moves every held line together, HOLD/REV sets all */
+    {   /* the app: HOLD/REV's HOLD+P and BURN+P */
         knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
         knob[K_LREV] = 6; frames(2);
         CHECK(ln_hold[0] && ln_pong[0] && !ln_burn[0] && E.delay.p.l[0].pong && !strcmp(val(K_LREV), "HOLD+P"), "KNOB 4 on HOLD+P: A held, ping-pong (%s)", val(K_LREV));
         knob[K_LREV] = 7; frames(2);
         CHECK(ln_pong[0] && ln_burn[0] && E.delay.p.l[0].burn && !strcmp(val(K_LREV), "BURN+P"), "BURN+P (%s)", val(K_LREV));
         CHECK(strstr(REC.b_line[0], "B+P") != 0 && (REC.pong & 1u), "TIME's list: A B+P; the record: P (%s)", REC.b_line[0]);
-        knob[K_LINE] = 1; frames(2); knob[K_LREV] = 2; frames(2);   /* B: plain HOLD */
-        knob[K_LINE] = 4; frames(2);
-        CHECK(!strcmp(val(K_LINE), "ALL") && !strcmp(val(K_LSYNC), "-") && !strcmp(val(K_LREV), "MIXED"), "LINE ALL: SYNC -, HOLD/REV MIXED (%s, %s)", val(K_LSYNC), val(K_LREV));
-        ln_speed[1] = SPEED_1 + 2u; frames(2);                    /* (B at +7) */
-        knob[K_LTIME] = SPEED_1 + 3u; frames(2);                  /* ALL +12 */
-        CHECK(!strcmp(val(K_LTIME), "+12 ST") && fabsf(E.delay.p.l[0].speed - 2.0f) < 1e-4f && fabsf(E.delay.p.l[1].speed - exp2f(19.0f / 12.0f)) < 1e-4f,
-              "ALL +12: A 0 to +12, B +7 to +19 (%s; %.4f %.4f)", val(K_LTIME), E.delay.p.l[0].speed, E.delay.p.l[1].speed);
-        CHECK(strstr(REC.b_line[4], "ALL +12") != 0 && REC.b_sel == 4u, "TIME's list: ALL +12, picked (%s)", REC.b_line[4]);
-        knob[K_LTIME] = SPEEDS - 1u; frames(2);                   /* ALL +24 */
-        CHECK(fabsf(E.delay.p.l[1].speed - 4.0f) < 1e-4f, "+7 and +24: no more than +24 (%.4f)", E.delay.p.l[1].speed);
-        unsigned sn = E.delay.p.l[0].snap;
-        knob[K_LTIME] = SPEED_1; frames(2);
-        CHECK(E.delay.p.l[0].speed == 1.0f && E.delay.p.l[0].snap == sn + 1u, "ALL back to 0: A at its own pitch at once (a snap)");
-        knob[K_LREV] = 6; frames(2);
-        CHECK(ln_pong[0] && ln_pong[1] && ln_pong[2] && ln_pong[3] && ln_held() == 15u && !strcmp(val(K_LREV), "HOLD+P"), "ALL's HOLD/REV: all four HOLD+P (%s)", val(K_LREV));
-        knob[K_LTIME] = SPEED_1 + 1u; frames(2);                  /* (ALL +5) */
-        hold_down(); hold_up(); frames(2);
-        CHECK(!ln_held() && !ln_pong[0] && ln_all == SPEED_1, "HOLD tapped: all let go, no ping-pong left, ALL back to 0");
-        knob[K_LINE] = 0; ln_speed[1] = SPEED_1; frames(2);
+        knob[K_LREV] = 0; frames(2);
+        CHECK(!ln_hold[0] && !ln_pong[0], "NORMAL: let go, no ping-pong");
+        CHECK(K_MAX[K_LINE] == 3u, "LINE: A-D only (no ALL: A leads the linked lines)");
     }
-    {   /* the black keys (Theo 2026-12-22): OP4 PING-PONG, OP5 SPEED, beside HOLD and REVERSE; PURGE on OP6 */
+    {   /* A leads (Theo 2026-12-22, a Samarkanda's link): held, A's SPEED on the TIME page moves A and every line on SYNC
+         * LINE A together, each keeping its own; a line not on LINE A stays; the SPEED key moves one line's own */
+        uint32_t j;
+        knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; frames(2);
+        for (j = 1; j < 4u; j++) { knob[K_LINE] = (uint8_t)j; frames(2); knob[K_LSYNC] = j < 3u ? LS_A : LS_TEMPO; frames(2); }   /* (B, C on LINE A; D synced) */
+        hold_down(); hold_up(); frames(2);                        /* (all four held) */
+        knob[K_LINE] = 1; frames(2); knob[K_LTIME] = SPEED_1 + 2u; frames(2);   /* B's own: +7 */
+        knob[K_LINE] = 0; frames(2);
+        CHECK(ln_held() == 15u && !strcmp(K_NAME[K_LTIME], "TIME") && !strcmp(val(K_LTIME), "0 ST"), "all held; A's TIME knob is its SPEED, 0 (%s)", val(K_LTIME));
+        knob[K_LTIME] = SPEED_1 + 3u; frames(2);                  /* A +12 */
+        CHECK(fabsf(E.delay.p.l[0].speed - 2.0f) < 1e-4f && fabsf(E.delay.p.l[1].speed - exp2f(19.0f / 12.0f)) < 1e-4f && fabsf(E.delay.p.l[2].speed - 2.0f) < 1e-4f && E.delay.p.l[3].speed == 1.0f,
+              "A +12: A +12, B (LINE A, own +7) +19, C (LINE A) +12, D (synced) stays (%.3f %.3f %.3f %.3f)", E.delay.p.l[0].speed, E.delay.p.l[1].speed, E.delay.p.l[2].speed, E.delay.p.l[3].speed);
+        CHECK(!strcmp(val(K_LTIME), "+12 ST") && strstr(REC.b_line[1], "+19") != 0, "A shows +12, B's list line +19 (%s, %s)", val(K_LTIME), REC.b_line[1]);
+        knob[K_LTIME] = SPEEDS - 1u; frames(2);                   /* A +24 */
+        CHECK(fabsf(E.delay.p.l[1].speed - 4.0f) < 1e-4f, "+7 and +24: no more than +24 (%.4f)", E.delay.p.l[1].speed);
+        knob[K_LINE] = 2; frames(2); knob[K_LTIME] = SPEED_1 - 1u; frames(2);   /* C's own: -5, on top */
+        CHECK(fabsf(E.delay.p.l[2].speed - exp2f(19.0f / 12.0f)) < 1e-4f && fabsf(E.delay.p.l[0].speed - 4.0f) < 1e-4f, "C's own SPEED: C alone (+24 - 5)");
+        key_down(MV_SPEED); turn(1, -1); key_up(MV_SPEED); frames(2);   /* the SPEED key, KNOB 1: A's own, a step down (-5) */
+        CHECK(fabsf(E.delay.p.l[0].speed - exp2f(19.0f / 12.0f)) < 1e-4f && fabsf(E.delay.p.l[1].speed - 4.0f) < 1e-4f, "SPEED key + KNOB 1: A alone, B not moved (%.3f %.3f)", E.delay.p.l[0].speed, E.delay.p.l[1].speed);
+        unsigned sn = E.delay.p.l[2].snap;
+        knob[K_LINE] = 0; frames(2); knob[K_LTIME] = SPEED_1; frames(2);   /* the lead back to 0 */
+        knob[K_LINE] = 2; frames(2); knob[K_LTIME] = SPEED_1; frames(2);   /* C's own back to 0 */
+        CHECK(E.delay.p.l[2].speed == 1.0f && E.delay.p.l[2].snap > sn, "C back to 0: its own pitch at once (a snap)");
+        hold_down(); hold_up(); frames(2);
+        CHECK(!ln_held() && ln_lead == SPEED_1 && ln_speed[1] == SPEED_1, "HOLD tapped: all let go, A's lead and the lines' own back to 0");
+        for (j = 1; j < 4u; j++) { knob[K_LINE] = (uint8_t)j; frames(2); knob[K_LSYNC] = LS_TEMPO; frames(2); }
+        knob[K_LINE] = 0; frames(2);
+    }
+    {   /* the black keys (Theo 2026-12-22): OP4 SPEED beside HOLD and REVERSE; PURGE on OP5 */
         knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
-        CHECK(MV_PONG == 3u && MV_SPEED == 4u && MV_PURGE == 5u && MV_COUNT == 6u, "the keys: THROW HOLD REVERSE PING-PONG SPEED PURGE");
-        key_down(MV_PONG); key_up(MV_PONG); frames(2);
-        CHECK(ln_pong_all && ln_held() == 15u && E.delay.p.l[0].pong && E.delay.p.l[3].pong, "PING-PONG, none held: all four caught, bouncing");
-        CHECK(!strcmp(val(K_LREV), "HOLD+P"), "TIME's HOLD/REV: HOLD+P (%s)", val(K_LREV));
-        key_down(MV_PONG); key_up(MV_PONG); frames(2);
-        CHECK(!ln_pong_all && !E.delay.p.l[0].pong && ln_held() == 15u, "PING-PONG again: the bouncing off, still held");
-        hold_down(); hold_up(); frames(2);
-        hold_down(); hold_up(); frames(2);                        /* (let go; then all four held, plain) */
-        key_down(MV_PONG); key_up(MV_PONG); frames(2);
-        CHECK(ln_pong_all && E.delay.p.l[2].pong, "PING-PONG on held lines: they bounce");
-        hold_down(); hold_up(); frames(2);
-        CHECK(!ln_held() && !ln_pong_all, "all let go: PING-PONG off");
-        hold_down(); hold_up(); frames(2);                        /* (all held again, plain) */
-        CHECK(!E.delay.p.l[0].pong, "held again: plain, not bouncing");
+        CHECK(MV_SPEED == 3u && MV_PURGE == 4u && MV_COUNT == 5u && MACROS == 4u, "the keys: THROW HOLD REVERSE SPEED PURGE, then four macros");
+        hold_down(); hold_up(); frames(2);                        /* (all four held) */
         sw_page = PG_MIXER; frames(2);                            /* SPEED held: KNOB 1-4 are A-D's SPEED from any page */
         key_down(MV_SPEED);
         turn(1, 3); turn(2, -2); frames(2);              /* (turn(1, ..): KNOB 1) */
