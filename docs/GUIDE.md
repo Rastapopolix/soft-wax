@@ -111,7 +111,8 @@ The FM-1's 27 keys run from F to G.
 **White keys** play a chord on that root, sounding while you hold the key: with PLAY off, and with PLAY on while
 PATTERN is HAND (as at power-on). With PLAY on and any other pattern, the key sets the groove's chord and the groove
 stabs it. **OCT-** and **OCT+** move the stabs an octave down or up as the button comes up, the chord already sounding
-included (their LEDs show it). The pad stays where it is: PAD OCTAVE moves it. Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help. OCT- moves the octave only for a quick tap (under 0.4 s), so holding it never drops the octave.
+included (their LEDs show it). Press OCT- twice for two octaves down, for really low stabs: its LED then blinks with the
+beat. OCT+ goes up one octave at most. The pad stays where it is: PAD OCTAVE moves it. Held, they are modifiers instead: OCT- and a knob is FINE, OCT+ and a knob its help. OCT- moves the octave only for a quick tap (under 0.4 s), so holding it never drops the octave.
 
 **NOTES mode** (KEYS page, KEYS MODE): the white keys are the SCALE's notes instead, the leftmost F being KEY's tonic. Hold
 several together and that is your chord, exactly as you hold it. Let go and the voicing stays: with PLAY on (any pattern but

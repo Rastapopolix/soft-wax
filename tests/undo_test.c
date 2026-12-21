@@ -37,6 +37,12 @@ static Snd snd(void)                                    /* the sound's settings 
 static uint32_t loop_hits(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
 static int corner(const char *t) { return !strcmp(REC.corner[3], t); }
 
+static int btn_led(uint32_t code)                       /* a button's LED (its keymap code) */
+{
+    uint32_t p, r;
+    for (p = 0; p < sizeof FM1_KEYMAP[0]; p++) for (r = 1; r < 5u; r++) if (FM1_KEYMAP[r][p] == (int8_t)code) return fm1_led[p] >> r & 1u;
+    return 0;
+}
 int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
@@ -88,6 +94,19 @@ int main(void)
 
     /* OCT- alone: the octave, as ever */
     press(SW_BTN_OCTDN); let(SW_BTN_OCTDN); ok(sw_oct == -1, "OCT- alone: an octave down");
+    {   /* OCT- again: two down (Theo 2026-12-22: really low stabs), its LED blinking with the beat; no third; OCT+: one up */
+        int tr = sw_transpose(), on = 0, off = 0;
+        press(SW_BTN_OCTDN); let(SW_BTN_OCTDN);
+        ok(sw_oct == -2 && sw_transpose() == tr - 12, "OCT- again: two octaves down");
+        for (int i = 0; i < 120; i++) { frame(); if (btn_led(SW_BTN_OCTDN)) on++; else off++; }
+        ok(on > 10 && off > 10, "two down: OCT-'s LED blinks (on and off over 2 s)");
+        press(SW_BTN_OCTDN); let(SW_BTN_OCTDN); ok(sw_oct == -2, "a third OCT-: still two down");
+        press(SW_BTN_OCTUP); let(SW_BTN_OCTUP); frame();
+        ok(sw_oct == -1 && btn_led(SW_BTN_OCTDN), "OCT+: one down again, OCT- lit steady");
+        press(SW_BTN_OCTUP); let(SW_BTN_OCTUP); press(SW_BTN_OCTUP); let(SW_BTN_OCTUP); press(SW_BTN_OCTUP); let(SW_BTN_OCTUP);
+        ok(sw_oct == 1, "OCT+ still stops at one up");
+        press(SW_BTN_OCTDN); let(SW_BTN_OCTDN);
+    }
 
     printf("undo_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;

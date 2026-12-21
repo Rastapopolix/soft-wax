@@ -824,7 +824,8 @@ static float sw_in_cut_hz(uint32_t k) { return 25.0f * fm_exp2f(0.3f * (float)k)
 static const char *const SN_NAME[SN_TYPES] = {"BLOCK", "WOOD", "CLAVE", "STICK", "RIM", "SNARE"};   /* KIT: SNARE's sounds */
 static const char *const KK_NAME[KK_TYPES] = {"THUMP", "SOFT", "DUB", "PUNCH", "DRIVEN", "HARD"};   /* KICK's */
 static const char *const PC_NAME[PC_TYPES] = {"TICK", "WOOD", "LOW", "TOM", "SHAKER"};               /* PERC's */
-static int8_t sw_octv;                                 /* OCT- / OCT+: every note -1 .. +1 octave (not kept in presets) */
+static int8_t sw_octv;                                 /* OCT- / OCT+: every note -2 .. +1 octave (OCT- twice: two down, for low stabs,
+                                                         * Theo 2026-12-22; not kept in presets) */
 static int8_t pd_octv;                                 /* (sw_octv as the chord last took it: the pad leaves it out) */
 static volatile uint32_t sw_own;                        /* KEYS MODE NOTES: white keys held (bit j = white key j) */
 static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)sw_octv; }
@@ -1010,7 +1011,7 @@ static void sw_apply(void)
     {   /* the chord's notes changed: the sounding chord glides to them (chord_retune) */
         static uint32_t was = 0xFFFFFFFFu;
         uint32_t now = kv[K_CHORD] | kv[K_SPREAD] << 4 | kv[K_INVERSION] << 6 | kv[K_SCALE] << 9 | kv[K_KEY] << 13 |
-                       kv[K_NOTES] << 17 | kv[K_STACK] << 20 | kv[K_TRANSPOSE] << 23 | (uint32_t)(sw_octv + 1) << 28;
+                       kv[K_NOTES] << 17 | kv[K_STACK] << 20 | kv[K_TRANSPOSE] << 23 | (uint32_t)(sw_octv + 2) << 28;
         if (now != was) { if (was != 0xFFFFFFFFu) ev_put(EV_RETUNE, 0); was = now; }
     }
     if (eng != ENG_VA) { c->detune = (float)vknob[ENG_VA][1]; c->sub = 0.05f * (float)vknob[ENG_VA][2]; }   /* (VA's, for all) */
@@ -1138,7 +1139,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_OCTUP 1u
-#define sw_oct ((int32_t)sw_octv)                       /* OCT- / OCT+, -1 .. 1 */
+#define sw_oct ((int32_t)sw_octv)                       /* OCT- / OCT+, -2 .. 1 */
 static uint32_t rec_key_at = LP_MAX;                    /* REC: the place the held key was cut at */
 /* BASS STEPS' editing: REC armed on a BASS page records the bass; the key held, the place it went to; STEP's place
  * shown; MODE as last seen (turned to STEPS with nothing placed: the made line copied in, to start from) */
@@ -2318,12 +2319,16 @@ static void app_frame(uint32_t m)
     static uint32_t od_ms;                              /* OCT- down at: only a tap (under 0.4 s) moves the octave */
     if ((press >> SW_BTN_OCTDN) & 1u) { od_used = 0; od_ms = fm1_ms; }   /* OCT-: an octave down when let go, unless held for FINE */
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
-    if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -1) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
+    if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -2) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
-    fm1_led_key(SW_BTN_OCTDN, sw_oct < 0); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
+    {   /* OCT-'s LED: lit an octave down; two down, it blinks with the beat (playing: the quarter's first half) */
+        uint32_t q = sw_f16 / 2822u + 1u;               /* (a quarter in ms: sw_f16 is a 16th in samples x 256) */
+        int on = sw_oct == -1 || (sw_oct < -1 && (sw_groove ? (sw_step & 3u) < 2u : fm1_ms % q < q / 2u));
+        fm1_led_key(SW_BTN_OCTDN, on); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
+    }
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
     if ((press >> SW_BTN_PLAY) & 1u && sv_held && sw_groove) {   /* SAVE + PLAY: the BRAKE */
         rv_brake_s = 0.001f * (float)(br_len = sw_br_len());
