@@ -58,14 +58,18 @@ typedef struct {
 void reverb_init(Reverb *r);
 void reverb_ready(Reverb *r);
 void reverb_block(Reverb *r, const float *in, float *outL, float *outR, int n);   /* mono in, adds to out */
-/* SPRING: a small spring tank for a thrown snare (Theo 2026-12-20). The hit goes round a short loop (about 35 ms, a
- * spring's length) through a chain of stretched all-passes, which smear each pass into the chirp and drip of a spring;
- * damped, it dies away over decay seconds. Only a throw feeds it, and it costs nothing once it has rung out. Its memory
- * is the pool's (one spring: space.c's), its state here. */
+/* SPRING: a small spring tank for a thrown snare (Theo 2026-12-20; a splash, 2026-12-22). The hit, with a burst of noise
+ * under its envelope (the tank shaken), goes through diffusers into two springs of unlike lengths (33 and 41 ms) that feed
+ * each other, each a chain of stretched all-passes that brings the highs in last, as a spring does; damped, it dies away
+ * over decay seconds. Half rate. Only a throw feeds it, and it costs nothing once it has rung out. Its memory is the
+ * pool's (one tank: space.c's), its state here. */
 typedef struct {
     float amt, decay;       /* 0..1 (SPRING), seconds */
-    float hp, lp, pk;       /* the input's low cut, the loop's damping, the loudest this block */
-    int w, apw, on, quiet;  /* the loop's and the all-passes' places; ringing; blocks under the floor */
+    float hp[2], lp[2], y[2];   /* the input's low cut, each spring's damping, the last output (L, R) */
+    float env, pk;          /* the hit's envelope (the noise's level), the loudest this block */
+    Phasor sway;            /* the springs' lengths, swaying a little */
+    Rng rng;
+    int w, on, quiet;       /* the memories' place; ringing; blocks under the floor */
 } Spring;
 void spring_init(Spring *s);
 /* in: the thrown hit (mono); adds the spring to L, R and a little to rv (the reverb's send) */
