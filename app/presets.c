@@ -193,6 +193,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
  * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 145 (143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+#define MC_ROW(m) ((m) == 3u ? 4u : (m) == 4u ? 3u : (m))   /* a preset's macro m: its row in mc_dest (DARK 4th, DIRT 5th there) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
     [K_MX_STAB] = 131, [K_MX_DRUM] = 132,               /* (MIXER's BASS and PAD: BASS LEVEL's and PAD LEVEL's own) */
@@ -259,8 +260,8 @@ static void pr_pack_base(uint8_t *s)                    /* all but the knobs: as
         s[PS_LN + 8u + i] = ln_sync[i] == LS_A ? (uint8_t)(LS_A | (ln_ratio[i] + 1u) << 4) : ln_sync[i]; s[PS_LN + 12u + i] = ln_rev[i];
     }
     for (i = 0; i < MC_SLOTS * 4u; i++) {
-        s[PS2_MCT + i] = K_ID[mc_dest[i / 4u][i & 3u]];
-        s[PS2_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
+        s[PS2_MCT + i] = K_ID[mc_dest[MC_ROW(i / 4u)][i & 3u]];
+        s[PS2_MCD + i] = (uint8_t)mc_depth[MC_ROW(i / 4u)][i & 3u];
     }
     for (i = 0; i < LP_MAX; i++) {
         uint32_t len = lp_len[i] ? lp_len[i] - 1u : 0u, vel = (lp_vel[i] * 20u + 63u) / 127u;
@@ -339,8 +340,8 @@ __attribute__((unused)) static void pr_pack1(uint8_t *s, const uint16_t *key)   
     memset(s + PS_MCT, 0, PS_MORE - PS_MCT);
     s[0] = PS_TAG;
     for (i = 0; i < MC_SLOTS * 4u; i++) {
-        pr_w16(s + PS_MCT + 2u * i, key[mc_dest[i / 4u][i & 3u]]);
-        s[PS_MCD + i] = (uint8_t)mc_depth[i / 4u][i & 3u];
+        pr_w16(s + PS_MCT + 2u * i, key[mc_dest[MC_ROW(i / 4u)][i & 3u]]);
+        s[PS_MCD + i] = (uint8_t)mc_depth[MC_ROW(i / 4u)][i & 3u];
     }
     {
         uint32_t acc = 0, bits = 0; uint8_t *q = s + PS_LP;
@@ -429,8 +430,8 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         uint32_t k = v2 ? pr_knob_id(s[PS2_MCT + i]) : pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
         int32_t d = (int8_t)s[(v2 ? PS2_MCD : PS_MCD) + i];
         if (k >= K_COUNT || sw_no_macro(k)) continue;
-        mc_dest[i / 4u][i & 3u] = (uint8_t)k;
-        mc_depth[i / 4u][i & 3u] = (int8_t)(d < -100 ? -100 : d > 100 ? 100 : d);
+        mc_dest[MC_ROW(i / 4u)][i & 3u] = (uint8_t)k;
+        mc_depth[MC_ROW(i / 4u)][i & 3u] = (int8_t)(d < -100 ? -100 : d > 100 ? 100 : d);
     }
     acc = 0; bits = 0; q = s + (v2 ? PS2_LP : PS_LP);
     for (i = 0; i < LP_MAX; i++) {

@@ -37,11 +37,11 @@ int main(void)
         hp_card = 0;
         CHECK(help_key(j), "black key %u: its card fits the disc", j);
     }
-    help_key(MV_PONG); CHECK(same(REC.h_title, "OP4: PINGPONG") && card_has("back and forth"), "OP4: PINGPONG's card, 13 letters as the disc has room (%s)", REC.h_title);
-    help_key(MV_SPEED); CHECK(same(REC.h_title, "OP5: SPEED") && card_has("SPEED"), "OP5: SPEED's card (%s)", REC.h_title);
-    help_key(MV_PURGE); CHECK(same(REC.h_title, "OP6: PURGE"), "OP6: PURGE's card (%s)", REC.h_title);
+    help_key(MV_SPEED); CHECK(same(REC.h_title, "OP4: SPEED") && card_has("SPEED"), "OP4: SPEED's card (%s)", REC.h_title);
+    help_key(MV_PURGE); CHECK(same(REC.h_title, "OP5: PURGE"), "OP5: PURGE's card (%s)", REC.h_title);
+    help_key(MV_COUNT + 3u); CHECK(same(REC.h_title, "MONO: DARK") && card_has("CUTO") , "MONO: DARK's card, from its settings (%s)", REC.h_title);
     help_key(MV_COUNT + 1u);
-    CHECK(same(REC.h_title, "GLO: FILTER") && card_has("CUTOFF") && card_has("RESO"), "FILTER's card: its settings (%s)", REC.h_title);
+    CHECK(same(REC.h_title, "PIT: FILTER") && card_has("CUTOFF") && card_has("RESO"), "FILTER's card: its settings (%s)", REC.h_title);
 
     {   int ov = sw_octv; uint32_t mu = mu_wants();
         down(SW_BTN_OCTUP); key_down(MV_COUNT + MACROS);    /* the DRUMS key, OCT+ held */
@@ -49,7 +49,7 @@ int main(void)
         CHECK(mu_wants() == mu, "and the drums not muted");
         key_up(MV_COUNT + MACROS);
         key_down(MV_COUNT + 1u);
-        CHECK(same(REC.h_title, "GLO: FILTER") && !mc_held, "GLO: FILTER's card, the macro not held");
+        CHECK(same(REC.h_title, "PIT: FILTER") && !mc_held, "PIT: FILTER's card, the macro not held");
         up(SW_BTN_OCTUP);
         CHECK(!REC.help, "OCT+ let go: the card gone");
         CHECK(!mc_held, "the key still down from before: still no macro");

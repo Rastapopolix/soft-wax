@@ -14,7 +14,7 @@ power-on screen, on the ABOUT page (the last under GLO) and at the foot of the P
 newest one's. Give the number when you report something.
 
 > **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
-> page. The six black keys on the left (OP1 to OP6) are THROW, HOLD, REVERSE, PING-PONG, SPEED and PURGE. Tap SAVE to keep the sound.
+> page. The five black keys on the left (OP1 to OP5) are THROW, HOLD, REVERSE, SPEED and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
 [The keys](#the-keys) · [Buttons and knobs](#buttons-and-knobs) · [The pages](#the-pages) ·
@@ -55,7 +55,7 @@ Your presets stay when you install a newer Soft Wax.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
    up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **HOME** brings you back.
 4. **Throw.** Press the first black key (**THROW**, printed OP1): the next stab goes into the delay at full send.
-5. **Clear it.** Press the sixth black key (**PURGE**, printed OP6): the echoes fade away and the delay empties.
+5. **Clear it.** Press the fifth black key (**PURGE**, printed OP5): the echoes fade away and the delay empties.
 6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
    the next time you switch on.
 
@@ -125,10 +125,9 @@ many notes as the engine's NOTES allows.
 | 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
 | 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
-| 4 (C#) | OP4 | **PING-PONG** | Every held line plays its loop back and forth ([PING-PONG](#fx-time), as HOLD+P). With no line held, it holds all four first. Lines caught while it's on bounce too. Press again to stop (the lines stay held). Lit while on. |
-| 5 (D#) | OP5 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's SPEED, from any page; the corners show A-D and their speeds. A tap (no knob turned): every line, and LINE ALL, back to its own pitch at once. Lit while a held line is off its own pitch. |
-| 6 (F#) | OP6 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
-| 7-9 | PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 4 (C#) | OP4 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's own SPEED, that line alone, from any page; the corners show A-D and their speeds. A tap (no knob turned): every line back to its own pitch at once. Lit while a held line is off its own pitch. (To move them all at once: A's SPEED on the TIME page, with the others on SYNC LINE A, see [FX: TIME](#fx-time).) |
+| 5 (D#) | OP5 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
+| 6-9 | OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
 | 11 (F#) | (none, the last) | **BASS** | The same for the bass. |
 
@@ -271,10 +270,10 @@ after the last turn.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. **ALL**, past D: TIME is every held line's SPEED at once, and HOLD/REV sets all four (SYNC reads -). |
+| 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
 | 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. LINE A: a ratio of line A's time, from `A 1:8` (an eighth of it) through `A 1:1` to `A 8:1` (eight times). A time too long for the line is halved until it fits, shown as `/2`. On a held line with CHARACTER on TAPE or RESAMP, this knob is **SPEED** instead (see below). |
-| 3 | SYNC | SYNCED to the tempo, FREE in milliseconds, or (lines B, C and D) **LINE A**: the line follows A's time by a ratio, as on a Samarkanda. Turning to LINE A starts at the ratio nearest the line's present time. Only the time follows A: feedback, level, HOLD and REVERSE stay the line's own. |
-| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has), **HOLD+R** (both), **BURN** (held, and worn a little more each pass: see below), **BURN+R**, **HOLD+P** (held and played back and forth: PING-PONG, below) or **BURN+P**. With LINE on ALL it reads **MIXED** while the lines differ. |
+| 3 | SYNC | SYNCED to the tempo, FREE in milliseconds, or (lines B, C and D) **LINE A**: the line follows A's time by a ratio, as on a Samarkanda. Turning to LINE A starts at the ratio nearest the line's present time. Held, it follows A's SPEED too (below). Feedback, level, HOLD and REVERSE stay the line's own. |
+| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has), **HOLD+R** (both), **BURN** (held, and worn a little more each pass: see below), **BURN+R**, **HOLD+P** (held and played back and forth: PING-PONG, below) or **BURN+P**. |
 
 #### Holding lines
 
@@ -301,11 +300,15 @@ faster or slower, and higher or lower (the dial reads SPD), in steps that fit th
 four pitches. Turned back to 0 ST, the loop is at its own pitch at once and back in step with the beat (a short crossfade). REVERSE works with it. Letting the line go brings
 back its old time and resets its speed. On **DIGITAL**, TIME still sets a held loop's length, with no pitch change.
 
-**All held lines' SPEED at once.** Turn LINE past D to **ALL**: TIME then moves every held line's speed together, by
-the same steps, keeping the intervals between them: A at 0 and B at +7, turned to ALL +12, play at +12 and +19 (no
-line goes past +24 or -24). The list shows **ALL +12** under the four lines while it moves them. Each line's own SPEED
-still works on top; turning ALL back to 0 puts every line at its own again, at once. Once no line is held, ALL goes
-back to 0.
+**A leads the linked lines.** As their times follow A's, held lines on SYNC **LINE A** follow A's SPEED: turn A's SPEED
+on this page and A and every line on LINE A move together, by the same amount, keeping the intervals between them. With
+B at +7 of its own and C at 0, A turned to +12 plays A at +12, B at +19 and C at +12 (no line goes past +24 or -24). A
+line on SYNCED or FREE stays where it is. Turning B's, C's or D's own SPEED here still moves that line alone, on top. To
+move A alone, hold the **SPEED** key (OP4) and turn KNOB 1: the SPEED key always moves one line's own. A's lead goes back
+to 0 once no line is held.
+
+> **Try this:** CHARACTER RESAMP, B, C and D on SYNC LINE A (B at A 2:1, C at A 1:2), tap HOLD, then turn A's SPEED down
+> a step at a time: the whole frozen chord of echoes sinks together.
 
 **PING-PONG** (HOLD/REV on **HOLD+P** or **BURN+P**, TAPE or RESAMP): the held loop plays forwards, then backwards,
 then forwards again, turning just short of the loop's join, so the join is never heard. Each turn takes about 15 ms,
@@ -825,19 +828,20 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Performance macros
 
-> **In short:** hold black key 7-9 (printed PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back; press HOLD first to keep it.
+> **In short:** hold black key 6-9 (printed OP6, PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back; press HOLD first to keep it.
 
 Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
 about 0.2 seconds. Hold two macro keys and their moves add.
 
 | Key | Macro | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- | --- |
-| 7 (PIT) | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
-| 8 (GLO) | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
-| 9 (MONO) | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
+| 6 (OP6) | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
+| 7 (PIT) | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
+| 8 (GLO) | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
+| 9 (MONO) | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
 
-(Keys 4 and 5 were the DIRT and DARK macros before PING-PONG and SPEED took their places. A preset's settings for
-them are still kept, unused, so presets load either way.)
+(There was a DIRT macro too; a preset's settings for it are still kept, unused, so presets load either way. DARK
+keeps what a preset had set for it.)
 
 **Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 

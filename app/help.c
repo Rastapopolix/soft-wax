@@ -5,7 +5,7 @@
 static const char *const HELP[K_COUNT] = {
     /* DUB */ "How much of each echo goes round again. More: the echoes last longer.", "Darkens each repeat. The filter inside the echoes, not the chord's.", "Makes the echoes ring at ECHO CUTOFF. Sweep the two together.", "Dirt in the echoes. Each repeat gets rougher.",
     /* MIXER */ "The chord stabs' level, their echoes and reverb with them. 16: as ever.", "The drums' level, their sends with them. 16: as ever.", "The bass, off to loud.", "The pad: the chord held under the stabs, off to loud.",
-    /* TIME */ "Which echo line, A to D, the other three knobs set. ALL: every line at once.", "This line's echo time. On a held line: how fast its loop plays. ALL: every held line faster or slower together.", "The line's time follows the tempo, runs free in ms, or follows line A.", "Play this line backwards, hold it as a loop, BURN the loop so it wears, or ping-pong it (+P): back and forth.",
+    /* TIME */ "Which echo line, A to D, the other three knobs set.", "This line's echo time. On a held line: how fast its loop plays. A's moves every line on LINE A with it.", "The line's time follows the tempo, runs free in ms, or follows line A.", "Play this line backwards, hold it as a loop, BURN the loop so it wears, or ping-pong it (+P): back and forth.",
     /* LINES */ "Line A heard or muted. Muted, it runs on in silence.", "Line B heard or muted. Muted, it runs on in silence.", "Line C heard or muted. Muted, it runs on in silence.", "Line D heard or muted. Muted, it runs on in silence.",
     /* ECHO */ "How much of the chord goes into the echoes.", "How the four lines feed each other. It also sets their times.", "The echo filter: low pass, band pass or high pass.", "How time changes sound. RESAMP and TAPE bend the pitch, DIGITAL fades.",
     /* CHORD */ "The sound that plays the chord.", "The chord a white key plays. SCALE builds it on the SCALE page.", "How far apart the chord's notes are.", "Moves the lowest notes up an octave, one per step.",
@@ -102,17 +102,16 @@ static uint32_t help_wrap(const char *s)
     return hp_cards;
 }
 /* OCT+ held and a black key pressed: what that key does, under the label printed on the FM-1 (Theo: find a key
- * without the manual). In the keys' order: THROW HOLD REVERSE PING-PONG SPEED PURGE, the three macros, DRUMS, BASS */
-static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: PINGPONG", "OP5: SPEED", "OP6: PURGE",
-    "PIT: SPIRAL", "GLO: FILTER", "MONO: SPACE", "POLY: DRUMS", "LAST: BASS"};
+ * without the manual). In the keys' order: THROW HOLD REVERSE SPEED PURGE, the four macros, DRUMS, BASS */
+static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: SPEED", "OP5: PURGE",
+    "OP6: SPIRAL", "PIT: FILTER", "GLO: SPACE", "MONO: DARK", "POLY: DRUMS", "LAST: BASS"};
 static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
-    "Every held line plays its loop back and forth. None held: all four are caught. Again: off.",
-    "Held, KNOB 1-4: line A-D's SPEED, from any page. A tap: every line back to its own pitch.",
+    "Held, KNOB 1-4: line A-D's own SPEED, from any page. A tap: every line back to its own pitch.",
     "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
-    "", "", "",                                         /* (the macros: written from their settings, help_key) */
+    "", "", "", "",                                     /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
     "Mutes the bass, or brings it back."};
 static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */
