@@ -102,15 +102,17 @@ static uint32_t help_wrap(const char *s)
     return hp_cards;
 }
 /* OCT+ held and a black key pressed: what that key does, under the label printed on the FM-1 (Theo: find a key
- * without the manual). In the keys' order: THROW HOLD REVERSE PURGE, the five macros, DRUMS, BASS */
-static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: PURGE", "OP5: SPIRAL", "OP6: FILTER",
-    "PIT: SPACE", "GLO: DIRT", "MONO: DARK", "POLY: DRUMS", "LAST: BASS"};
+ * without the manual). In the keys' order: THROW HOLD REVERSE PING-PONG SPEED PURGE, the three macros, DRUMS, BASS */
+static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: PINGPONG", "OP5: SPEED", "OP6: PURGE",
+    "PIT: SPIRAL", "GLO: FILTER", "MONO: SPACE", "POLY: DRUMS", "LAST: BASS"};
 static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
+    "Every held line plays its loop back and forth. None held: all four are caught. Again: off.",
+    "Held, KNOB 1-4: line A-D's SPEED, from any page. A tap: every line back to its own pitch.",
     "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
-    "", "", "", "", "",                                 /* (the macros: written from their settings, help_key) */
+    "", "", "",                                         /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
     "Mutes the bass, or brings it back."};
 static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */

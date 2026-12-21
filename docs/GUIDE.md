@@ -14,7 +14,7 @@ power-on screen, on the ABOUT page (the last under GLO) and at the foot of the P
 newest one's. Give the number when you report something.
 
 > **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
-> page. The four black keys on the left (OP1 to OP4) are THROW, HOLD, REVERSE and PURGE. Tap SAVE to keep the sound.
+> page. The six black keys on the left (OP1 to OP6) are THROW, HOLD, REVERSE, PING-PONG, SPEED and PURGE. Tap SAVE to keep the sound.
 
 Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [The record](#the-record) ·
 [The keys](#the-keys) · [Buttons and knobs](#buttons-and-knobs) · [The pages](#the-pages) ·
@@ -55,7 +55,7 @@ Your presets stay when you install a newer Soft Wax.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
    up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **HOME** brings you back.
 4. **Throw.** Press the first black key (**THROW**, printed OP1): the next stab goes into the delay at full send.
-5. **Clear it.** Press the fourth black key (**PURGE**, printed OP4): the echoes fade away and the delay empties.
+5. **Clear it.** Press the sixth black key (**PURGE**, printed OP6): the echoes fade away and the delay empties.
 6. **Keep it.** Tap **SAVE** for the PRESETS page. Turn KNOB 3 right (`SURE?`), then right again: `SAVED`. It comes back
    the next time you switch on.
 
@@ -125,8 +125,10 @@ many notes as the engine's NOTES allows.
 | 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
 | 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
-| 4 (C#) | OP4 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
-| 5-9 | OP5, OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DIRT, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
+| 4 (C#) | OP4 | **PING-PONG** | Every held line plays its loop back and forth ([PING-PONG](#fx-time), as HOLD+P). With no line held, it holds all four first. Lines caught while it's on bounce too. Press again to stop (the lines stay held). Lit while on. |
+| 5 (D#) | OP5 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's SPEED, from any page; the corners show A-D and their speeds. A tap (no knob turned): every line, and LINE ALL, back to its own pitch at once. Lit while a held line is off its own pitch. |
+| 6 (F#) | OP6 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
+| 7-9 | PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
 | 11 (F#) | (none, the last) | **BASS** | The same for the bass. |
 
@@ -440,7 +442,7 @@ chip's waves and their mixes). They are made from sums of harmonics, with no sam
 
 ### EDIT again: DIRT
 
-The chord's own dirt (the echoes have theirs: ECHO DRIVE). The DIRT macro moves both of these. (KNOBS 3 and 4 are free.)
+The chord's own dirt (the echoes have theirs: ECHO DRIVE). (KNOBS 3 and 4 are free.)
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -823,22 +825,23 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Performance macros
 
-> **In short:** hold black key 5-9 (printed OP5, OP6, PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back; press HOLD first to keep it.
+> **In short:** hold black key 7-9 (printed PIT, GLO, MONO) and turn KNOB 1-4. Each knob pushes a setting. Let go and it glides back; press HOLD first to keep it.
 
 Each macro moves four settings at once, by up to its own depth. Let go of the key and everything glides back in
 about 0.2 seconds. Hold two macro keys and their moves add.
 
 | Key | Macro | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- | --- |
-| 5 (OP5) | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
-| 6 (OP6) | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
-| 7 (PIT) | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
-| 8 (GLO) | DIRT | DRIVE | GRIT | ECHO DRIVE | ECHO RESO |
-| 9 (MONO) | DARK | CUTOFF down | ECHO CUTOFF down | RELEASE up | REVERB up |
+| 7 (PIT) | SPIRAL | FEEDBACK up | ECHO CUTOFF down | ECHO SEND up | ECHO RESO up |
+| 8 (GLO) | FILTER | CUTOFF | RESO | ENV AMOUNT | LFO DEPTH |
+| 9 (MONO) | SPACE | REVERB | REVERB DECAY | CHORUS | ECHO SEND |
+
+(Keys 4 and 5 were the DIRT and DARK macros before PING-PONG and SPEED took their places. A preset's settings for
+them are still kept, unused, so presets load either way.)
 
 **Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
-<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro DARK's four moves listed on it"></p>
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro SPACE's four moves listed on it"></p>
 
 **Change a macro:** open **PERFORM** (GLO). The record's label grows and lists the macro's four moves. KNOB 1 picks the
 key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
