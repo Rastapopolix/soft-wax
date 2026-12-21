@@ -383,7 +383,7 @@ after repeat; they start off. SPRING sets the size of a spring splash on the sna
 | 1 | CRUSH | Fewer bits and a lower sample rate, a little more each pass: from 16 bits at 22 kHz down to 4 bits at about 1.4 kHz. |
 | 2 | FOLD | A wavefolder: the echoes are pushed past full and folded back, for a hollow, metallic edge. |
 | 3 | HALO | Two diffusers in each line: the repeats smear into a wash. (A BURN loop is written without it, but heard through it.) |
-| 4 | SPRING | How big the spring splash is: set **THROW TO** (SENDS, under ARP) to **SPRING**, press THROW, and the next snare hit goes into a small spring tank, coming back with a spring's chirp and drip (and a little into the reverb). One press, one hit: the hits after it stay dry. It rings a little longer than REVERB DECAY (1.25 times, 1 to 8 s). **14** at power-on; **0**: no splash. FINE for small steps. |
+| 4 | SPRING | How hard the hit slams the spring tank, so how big the splash is: low, a small clean one; past the middle the tank's input overloads, and the splash swells and hangs on. Set **THROW TO** (SENDS, under ARP) to **SPRING**, press THROW, and the next snare hit goes into a small spring tank and comes back as a splash: a bright wash that darkens as it dies away (and a little into the reverb). One press, one hit: the hits after it stay dry. It rings a little longer than REVERB DECAY (1.25 times, 1 to 8 s). **14** at power-on; **0**: no splash. FINE for small steps. |
 
 ### FX: SPACE
 
