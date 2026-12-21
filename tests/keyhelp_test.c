@@ -62,7 +62,7 @@ int main(void)
     {   uint32_t k[4], v0[4], v1[4];                    /* a kept macro, UNDO and REDO */
         for (j = 0; j < 4u; j++) { k[j] = mc_dest[1][j]; v0[j] = knob[k[j]]; }
         key_down(MV_COUNT + 1u);
-        for (j = 0; j < 4u; j++) turn(j, 8);
+        for (j = 0; j < 4u; j++) turn(j + 1u, 8);         /* (turn(1, ..): KNOB 1; turn(0, ..) is ALGORITHM) */
         key_down(MV_HOLD); key_up(MV_HOLD);
         key_up(MV_COUNT + 1u); frames(40);
         int moved = 0;

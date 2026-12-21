@@ -135,6 +135,27 @@ many notes as the engine's NOTES allows.
 rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once
 ([MIDI](#midi)).
 
+### MIXER mode
+
+> **In short:** turn **ALGORITHM** right and the black keys become a mixer: eleven mutes. Turn it left for the keys as
+> printed again.
+
+| Key | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mutes | STAB | PAD | BASS | KICK | SNARE | HATS | PERC | LINE A | LINE B | LINE C | LINE D |
+
+- **A tap** mutes the sound, or brings it back, as the key comes up. A key is **lit while its sound plays**.
+- **The bass and the four drums** wait for the next bar line, as the DRUMS and BASS keys do: the key blinks while it
+  waits. **STAB, PAD and the lines** go at once.
+- **A mute stops new sound**, both what you hear and what goes into the echoes; what's already in the echoes rings on,
+  as on a dub mixer. A muted STAB is cut where it sounds, and sends no MIDI chords; the pad still follows the chords.
+- **LINE A-D** are the LINES page's own switches: a muted line's loop runs on.
+- **Hold a key and turn KNOB 1:** that sound's level (STAB on MIXER, PAD and BASS LEVEL, KICK to PERC on the drums'
+  MIX page), from any page, without muting it. The lines have no level of their own.
+- The white keys still play chords. The corner shows `KEYS MIX` or `KEYS PLAY` as you turn. OCT+ and a key shows its
+  card in this mode too.
+- The mode isn't kept: PLAY at power-on. The mutes (but the lines') aren't kept either, as the DRUMS and BASS keys'.
+
 ## Buttons and knobs
 
 > **In short:** each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to
@@ -173,7 +194,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | CHORD, from any page. |
+| **ALGORITHM** | The keys' mode: **PLAY** (the black keys as printed, at power-on) or **MIXER** (they become mutes: see [MIXER mode](#mixer-mode)). |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
@@ -378,7 +399,7 @@ The whole mix's finish: the reverb, the chorus and the tape at the very end.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | ENGINE | **VA**: two detuned oscillators with a sub. **FM**: an electric-piano-like stab. **ORGAN**: three drawbars with percussion. **PHASE**: hollow, glassy stabs by phase distortion. **RESON**: struck strings, bars and bells that ring. **WAVE**: a wavetable, each stab moving through it. Also on PRESETS. |
-| 2 | CHORD | M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or **SCALE** (built from the SCALE page). Also on ALGORITHM. |
+| 2 | CHORD | M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or **SCALE** (built from the SCALE page). |
 | 3 | SPREAD | CLOSE, DROP 2, OPEN or WIDE (over three octaves). |
 | 4 | INVERSION | The lowest notes go up an octave, one per step. |
 
@@ -387,7 +408,7 @@ old notes.
 
 ### SEL again: SCALE
 
-These build the chord from a scale. Turning any of them sets CHORD to **SCALE**, so you hear it at once; ALGORITHM takes you
+These build the chord from a scale. Turning any of them sets CHORD to **SCALE**, so you hear it at once; turning CHORD takes you
 back to the other chords. ANSWER always follows them.
 
 | Knob | Setting | What it does |
