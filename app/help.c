@@ -43,8 +43,8 @@ static const char *const HELP[K_COUNT] = {
     /* MIDI OUT */ "Sends MIDI clock, start and stop, so other gear follows the tempo.", "Where the stabs go as notes: OFF, every device, or one. Soft Wax plays them too.", "The MIDI channel the stabs' notes go out on.", "The CC the mixer's BASS, PAD and DRUMS levels send to parts that go out. 95: Elektron's track level.",
     /* SURFACE */ "Vinyl crackle: dust and pops, while the record turns.", "Tape hiss under everything, softly.", "A slow pitch sway, once a turn of the record.", "A fast pitch shake, as a worn deck.",
     /* PARTS */ "The bass: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the bass notes go out on.", "The pad: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the pad's notes go out on.",
-    /* LANES */ "The drums: Soft Wax's sound, MIDI to a device instead, or both (+).", "GM: one channel, General MIDI's notes. CH n-n+3: kick, snare, hats, perc on four channels, note 60.", "", "",
-    /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced. An empty one: INIT (UNDO brings it back).", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
+    /* LANES */ "The drums: Soft Wax's sound, MIDI to a device instead, or both (+).", "GM: one channel, General MIDI's notes. CH n-n+3: kick, snare, hats, perc on four channels, note 60.", "How a preset comes in while PLAY runs. CUT: at once. BAR: on the bar line. GLIDE: the dials slide over a bar. MIX: the old drums play on under the new.", "",
+    /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Right: load it (PRESET LOAD on LANES: when). An empty one: INIT. Left: COMPARE, the sound as saved, then yours.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
      "How thin the SQUARE wave is."},

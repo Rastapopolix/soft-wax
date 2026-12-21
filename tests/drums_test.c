@@ -15,6 +15,7 @@ static void ok_(int c, const char *what){checks++; if(!c){fails++; printf("FAIL 
 static uint32_t heard;                                   /* the voices that sounded (bits) */
 static void run(float sec){static int32_t o[2*BLOCK];int b=sec*44100/BLOCK;for(int i=0;i<b;i++){if(i%23==0){fm1_ms+=17;app_frame(fm1_ms);}app_audio_block(o,BLOCK,0);
  for(int k=0;k<4;k++)if(E.drums.v[k].on)heard|=1u<<k;}}
+static const DrSet *ds_of(uint32_t bank) { static DrSet s; dr_now(&s); s.bank = (uint8_t)bank; return &s; }   /* (the kit's settings now, on BANK) */
 int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x80000u},{0x1EE0000u,0x10000u}};
  for(int i=0;i<3;i++)mmap((void*)(uintptr_t)IO[i][0],IO[i][1],3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0);
  fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
@@ -79,24 +80,24 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  {  /* VARY: Euclidean hats and percussion, turned; FILL on every fourth bar's last beat */
     uint32_t m = 0, p = 0, base[16], s, b, kinds = 0, outside = 0, bank = 3;
     knob[K_DR_BANK] = 3; knob[K_EU_HATS] = 4; knob[K_EU_PERC] = 3; knob[K_EU_TURN] = 0; app_frame(fm1_ms += 17);
-    for (s = 0; s < 16u; s++) { uint32_t h = dr_hits(bank, s); m |= ((h >> DR_HATS) & 1u) << s; p |= ((h >> DR_PERC) & 1u) << s; }
+    for (s = 0; s < 16u; s++) { uint32_t h = dr_hits(ds_of(bank), s); m |= ((h >> DR_HATS) & 1u) << s; p |= ((h >> DR_PERC) & 1u) << s; }
     ok(m == 0x4444u, "HATS 4/16: the offbeats (%04x)", m);
     ok(p == ((1u << 0) | (1u << 6) | (1u << 11)), "PERC 3/16: 0, 6, 11 (%04x)", p);
-    knob[K_EU_TURN] = 1; app_frame(fm1_ms += 17); for (s = 0, p = 0; s < 16u; s++) p |= ((dr_hits(bank, s) >> DR_PERC) & 1u) << s;
+    knob[K_EU_TURN] = 1; app_frame(fm1_ms += 17); for (s = 0, p = 0; s < 16u; s++) p |= ((dr_hits(ds_of(bank), s) >> DR_PERC) & 1u) << s;
     ok(p == ((1u << 1) | (1u << 7) | (1u << 12)), "TURN 1: each a 16th later");
     knob[K_EU_HATS] = knob[K_EU_PERC] = knob[K_EU_TURN] = 0; app_frame(fm1_ms += 17);
-    for (s = 0; s < 16u; s++) base[s] = dr_hits(bank, s);
-    ok(dr_fill(base[15], 3, 15) == base[15], "FILL OFF: nothing changes");
+    for (s = 0; s < 16u; s++) base[s] = dr_hits(ds_of(bank), s);
+    ok(dr_fill(ds_of(bank), base[15], 3, 15) == base[15], "FILL OFF: nothing changes");
     knob[K_DR_FILL] = 10; app_frame(fm1_ms += 17);
     for (b = 0; b < 64u; b++) for (s = 0; s < 16u; s++) {
-        uint32_t h = dr_fill(base[s], b, s);
+        uint32_t h = dr_fill(ds_of(bank), base[s], b, s);
         if (h != base[s]) { if ((b & 3u) != 3u || s < 12u) outside++; else kinds |= 1u << (b >> 2 & 31u); }
     }
     ok(!outside, "FILL: only the last beat of every fourth bar");
     { uint32_t n = 0; for (b = 0; b < 16u; b++) n += kinds >> b & 1u; ok(n >= 12u, "FILL 10: a change on most fourth bars (%u of 16)", n); }
     { uint32_t seen[16][4], n = 0, i, j;
       for (b = 3; b < 64u; b += 4u) {
-          uint32_t x[4]; for (s = 12; s < 16u; s++) x[s - 12u] = dr_fill(base[s], b, s);
+          uint32_t x[4]; for (s = 12; s < 16u; s++) x[s - 12u] = dr_fill(ds_of(bank), base[s], b, s);
           for (i = 0; i < n; i++) { for (j = 0; j < 4u && seen[i][j] == x[j]; j++) ; if (j == 4u) break; }
           if (i == n) { for (j = 0; j < 4u; j++) seen[n][j] = x[j]; n++; }
       }

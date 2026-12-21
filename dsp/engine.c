@@ -63,6 +63,7 @@ SW_HOT void engine_side(Engine *e, int held)
         e->pad.mt = o[LD_PTONE - LD_COUNT]; e->pad.ml = o[LD_PLEVEL - LD_COUNT]; e->pad.mp = o[LD_PPAN - LD_COUNT];
     }
     drums_block(&e->drums, eb_ql, eb_qr, eb_xl, eb_xr, BLOCK);     /* (eb_xl, eb_xr: the drums' sends, into the echoes) */
+    { Drums *o = e->old; if (o) drums_block(o, eb_ql, eb_qr, eb_xl, eb_xr, BLOCK); }   /* (the old kit, PRESET LOAD MIX) */
     EP_ADD(EP_DRUMS);
     if (e->drums.kick_hit) { e->drums.kick_hit = 0; e->bass.duck_to = 1.0f; }   /* the bass dips under each kick (bass_duck) */
     bass_block(&e->bass, eb_ql, eb_qr, BLOCK);

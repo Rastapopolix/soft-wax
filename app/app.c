@@ -314,10 +314,11 @@ enum {
     K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_LCC,          /* MIDI OUT (GLO): the clock, the stabs (to a device or all), the mixer's level CC; the device's, not a preset's */
     K_SF_CRACKLE, K_SF_HISS, K_SF_WARP, K_SF_JITTER,     /* SURFACE (FX, last): the record player's crackle, hiss, warp (slow wow), jitter (flutter); the device's, as MIDI OUT */
     K_MP_BASS, K_MP_BCH, K_MP_PAD, K_MP_PCH,             /* PARTS (GLO): the bass and the pad, Soft Wax's, MIDI's or both, a device and a channel; the device's */
-    K_MD_DRUMS, K_MD_LANES, K_MD_SPARE1, K_MD_SPARE2,    /* LANES (GLO): the drums the same, on one channel (GM notes) or four (a lane each); the device's */
+    K_MD_DRUMS, K_MD_LANES, K_PR_MODE, K_MD_SPARE2,      /* LANES (GLO): the drums the same, on one channel (GM notes) or four (a lane each); PRESET LOAD (presets.c); the device's */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
 };
+enum { PX_CUT, PX_BAR, PX_GLIDE, PX_MIX, PX_MODES };     /* PRESET LOAD (LANES): how a preset comes in (presets.c) */
 #define PAGES (K_COUNT / 4)
 static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "PAD 2", "PAD 3", "BASS", "BASS 2", "BASS 3", "BSTEP", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "LFO 3", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI", "SURFACE", "PART", "LANE", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's seven tabs in 236 px: MIDI, PART, LANE short) */
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
@@ -405,7 +406,7 @@ static const char *const K_NAME[K_COUNT] = {
     "CLOCK OUT", "CHORDS OUT", "CHORD CH", "LEVEL CC",
     "CRACKLE", "HISS", "WARP", "JITTER",
     "BASS OUT", "BASS CH", "PAD OUT", "PAD CH",
-    "DRUMS OUT", "DRUM LANES", "", "",
+    "DRUMS OUT", "DRUM LANES", "PRESET LOAD", "",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20,
@@ -448,8 +449,8 @@ static uint8_t K_MAX[K_COUNT] = {
     1, MO_TO_N - 1, 15, 119,
     20, 20, 20, 20,
     MP_N - 1, 15, MP_N - 1, 15,
-    MP_N - 1, ML_N - 1, 0, 0,
-    PR_SLOTS + 10u - 1u, 1, 1, 1};                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
+    MP_N - 1, ML_N - 1, PX_MODES - 1, 0,
+    PR_SLOTS + 10u - 1u, 2, 1, 1};                    /* (LOAD: at rest 1, turned right 2, left 0: COMPARE) */                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10,
     16, 16, 0, 0,
@@ -491,8 +492,8 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, MO_OFF, 0, 7,
     0, 0, 8, 6,
     MP_SW, 1, MP_SW, 2,
-    MP_SW, ML_GM + 9, 0, 0,
-    0, 0, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
+    MP_SW, ML_GM + 9, PX_CUT, 0,
+    0, 1, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
 /* QUANTISE on the loop as it plays: the notes stay where they were played (lp_*), and each place on QUANTISE's grid
@@ -585,7 +586,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "CLK", "CHDS", "CH", "LVCC",
     "CRKL", "HISS", "WARP", "JITR",
     "BASS", "B CH", "PAD", "P CH",
-    "DRMS", "LANE", "", "",
+    "DRMS", "LANE", "PRLD", "",
     "SLOT", "LOAD", "SAVE", "BOOT"};
 static const char *const V_SHORT[ENG_TYPES][4] = {{"WAVE", "DTUN", "SUB", "PW"}, {"RATI", "INDX", "IDEC", "FMFB"},
                                                   {"8'", "4'", "2'", "PERC"}, {"WAVE", "BEND", "BDEC", "DTUN"}, {"MATL", "BRIT", "RING", "STRK"},
@@ -615,7 +616,7 @@ static int sw_is_list(uint32_t k)
     case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_LON_A: case K_LON_B: case K_LON_C:
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE: case K_AN_SPACE: case K_AN_VARY:
-    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_PD_RATE: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_LFO_DEST: case K_L2_DEST: case K_L3_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_L3_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
+    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_PD_RATE: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_PR_MODE: case K_LFO_DEST: case K_L2_DEST: case K_L3_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_L3_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_MO_LCC: case K_MP_BASS: case K_MP_BCH: case K_MP_PAD: case K_MP_PCH: case K_MD_DRUMS: case K_MD_LANES:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
@@ -665,6 +666,20 @@ static uint8_t sw_kv[K_COUNT];                          /* the knobs as the soun
  * knobs move as before. sw_kf: sw_kv with the eighths, what the smooth settings take */
 static uint8_t knob_f[K_COUNT];
 static float sw_kf[K_COUNT];
+/* PRESET LOAD (presets.c px_*): the stabs, bass and pad faded out before a MIX's bar line (1: as they are); GLIDE: the dials
+ * sliding from where they were (gl_from) over gl_len ms from gl_ms */
+static const char *const PX_NAME[PX_MODES] = {"CUT", "BAR", "GLIDE", "MIX"};
+static float px_xg = 1.0f;
+static float gl_from[K_COUNT] SW_POOL;
+static uint32_t gl_on, gl_ms, gl_len;
+typedef struct { uint8_t bank, x, y, dens, turn, hats, perc, fill, swing; } DrSet;   /* what the kit's hits are made from */
+static void dr_now(DrSet *s);
+#define D2_16THS 32
+static Drums d2 SW_POOL;
+static DrSet d2_set;
+static uint32_t d2_bar;
+static float d2_lvl;
+static volatile uint32_t d2_pend, d2_pend_hits;
 static int sw_is_fine(uint32_t k)
 {
     switch (k) {
@@ -807,7 +822,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE1 || k == K_MD_SPARE2;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -816,7 +831,7 @@ static int sw_no_macro(uint32_t k)
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
-enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE, EV_RETUNE, EV_PAD_OFF, EV_BASS, EV_PAD_NOTES };
+enum { EV_STAB, EV_RELEASE, EV_THROW, EV_PURGE, EV_RETUNE, EV_PAD_OFF, EV_BASS, EV_PAD_NOTES, EV_XCUT };   /* (XCUT: PRESET LOAD MIX's cut; 1: the old kit on) */
 static volatile uint16_t ev_q[16];
 static volatile uint32_t ev_w, ev_r;
 static void ev_put(uint32_t type, uint32_t arg)
@@ -893,7 +908,9 @@ static void sw_apply(void)
         int32_t v = (int32_t)knob[i] + (sw_no_macro(i) ? 0 : mc_offset(i));
         kv[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[i] ? (int32_t)K_MAX[i] : v);
         sw_kf[i] = (float)kv[i] + (kv[i] < K_MAX[i] && sw_is_fine(i) ? 0.125f * (float)knob_f[i] : 0.0f);
+        if (gl_on && sw_is_fine(i)) sw_kf[i] = gl_from[i] + (sw_kf[i] - gl_from[i]) * fm_minf(1.0f, (float)(fm1_ms - gl_ms) / (float)gl_len);   /* (PRESET LOAD GLIDE) */
     }
+    if (gl_on && fm1_ms - gl_ms >= gl_len) gl_on = 0;
     for (i = 0; i < 3u; i++) {   /* a macro moves RATE within its side: free or synced (LFO, LFO 2, LFO 3) */
         uint32_t k = i == 2u ? K_L3_RATE : i ? K_L2_RATE : K_LFO_RATE;
         uint32_t lo = knob[k] > SW_LFO_FREE ? SW_LFO_FREE + 1u : 0u, hi = lo ? K_MAX[k] : SW_LFO_FREE;
@@ -1005,14 +1022,14 @@ static void sw_apply(void)
     pd_octv = sw_octv;                                  /* (the OCT buttons' part of it, taken off the pad's notes again) */
     c->glide = 0.01f * fm_exp2f(0.25f * sw_kf[K_GLIDE]) * 0.5f;   /* 5 ms .. 320 ms (power-on 4: 10 ms, as before) */
     c->choke = kv[K_CHOKE];
-    E.bass.level = 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
+    E.bass.level = px_xg * 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
     E.bass.tone = 0.05f * sw_kf[K_BS_TONE];             /* BASS 2: TONE */
     E.bass.kg = 1.0f - fm_expf(-1.0f / (0.012f * fm_exp2f(0.235f * sw_kf[K_BS_SLIDE]) * SR));   /* BASS 3: SLIDE, 12 ms .. ~300 ms */
     {   /* MIXER: STABS and DRUMS, 16 as Soft Wax has always been, (k / 16)^2: 0 silent, 20 about +4 dB */
         float dg = sw_kf[K_MX_DRUM] / 16.0f;
         E.drums.level = 0.4f * dg * dg;
     }
-    E.pad.level = mu_on & MU_PAD ? 0.0f : 0.05f * sw_kf[K_PD_LEVEL];   /* (MIXER: PAD muted) */            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
+    E.pad.level = mu_on & MU_PAD ? 0.0f : px_xg * 0.05f * sw_kf[K_PD_LEVEL];   /* (MIXER: PAD muted) */            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
     {   /* (OCTAVE and PITCH's semitones glide; PITCH's steps move its notes: pd_notes) */
         uint32_t pi = kv[K_PD_PITCH] < PD_INTS ? kv[K_PD_PITCH] : PD_INT0, d = (uint32_t)(PD_DEG[pi] + 8);
         E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + (float)PD_SEMI[pi];
@@ -1075,6 +1092,7 @@ static void sw_apply(void)
     c->a = sw_time(sw_kf[K_ATTACK]); c->d = sw_time(sw_kf[K_DECAY]); c->s = sw_k20(K_SUSTAIN); c->r = sw_time(sw_kf[K_RELEASE]);
     c->level = sw_trim ? 0.85f * fm_exp2f((float)sw_trim * (0.5f / 6.0206f)) : 0.85f;   /* (sw_preset's 0.85, DICE's trim on it) */
     { float st = sw_kf[K_MX_STAB] / 16.0f; c->level *= st * st; }   /* MIXER: STABS */
+    c->level *= px_xg;                                  /* (PRESET LOAD MIX: faded out before the bar line) */
     c->lfo_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_LFO_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo_depth = sw_k20(K_LFO_DEPTH);
     c->lfo_dest = kv[K_LFO_DEST]; c->drive = sw_k20(K_DRIVE);
     c->lfo2_rate = 0.05f * fm_exp2f(fm_minf(sw_kf[K_L2_RATE], (float)SW_LFO_FREE) * (1.0f / 6.0f)); c->lfo2_depth = sw_k20(K_L2_DEPTH);
@@ -1302,7 +1320,7 @@ static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pr
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
-static uint32_t dr_hits(uint32_t bank, uint32_t step);   /* (with the drums, below) */
+static uint32_t dr_hits(const DrSet *s, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
@@ -1315,7 +1333,7 @@ static uint8_t fr_seen[16], fr_at;
 static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's turn, below) */
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
-enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT };   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
+enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
 static uint8_t pr_last, pr_start = 1;
@@ -1391,10 +1409,11 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (!fd_n) n = "-";
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
         break;
+    case K_PR_MODE: n = PX_NAME[k < PX_MODES ? k : 0u]; break;
     case K_PR_SLOT: if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1); return;   /* (used or empty: on the label) */
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
-        if (i == K_PR_LOAD) n = m == PM_LOADED ? "LOADED" : m == PM_INIT ? "INIT" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
+        if (i == K_PR_LOAD) n = m == PM_ATBAR ? "AT BAR" : m == PM_SAVEDV ? "SAVED" : m == PM_EDITED ? "EDITED" : m == PM_LOADED ? "LOADED" : m == PM_INIT ? "INIT" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
         else if (knob[K_PR_SLOT] >= PR_SLOTS) n = "LOCKED";   /* (a built-in sound: not written) */
         else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
         break;
@@ -1949,8 +1968,10 @@ static void sw_draw(void)
     if (lp_arm && !sw_sync) { str_cpy(REC.corner_br2, "Q ", 3); str_cpy(REC.corner_br2 + 2, LP_Q_NAME[knob[K_LP_QUANT] % 3u], 6); }
     {   /* DRUMS, KIT, MIX: the bar's hits as spokes on the record (only there: the chord's record stays clear) */
         uint32_t bank = knob[K_DR_BANK] & 3u, st;
+        DrSet ds;
         REC.drums_on = (uint8_t)(bank && (sw_page == PG_DRUMS || sw_page == PG_KIT || sw_page == PG_DMIX || sw_page == PG_DSEND || sw_page == PG_DVARY));
-        if (REC.drums_on) for (st = 0; st < 16u; st++) REC.dhit[st] = (uint8_t)dr_hits(bank, st);
+        dr_now(&ds); ds.bank = (uint8_t)bank;
+        if (REC.drums_on) for (st = 0; st < 16u; st++) REC.dhit[st] = (uint8_t)dr_hits(&ds, st);
         bs_show();                                      /* BASS: the bar's notes as arcs, only there */
     }
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
@@ -3185,10 +3206,15 @@ static uint32_t sw_step_now(void) { uint32_t n = lp_places(); return ((sw_bars %
 #include "gen_atlas_banks.h"
 static volatile uint32_t dr_pend, dr_pend_hits;          /* a swung 16th's hits (4 bits, + accents << 4) */
 static uint32_t dr_mix(uint32_t a, uint32_t b, uint32_t t) { return (a * (255u - t) + b * t) >> 8; }
-static uint32_t dr_level(uint32_t bank, uint32_t step, uint32_t part)
+static void dr_now(DrSet *s)                            /* the settings' now */
 {
-    const uint8_t (*n)[96] = GEN_ATLAS_BANK[bank - 1u];
-    uint32_t x = sw_kv[K_DR_X] * 255u / 20u, y = sw_kv[K_DR_Y] * 255u / 20u, o = part * 32u + (step & 15u) * 2u;
+    s->bank = (uint8_t)(sw_kv[K_DR_BANK] & 3u); s->x = sw_kv[K_DR_X]; s->y = sw_kv[K_DR_Y]; s->dens = sw_kv[K_DR_DENS];
+    s->turn = sw_kv[K_EU_TURN]; s->hats = sw_kv[K_EU_HATS]; s->perc = sw_kv[K_EU_PERC]; s->fill = sw_kv[K_DR_FILL]; s->swing = sw_kv[K_SWING];
+}
+static uint32_t dr_level(const DrSet *s, uint32_t step, uint32_t part)
+{
+    const uint8_t (*n)[96] = GEN_ATLAS_BANK[s->bank - 1u];
+    uint32_t x = s->x * 255u / 20u, y = s->y * 255u / 20u, o = part * 32u + (step & 15u) * 2u;
     uint32_t i = x >> 6, j = y >> 6, fx = (x << 2) & 0xFFu, fy = (y << 2) & 0xFFu;
     if (i > 3u) { i = 3u; fx = 255u; }
     if (j > 3u) { j = 3u; fy = 255u; }
@@ -3205,31 +3231,31 @@ static uint32_t dr_euclid(uint32_t k, uint32_t step, uint32_t turn)   /* a hit a
 {
     return (((step + 16u - (turn & 15u)) & 15u) * k) % 16u < k;
 }
-static uint32_t dr_hits(uint32_t bank, uint32_t step)  /* a 16th's hits (4 bits, + accents << 4) */
+static uint32_t dr_hits(const DrSet *s, uint32_t step)  /* a 16th's hits (4 bits, + accents << 4) */
 {
     uint32_t thr, k, lv[3], hits = 0, win;
     (void)GEN_AB_SNARE;
-    thr = 255u - sw_kv[K_DR_DENS] * 255u / 20u;
+    thr = 255u - s->dens * 255u / 20u;
     for (k = 0; k < 3u; k++) {
-        lv[k] = dr_level(bank, step, k);
+        lv[k] = dr_level(s, step, k);
         if (lv[k] && lv[k] > thr) hits |= (1u << k) | (lv[k] > 192u ? 1u << (4u + k) : 0u);
     }
-    win = 64u * sw_kv[K_DR_DENS] / 20u;
+    win = 64u * s->dens / 20u;
     if (!(hits & 3u))
         for (k = 0; k < 2u; k++) if (lv[k] && lv[k] + win > thr) { hits |= 1u << DR_PERC; break; }
     {   /* VARY: the hats and percussion spread evenly instead (Euclidean: k hits as even as 16ths allow), TURN along the
          * bar; the hats a further eighth on, so 4 hits are the offbeats */
-        uint32_t t = sw_kv[K_EU_TURN];
-        if (sw_kv[K_EU_HATS]) hits = (hits & ~(0x11u << DR_HATS)) | (dr_euclid(sw_kv[K_EU_HATS], step, t + 2u) << DR_HATS);
-        if (sw_kv[K_EU_PERC]) hits = (hits & ~(0x11u << DR_PERC)) | (dr_euclid(sw_kv[K_EU_PERC], step, t) << DR_PERC);
+        uint32_t t = s->turn;
+        if (s->hats) hits = (hits & ~(0x11u << DR_HATS)) | (dr_euclid(s->hats, step, t + 2u) << DR_HATS);
+        if (s->perc) hits = (hits & ~(0x11u << DR_PERC)) | (dr_euclid(s->perc, step, t) << DR_PERC);
     }
     return hits;
 }
 /* FILL: the last beat of every fourth bar changes, a different change each time (a hash of which fourth bar); more FILL,
  * bigger ones: an extra kick, a snare, both, a flam, a roll, a drop to a lone snare, falling toms */
-static uint32_t dr_fill(uint32_t hits, uint32_t bar, uint32_t step)
+static uint32_t dr_fill(const DrSet *ds, uint32_t hits, uint32_t bar, uint32_t step)
 {
-    uint32_t f = sw_kv[K_DR_FILL], h, kind, s = step & 15u;
+    uint32_t f = ds->fill, h, kind, s = step & 15u;
     if (!f || (bar & 3u) != 3u || s < 12u) return hits;
     h = (bar >> 2) * 2654435761u; h ^= h >> 15;
     kind = h % (2u + (f * 5u) / 10u);                   /* FILL 1: kick or snare .. 10: any of the seven */
@@ -3246,14 +3272,36 @@ static uint32_t dr_fill(uint32_t hits, uint32_t bar, uint32_t step)
 }
 static void dr_step(void)
 {
-    uint32_t bank = sw_kv[K_DR_BANK] & 3u, hits;
-    if (!bank || mu_on & MU_DRUMS) return;
-    hits = dr_fill(dr_hits(bank, sw_step), sw_bars, sw_step);
+    DrSet s;
+    uint32_t hits;
+    dr_now(&s);
+    if (!s.bank || mu_on & MU_DRUMS) return;
+    hits = dr_fill(&s, dr_hits(&s, sw_step), sw_bars, sw_step);
     if (!hits) return;
-    if ((sw_step & 1u) && sw_kv[K_SWING]) {             /* swung as the stabs */
-        dr_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)sw_kv[K_SWING]);
+    if ((sw_step & 1u) && s.swing) {                    /* swung as the stabs */
+        dr_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)s.swing);
         dr_pend_hits = hits;
     } else dr_play(hits);
+}
+/* PRESET LOAD MIX (Theo 2026-12-22): the last preset's kit (d2, its sound as it was; d2_set, its hits) plays on under
+ * the new one from the bar line, fading out over two bars (D2_16THS). Soft Wax's sound only: no MIDI out */
+static void d2_play(uint32_t hits)
+{
+    uint32_t k;
+    Drums *o = E.old;
+    if (o) for (k = 0; k < DR_N; k++) if ((hits >> k) & 1u) drums_hit(o, (int)k, (hits >> (4u + k)) & 1u ? 1.0f : k == DR_PERC ? 0.6f : 0.75f);
+}
+static void d2_step(void)
+{
+    int32_t t = (int32_t)(sw_bars - d2_bar) * 16 + (int32_t)sw_step;
+    uint32_t hits;
+    if (!E.old) return;
+    if (t >= D2_16THS) { E.old = 0; d2_pend = 0; return; }
+    E.old->level = d2_lvl * (1.0f - (float)(t < 0 ? 0 : t) * (1.0f / (float)D2_16THS));
+    hits = dr_fill(&d2_set, dr_hits(&d2_set, sw_step), sw_bars, sw_step);
+    if (!hits) return;
+    if ((sw_step & 1u) && d2_set.swing) { d2_pend = 1u + (uint32_t)((float)sw_f16 * 0.04f * (float)d2_set.swing); d2_pend_hits = hits; }
+    else d2_play(hits);
 }
 /* BASS: a sub line on the chord's roots, a Markov walk over the scale's degrees from the root (ROOT, its fifth, octave,
  * third, seventh, fourth), each step leaning back home; MOVEMENT how far it wanders, DENSITY how many 16ths it plays
@@ -3517,7 +3565,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (hq_pend && !(sw_step & 3u)) { hq_pend = 0; ln_hold_apply(hq_want); }   /* HOLD on the beat */
     if (mu_pend && !sw_step) { mu_on = mu_want; mu_pend = 0; }               /* MUTE on the bar line */
     an_tick();
-    if (!sw_groove) { sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; bt_hp = 0; lp_over = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
+    if (!sw_groove) { E.old = 0; d2_pend = 0; sw_gate_left = 0; sw_pend = 0; dr_pend = 0; bs_pend = 0; bt_hp = 0; lp_over = 0; if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     if (lp_over && !sw_step && (int32_t)(sw_bars - lp_over_until) >= 0) {   /* (the bar it ends on: held, the next) */
         if (lp_over_held) lp_over_until = sw_bars + 1u;
         else lp_over_off();
@@ -3525,6 +3573,7 @@ static void sw_step_on(void)                            /* the next 16th: PLAY's
     if (lp_root_due) { lp_root_due = 0; if (pat == PAT_LOOP) lp_root_take(); }
     if (!sw_step) ev_bar();                             /* (PAD 3: this bar's move, before its stab) */
     dr_step();
+    d2_step();
     if (sw_gate_left && --sw_gate_left == 0u) sw_release();
     sw_stab_step(pat);
     bs_step();                                          /* (after this 16th's stab: the bass hears its root) */
@@ -3712,6 +3761,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         case EV_THROW: sw_throw(); break;
         case EV_RETUNE: sw_retune(); break;
         case EV_PAD_OFF: pad_off(&E.pad); break;        /* (INIT: the pad lets go, its +PAD notes too) */
+        case EV_XCUT: chord_cut(&E.chord); pad_cut(&E.pad); sw_bass_off(); E.old = (e & 1u) ? &d2 : 0; break;   /* (PRESET LOAD MIX: faded, now cut; the old kit on) */
         case EV_PAD_NOTES: pad_room(&E.pad, E.pad.room); break;   /* (PAD NOTES turned: the held chord as many notes now) */
         case EV_BASS: sw_bass_note((int)(e & 0x7Fu), 1.0f, (int)(0.3f * SR)); E.bass.hz = E.bass.hz_to; break;   /* (BSTEP: the note placed, heard) */
         default: delay_purge(&E.delay); break;
@@ -3756,6 +3806,10 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         if (dr_pend) {                                  /* the drums' swung 16th, held back as the stab */
             if (dr_pend <= BLOCK * 256u) { dr_pend = 0; if (sw_groove) dr_play(dr_pend_hits); }
             else dr_pend -= BLOCK * 256u;
+        }
+        if (d2_pend) {                                  /* (the old kit's, the same) */
+            if (d2_pend <= BLOCK * 256u) { d2_pend = 0; if (sw_groove) d2_play(d2_pend_hits); }
+            else d2_pend -= BLOCK * 256u;
         }
         if (sw_pend) {                                  /* a swung stab, held back */
             if (sw_pend <= BLOCK * 256u) { sw_pend = 0; if (sw_groove) sw_groove_stab(sw_pend_vel); }

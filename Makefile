@@ -102,6 +102,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/lfo_test
 	python3 tests/app_host.py tests/comb_test.c build/comb_test
 	./build/comb_test
+	python3 tests/app_host.py tests/xfade_test.c build/xfade_test
+	./build/xfade_test
 	python3 tests/app_host.py tests/usbhost_test.c build/usbhost_test
 	./build/usbhost_test
 	python3 tests/app_host.py tests/mixer_test.c build/mixer_test

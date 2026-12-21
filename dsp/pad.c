@@ -91,6 +91,7 @@ void pad_chord(Pad *p, const float *notes, int n)
 void pad_retune(Pad *p, const float *notes, int n) { if (pad_n(p)) pad_move(p, notes, n); else if (p->keep > 0 && p->track) pad_want(p, notes, n); }
 SW_HOT void pad_hold(Pad *p) { if (p->keep > 0) p->keep = p->keep_len; }   /* (engine_post's: RAM code) */
 void pad_off(Pad *p) { pad_go(p); }
+void pad_cut(Pad *p) { pad_go(p); for (int k = 0; k < PAD_V; k++) p->v[k].env = p->v[k].gate = 0.0f; }
 
 void pad_room(Pad *p, int room)                         /* (Theo: the pad stayed gone, or one quiet note, after an overload) */
 {

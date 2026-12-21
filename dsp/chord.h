@@ -115,6 +115,7 @@ int  chord_notes(const ChordParams *p, int root, float *out);      /* MIDI notes
 void chord_on(Chord *c, int root, float vel);                     /* a stab: the chord's notes start */
 void chord_off(Chord *c);                                         /* the stab's notes release */
 int  chord_count(const Chord *c);                                 /* the notes sounding, not fading from CHOKE */
+void chord_cut(Chord *c);                                          /* every voice let go at once (PRESET LOAD MIX: choked) */
 int  chord_shed(Chord *c, int max);                                /* fading notes let go, the oldest first, until max sound */
 void chord_retune(Chord *c);                                      /* the sounding chord glides to the params' notes */
 void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R: the three below */
