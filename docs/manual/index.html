@@ -162,6 +162,12 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>10 (D#)</td><td>POLY</td><td><b>DRUMS</b></td><td>Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted.</td></tr>
 <tr><td>11 (F#)</td><td>(none, the last)</td><td><b>BASS</b></td><td>The same for the bass.</td></tr></table></div>
 <p><b>Mutes</b> leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once (<a href="#midi">MIDI</a>).</p>
+<h3 id="mixer-mode">MIXER mode</h3>
+<blockquote><p><b>In short:</b> turn <b>ALGORITHM</b> right and the black keys become a mixer: eleven mutes. Turn it left for the keys as printed again.</p></blockquote>
+<div class="tbl"><table>
+<tr><th>Key</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr>
+<tr><td>Mutes</td><td>STAB</td><td>PAD</td><td>BASS</td><td>KICK</td><td>SNARE</td><td>HATS</td><td>PERC</td><td>LINE A</td><td>LINE B</td><td>LINE C</td><td>LINE D</td></tr></table></div>
+<ul><li><b>A tap</b> mutes the sound, or brings it back, as the key comes up. A key is <b>lit while its sound plays</b>.</li><li><b>The bass and the four drums</b> wait for the next bar line, as the DRUMS and BASS keys do: the key blinks while it waits. <b>STAB, PAD and the lines</b> go at once.</li><li><b>A mute stops new sound</b>, both what you hear and what goes into the echoes; what's already in the echoes rings on, as on a dub mixer. A muted STAB is cut where it sounds, and sends no MIDI chords; the pad still follows the chords.</li><li><b>LINE A-D</b> are the LINES page's own switches: a muted line's loop runs on.</li><li><b>Hold a key and turn KNOB 1:</b> that sound's level (STAB on MIXER, PAD and BASS LEVEL, KICK to PERC on the drums' MIX page), from any page, without muting it. The lines have no level of their own.</li><li>The white keys still play chords. The corner shows <code>KEYS MIX</code> or <code>KEYS PLAY</code> as you turn. OCT+ and a key shows its card in this mode too.</li><li>The mode isn't kept: PLAY at power-on. The mutes (but the lines') aren't kept either, as the DRUMS and BASS keys'.</li></ul>
 <h2 id="buttons-and-knobs">Buttons and knobs</h2>
 <blockquote><p><b>In short:</b> each button opens its own pages. Press it again for its next page. Hold it to see them all and turn any knob to pick one. Hold OCT+ and turn a knob to read what that knob does.</p></blockquote>
 <h3 id="help-on-the-fm-1">Help on the FM-1</h3>
@@ -175,7 +181,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Control</th><th>What it does</th></tr>
 <tr><td><b>SELECT</b></td><td>Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages.</td></tr>
 <tr><td><b>KNOB 1-4</b></td><td>The four settings of the page that shows.</td></tr>
-<tr><td><b>ALGORITHM</b></td><td>CHORD, from any page.</td></tr>
+<tr><td><b>ALGORITHM</b></td><td>The keys' mode: <b>PLAY</b> (the black keys as printed, at power-on) or <b>MIXER</b> (they become mutes: see <a href="#mixer-mode">MIXER mode</a>).</td></tr>
 <tr><td><b>PRESETS</b></td><td>ENGINE, from any page.</td></tr>
 <tr><td><b>MASTER</b></td><td>Volume.</td></tr>
 <tr><td><b>HOME</b></td><td>DUB, the riding page (at power-on), then MIXER</td></tr>
@@ -273,12 +279,12 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>ENGINE</td><td><b>VA</b>: two detuned oscillators with a sub. <b>FM</b>: an electric-piano-like stab. <b>ORGAN</b>: three drawbars with percussion. <b>PHASE</b>: hollow, glassy stabs by phase distortion. <b>RESON</b>: struck strings, bars and bells that ring. <b>WAVE</b>: a wavetable, each stab moving through it. Also on PRESETS.</td></tr>
-<tr><td>2</td><td>CHORD</td><td>M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or <b>SCALE</b> (built from the SCALE page). Also on ALGORITHM.</td></tr>
+<tr><td>2</td><td>CHORD</td><td>M7, M9, M11, SUS2, SUS4, QUARTAL, MAJ7, ADD9, or <b>SCALE</b> (built from the SCALE page).</td></tr>
 <tr><td>3</td><td>SPREAD</td><td>CLOSE, DROP 2, OPEN or WIDE (over three octaves).</td></tr>
 <tr><td>4</td><td>INVERSION</td><td>The lowest notes go up an octave, one per step.</td></tr></table></div>
 <p>Turning any chord setting while a chord sounds slides its notes to the new ones in about 30 ms. The echoes keep the old notes.</p>
 <h3 id="sel-again-scale">SEL again: SCALE</h3>
-<p>These build the chord from a scale. Turning any of them sets CHORD to <b>SCALE</b>, so you hear it at once; ALGORITHM takes you back to the other chords. ANSWER always follows them.</p>
+<p>These build the chord from a scale. Turning any of them sets CHORD to <b>SCALE</b>, so you hear it at once; turning CHORD takes you back to the other chords. ANSWER always follows them.</p>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>SCALE</td><td>MINOR, DORIAN, PHRYGIAN, MAJOR, MIXOLYDIAN, LYDIAN, HARMONIC MINOR, PENTATONIC MINOR, PENTATONIC MAJOR.</td></tr>

@@ -725,8 +725,17 @@ static volatile uint8_t hq_pend, hq_want;
  * it waits; again before then: nothing changes); SAVE held or the groove stopped: at once. A note sounding rings out;
  * DRUM BANK and BASS LEVEL stay as they are, and presets don't keep the mutes (INIT clears them). CC 28 / 29 (64 and
  * up: muted) act at once */
-enum { MU_DRUMS = 1, MU_BASS = 2 };
+enum { MU_DRUMS = 1, MU_BASS = 2, MU_KICK = 4, MU_SNARE = 8, MU_HATS = 16, MU_PERC = 32, MU_STAB = 64, MU_PAD = 128 };
+#define MU_NOW (MU_STAB | MU_PAD)                       /* muted at once; the rest (drums, bass) on the bar line */
 static volatile uint8_t mu_on, mu_want, mu_pend;
+/* the keys' modes, on ALGORITHM (Theo 2026-12-22: CHORD is set and left, on the CHORD page): PLAY, the black keys as
+ * printed; MIXER, they mute STAB PAD BASS KICK SNARE HATS PERC and LINE A-D (a tap: mute or back; drums and bass on the
+ * bar line, the rest at once; held, KNOB 1: that sound's level). Not kept: PLAY at power-on */
+enum { KM_PLAY, KM_MIXER, KM_N };
+static uint8_t km, mx_key, mx_turned;                   /* the mode; a MIXER key held (+ 1); a knob turned while it was */
+static uint32_t km_ms;                                  /* the mode turned to: shown a moment */
+static const uint8_t MX_BIT[7] = {MU_STAB, MU_PAD, MU_BASS, MU_KICK, MU_SNARE, MU_HATS, MU_PERC};
+static const char *const MX_NAME[11] = {"STAB", "PAD", "BASS", "KICK", "SNARE", "HATS", "PERC", "LINE A", "LINE B", "LINE C", "LINE D"};
 /* BRAKE (SAVE + PLAY while it runs): the record's motor cut. PLAY stops as usual, but over one beat the echoes slow to
  * a standstill, falling in pitch as a tape echo's do (held at their place: every line caught, its speed going to 0;
  * DIGITAL has no speed, so its echoes fade), the dry parts fade, and the record stops where the beat leaves it. Then
@@ -980,7 +989,7 @@ static void sw_apply(void)
         float dg = sw_kf[K_MX_DRUM] / 16.0f;
         E.drums.level = 0.4f * dg * dg;
     }
-    E.pad.level = 0.05f * sw_kf[K_PD_LEVEL];            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
+    E.pad.level = mu_on & MU_PAD ? 0.0f : 0.05f * sw_kf[K_PD_LEVEL];   /* (MIXER: PAD muted) */            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
     E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f);   /* (OCTAVE glides; PITCH moves its notes: pd_notes) */
     if (kv[K_PD_PITCH] != pd_pitch_was) { pd_pitch_was = kv[K_PD_PITCH]; ev_put(EV_RETUNE, 0); }   /* (sounding: its notes moved now) */
     E.pad.swell = pd_swell_s(kv[K_PD_SWELL]);
@@ -1843,6 +1852,7 @@ static void sw_draw(void)
             str_cpy(REC.h_foot, pn.sim.on == 2u ? "LET GO: BACK" : pn.sim.t0 ? "HOLD ON" : "", sizeof REC.h_foot);
         }
         else if (pb_help >= 2001u) help_key(pb_help - 2001u);   /* (a black key: 2001 ..) */
+        else if (pb_help == 1003u) { str_cpy(REC.h_title, "ALGORITHM", sizeof REC.h_title); help_wrap(HELP_ALGO); }
         else if (pb_help) help_knob(pb_help - 1u);
         else if (sv_card) { str_cpy(REC.h_title, "SAVE HELD", sizeof REC.h_title); help_wrap(HELP_SAVE); }
         else if (ab) { sw_about(); if (ab_view) REC.help = ab_view == 1 ? 2u : 3u; }
@@ -1896,7 +1906,7 @@ static void sw_draw(void)
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
-            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 9);
+            km_ms && fm1_ms - km_ms < 1500u ? (km == KM_MIXER ? "KEYS MIX" : "KEYS PLAY") : sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 9);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) REC.corner_inv = 0;
@@ -1958,12 +1968,22 @@ static void ln_hold_to(uint32_t w)                      /* HOLD's lines to w: on
 }
 static void mu_to(uint32_t w)                           /* the mutes to w: on the next bar line while PLAY runs */
 {
-    w &= MU_DRUMS | MU_BASS;
+    w &= 0xFFu & ~(uint32_t)MU_NOW;                     /* (STAB, PAD: mx_mute, at once) */
+    w |= mu_on & MU_NOW;
     if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { mu_pend = 0; mu_on = (uint8_t)w; }
     else if (w == mu_on) mu_pend = 0;
     else { mu_want = (uint8_t)w; mu_pend = 1; }
 }
 static uint32_t mu_wants(void) { return mu_pend ? mu_want : mu_on; }
+static void mx_mute(uint32_t j)                         /* MIXER key j tapped: its sound muted or back */
+{
+    if (j >= 7u) { knob[K_LON_A + j - 7u] = !knob[K_LON_A + j - 7u]; return; }   /* LINE A-D: LINES' own, at once */
+    if (MX_BIT[j] & MU_NOW) {
+        mu_on ^= MX_BIT[j]; if (mu_pend) mu_want ^= MX_BIT[j];
+        if (MX_BIT[j] == MU_STAB && (mu_on & MU_STAB)) ev_put(EV_RELEASE, 0);   /* (the stab sounding: cut, its echoes ring on) */
+    } else mu_to(mu_wants() ^ MX_BIT[j]);
+}
+static uint32_t mx_level(uint32_t j) { static const uint8_t L[7] = {K_MX_STAB, K_PD_LEVEL, K_BS_LEVEL, K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL}; return j < 7u ? L[j] : K_COUNT; }
 #define HK_TIME_MS 500u                                 /* kept down this long: to TIME (Theo 2026-12-20; 0.3 s: a firm tap went there) */
 static void hk_to_time(void)                            /* OP2 kept down (or a knob turned with it): TIME, to hold lines and set SPEED */
 {
@@ -2339,6 +2359,11 @@ static void app_frame(uint32_t m)
         uint32_t bit = 1u << i;
         if (sw_key_black(i)) {
             uint32_t mv = sw_key_place(i);
+            if (km == KM_MIXER) {                       /* MIXER: mutes (a tap, as the key comes up); held + KNOB 1: its level */
+                if (down & bit) { mx_key = (uint8_t)(mv + 1u); mx_turned = 0; }
+                else if (!(notes & bit) && mx_key == mv + 1u) { if (!mx_turned) mx_mute(mv); mx_key = 0; }
+                continue;
+            }
             if (mv >= MV_COUNT + MACROS) {                 /* DRUMS, BASS: mute or bring back */
                 if (down & bit) mu_to(mu_wants() ^ (mv == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS));
                 continue;
@@ -2512,7 +2537,7 @@ static void app_frame(uint32_t m)
             if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
                 oc_used = 1;
                 if (!(i < 4u && (sw_page == PG_ABOUT || (sw_page < PAGES && sw_spare(sw_page * 4u + i))))) { /* (no settings to explain: ABOUT, an empty place) */
-                    uint32_t h = 1u + (i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE);
+                    uint32_t h = i == 4u ? 1003u : 1u + (i < 4u ? sw_page * 4u + i : K_ENGINE);   /* (ALGORITHM: the keys' modes' card) */
                     if (h == pb_help) {                 /* the same knob turned on: its next card, or back */
                         int32_t c = (int32_t)hp_card + st;
                         hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
@@ -2521,7 +2546,19 @@ static void app_frame(uint32_t m)
                 }
                 continue;
             }
+            if (i == 4u) {                              /* ALGORITHM: the keys' mode, PLAY or MIXER */
+                v = (int32_t)km + st;
+                km = (uint8_t)(v < 0 ? 0 : v >= KM_N ? KM_N - 1 : v);
+                km_ms = fm1_ms; mx_key = 0; sp_key = 0; mc_held = 0; hold_key = HK_UP;
+                continue;
+            }
             sw_turned_ms = fm1_ms;
+            if (i < 4u && mx_key && km == KM_MIXER) {   /* a MIXER key held: KNOB 1, its sound's level */
+                uint32_t k = mx_level(mx_key - 1u);
+                mx_turned = 1;
+                if (i == 0u && k < K_COUNT) { v = (int32_t)knob[k] + st; knob[k] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v); }
+                continue;
+            }
             if (i < 4u && hold_key) {                   /* HOLD held: line A-D on its own, right held, left let go */
                 uint32_t w = hold_key == HK_CAUGHT && st > 0 ? 0u : ln_want();   /* (left: all but this one) */
                 hold_key = HK_KNOBS;
@@ -2609,7 +2646,10 @@ static void app_frame(uint32_t m)
     fm1_led_key(SW_BTN_SAVE, sw_page == PG_PRESETS);
     for (i = 0; i < MV_COUNT + MACROS + 2u; i++) {      /* HOLD and REVERSE light their keys while on; a macro */
         uint32_t k, p = 0, on;                          /* key while its moves are in; DRUMS and BASS while muted */
-        if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
+        if (km == KM_MIXER) {                           /* MIXER: lit while its sound plays; waiting for the bar: blinks */
+            if (i >= 7u) on = knob[K_LON_A + i - 7u] != 0u;
+            else on = mu_pend && ((mu_want ^ mu_on) & MX_BIT[i]) ? (fm1_ms >> 6) & 1u : !(mu_on & MX_BIT[i]);
+        } else if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
                              (i == MV_SPEED && (sp_key || (ln_held() && (ln_st(0) || ln_st(1) || ln_st(2) || ln_st(3))))) ||   /* (SPEED: a line off its pitch) */
                              (i == MV_THROW && (E.throw_armed || E.drums.throw_armed || E.drums.spring_armed));   /* (THROW: while a throw waits) */
         else if (i >= MV_COUNT + MACROS) {
@@ -2926,10 +2966,10 @@ static void ev_name(char *v)                            /* PAD NOW: the pad's ch
 }
 static void sw_stab_x(int root, float vel, int pad)     /* a stab: the engine's, the pad's (not ANSWER's repeats), its notes out */
 {
-    engine_stab(&E, root, vel);
+    if (!(mu_on & MU_STAB)) engine_stab(&E, root, vel);   /* (MIXER: STAB muted, its MIDI chords too; the pad follows on) */
     if (pad && (E.pad.level > 0.0f || E.pad.track)) { float f[CHORD_MAX]; pad_chord(&E.pad, f, pd_build(root, f)); }
     mo_chord_off();
-    if (sw_kv[K_MO_CHORDS] != MO_OFF) {
+    if (sw_kv[K_MO_CHORDS] != MO_OFF && !(mu_on & MU_STAB)) {
         float f[CHORD_MAX];
         int n = chord_notes(&E.chord.p, root, f), i, j;
         uint32_t v = (uint32_t)(vel * 127.0f + 0.5f);
@@ -3124,7 +3164,7 @@ static void dr_play(uint32_t hits)
 {
     uint32_t k;
     for (k = 0; k < DR_N; k++)
-        if ((hits >> k) & 1u) sw_drum(k, (hits >> (4u + k)) & 1u ? 1.0f : k == DR_PERC ? 0.6f : 0.75f);
+        if ((hits >> k) & 1u && !(mu_on & (MU_KICK << k))) sw_drum(k, (hits >> (4u + k)) & 1u ? 1.0f : k == DR_PERC ? 0.6f : 0.75f);   /* (MIXER: a part muted) */
 }
 static uint32_t dr_euclid(uint32_t k, uint32_t step, uint32_t turn)   /* a hit at this 16th, k in the bar, turned */
 {

@@ -58,6 +58,7 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **Undo** | hold SAVE and press OCT-: the last INIT or loop CLEAR taken back (INIT's: the sound as a load brings it, the loop as it is now; CLEAR's: the loop, the sound as it is). Again: redo. One step, not kept at power-off |
 | **Safety net** | when a line stays loud for long (ECHO RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
 | **Moves** | The black keys from the left: THROW (the next stab into the delay at full send), HOLD, REVERSE, SPEED (held + KNOB 1-4: one line's speed from any page; a tap: all back to their own pitch), PURGE (the delay fades out and empties), then the macros SPIRAL, FILTER, SPACE, DARK, then the DRUMS and BASS mutes |
+| **MIXER mode** | ALGORITHM turns the black keys into eleven mutes: STAB, PAD, BASS, KICK, SNARE, HATS, PERC, LINE A-D. A tap mutes (the bass and drums on the bar line, the rest at once); held, KNOB 1 sets that sound's level from any page. ALGORITHM back: the keys as printed |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, a limiter; SURFACE's vinyl crackle and tape hiss from recordings |
 
 The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the FM-1. The pool is 300 KiB: about
