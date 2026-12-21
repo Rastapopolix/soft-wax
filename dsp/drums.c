@@ -54,7 +54,8 @@ void drums_hit(Drums *d, int k, float vel)
     v->sg = -1.0f;
     if (k == DR_SNARE && d->throw_armed) { v->sg = 1.0f; d->throw_armed = 0; }   /* a throw: this hit alone */
     v->spr = k == DR_SNARE && d->spring_armed;
-    if (v->spr) d->spring_armed = 0;                     /* THROW TO SPRING: this hit alone into the spring */
+    if (v->spr) { d->spring_armed = 0; v->sg = 0.0f; }  /* THROW TO SPRING: this hit alone into the spring, none of it into the
+                                                         * echoes, whatever SNARE SEND (Theo: it leaked in at SNARE SEND) */
     v->amp = 1.0f;
     v->ka = fm_expf(-6.9f / (dec * SR));                   /* -60 dB in DECAY */
     v->dp = hz / SR;
