@@ -770,9 +770,10 @@ static void pr_frame(void)
     if (knob[K_PR_LOAD]) {
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_LOAD] = 0; turn_ms = now;
-        if (!again && (!own || (pr_used >> slot & 1u))) {
-            if (own) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
-            else { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
+        if (!again) {                                   /* (an empty slot: INIT, Theo 2026-12-22; UNDO takes it back) */
+            if (!own) { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
+            else if (pr_used >> slot & 1u) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+            else { un_init(); pr_msg = PM_INIT; }
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }
