@@ -463,6 +463,11 @@ int main(void)
         hold_down(); hold_up(); key_down(MV_SPEED); turn(2, 2); key_up(MV_SPEED);
         CHECK(ln_held() == 15u && ln_st(1) == 7, "all held, B at +7 (%d)", ln_st(1));
         hold_down(); frames(40); hold_up(); CHECK(ln_held() == 15u, "HOLD kept down, let go: the lines stay held (%u)", ln_held());
+        hold_down(); hold_up(); CHECK(!ln_held(), "a tap lets all go");
+        hold_down(); turn(3, 1); hold_up(); CHECK(ln_held() == 4u, "from nothing, KNOB 3 right at once: C alone (%u)", ln_held());
+        hold_down(); hold_up(); hold_down(); frames(40); turn(3, 1); CHECK(ln_held() == 15u, "from nothing, TIME open, KNOB 3 right: all still held (%u)", ln_held());
+        turn(3, -1); CHECK(ln_held() == 11u, "then left: C let go (%u)", ln_held()); turn(3, 1); hold_up(); CHECK(ln_held() == 15u, "right: C back (%u)", ln_held());
+        key_down(MV_SPEED); turn(2, 2); key_up(MV_SPEED);
         key_down(MV_SPEED); frames(40); key_up(MV_SPEED); CHECK(ln_st(1) == 7, "SPEED kept down, let go: the speeds stay (%d)", ln_st(1));
         key_down(MV_SPEED); key_up(MV_SPEED); CHECK(!ln_st(1), "SPEED tapped: back to 0 (%d)", ln_st(1));
         knob[K_CHARACTER] = DC_DIGITAL; frames(2); key_down(MV_SPEED); turn(1, 3); frames(3);
