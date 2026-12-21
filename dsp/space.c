@@ -15,16 +15,20 @@ static const int LN_LEN[RV_LINES] = {1201, 1433, 1699, 1951};
  *   two diffusers in front, so it goes in as a wash;
  *   two springs of unlike lengths, feeding each other, a diffuser in each: the echoes soon too dense to count;
  *   the dispersion the way a spring has it, the highs last (tssh), where it was the lows (a pitch falling: boing);
- *   the lengths sway a little, so no note of the loop's own stands out. */
+ *   the lengths sway a little, so no note of the loop's own stands out.
+ * And slammed (Theo 2026-12-22: splashier, as a Fisher Spacexpander on a snare): SPRING drives the tank's valve input, a
+ * soft clip, so past the middle the hit flattens and its splash stays up long after it; low, the tank is clean. */
 #define SP_MAX 1024                                     /* a spring's memory (a power of two) */
 #define SP_AP 6                                         /* a spring's dispersion: all-passes ... */
-#define SP_K 2                                          /* ... each stretched over 2 samples: the latest at 5.5 kHz */
+#define SP_K 3                                          /* ... each stretched, over 2 samples in one spring (the latest at
+                                                         * 5.5 kHz) and 3 in the other (3.7 kHz, about a real tank's) */
+#define SP_DRIVE 9.0f                                   /* into the soft clip, at SPRING 20 */
 #define SP_ONE 16384.0f                                 /* 1.0 in its memory: room for 2 */
 #define SP_DF 256                                       /* a diffuser's memory */
 #define SP_HK 0.1204f                                   /* the low cut, twice: 450 Hz (onepole at DR) */
-#define SP_LK 0.8600f                                   /* the damping each pass: 7 kHz */
-#define SP_OUT 1.2f                                     /* its level: about as loud as the one spring was */
-#define SP_EK 0.99900f                                  /* the hit's envelope: its fall, 45 ms */
+#define SP_LK 0.7400f                                   /* the damping each pass: 4.7 kHz */
+#define SP_OUT 0.40f                                    /* its level: at SPRING 14 the splash peaks about as loud as the hit */
+#define SP_EK 0.99955f                                  /* the hit's envelope: its fall, 100 ms */
 static const int SP_LEN[2] = {733, 907};                /* 33 and 41 ms */
 static const int SP_DLEN[4] = {113, 223, 149, 191};    /* the two in front, then each spring's own */
 static int16_t sp_line[2][SP_MAX] SW_POOL, sp_df[4][SP_DF] SW_POOL;
@@ -33,7 +37,7 @@ static float sp_ap[2][SP_AP][SP_K] SW_POOL;
 static void spring_clear(Spring *s)
 {
     memset(sp_line, 0, sizeof sp_line); memset(sp_df, 0, sizeof sp_df); memset(sp_ap, 0, sizeof sp_ap);
-    s->hp[0] = s->hp[1] = s->lp[0] = s->lp[1] = s->y[0] = s->y[1] = s->env = s->pk = 0.0f; s->w = s->on = s->quiet = 0;
+    s->hp[0] = s->hp[1] = s->lp[0] = s->lp[1] = s->y[0] = s->y[1] = s->env = s->pk = 0.0f; s->w = s->at[0] = s->at[1] = s->on = s->quiet = 0;
 }
 void spring_init(Spring *s) { spring_clear(s); s->amt = 0.0f; s->decay = 3.0f; s->rng.s = 0x2545F491u; s->sway = (Phasor){0}; }
 
@@ -51,7 +55,9 @@ SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *
     for (int i = 0; i < n; i++) if (in[i] != 0.0f) { fed = 1; break; }
     if (!s->on) { if (!fed || s->amt <= 0.0f) return; s->on = 1; s->quiet = 0; }
     const float per = -3.0f / (DR * fm_maxf(s->decay, 0.5f)), amt = s->amt;
-    const float g0 = 0.70711f * fm_powf(10.0f, per * (float)SP_LEN[0]), g1 = 0.70711f * fm_powf(10.0f, per * (float)SP_LEN[1]);
+    float g[2];                                         /* a pass's loss: its whole length, the diffuser and the all-passes too */
+    for (int c = 0; c < 2; c++) g[c] = 0.70711f * fm_powf(10.0f, per * (float)(SP_LEN[c] + SP_DLEN[2 + c] + SP_AP * (2 + c)));
+    const float g0 = g[0], g1 = g[1];
     float pk = 0.0f;
     int k[2]; float t[2];                               /* the springs' lengths now (a block's sway: a hundredth of a sample) */
     phasor_set(&s->sway, 0.9f, SR / BLOCK); phasor_tick(&s->sway);
@@ -60,11 +66,11 @@ SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *
         k[c] = (int)off; t[c] = off - (float)k[c];
     }
     for (int i = 0; i + 1 < n; i += 2) {
-        float x = 0.5f * amt * (in[i] + in[i + 1]), a = fm_fabsf(x), u[2], r[2];
+        float x = 0.5f * SP_DRIVE * amt * (in[i] + in[i + 1]), a = fm_fabsf(x), u[2], r[2];
         const int w = s->w;
         s->env *= SP_EK; if (a > s->env) s->env = a;
-        if (s->env < 1e-6f) s->env = 0.0f;
-        x += 0.55f * s->env * rng_f(&s->rng);
+        if (s->env < 1e-5f) s->env = 0.0f;
+        x = 0.5f * tanh_a(x + 0.7f * s->env * rng_f(&s->rng));   /* (half: room in the memory) */
         s->hp[0] += SP_HK * (x - s->hp[0]); x -= s->hp[0];
         s->hp[1] += SP_HK * (x - s->hp[1]); x -= s->hp[1];
         x = sp_diff(0, w, x, 0.6f); x = sp_diff(1, w, x, 0.6f);
@@ -77,11 +83,12 @@ SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *
         for (int c = 0; c < 2; c++) {
             float q = sp_diff(2 + c, w, u[c], 0.6f);
             float (*ap)[SP_K] = sp_ap[c];
-            const int at = w & (SP_K - 1);
+            const int at = s->at[c];
             for (int j = 0; j < SP_AP; j++) {           /* the dispersion: the highs later */
                 float d = ap[j][at], v = q - 0.6f * d;
                 ap[j][at] = v; q = d + 0.6f * v;
             }
+            s->at[c] = at + 1 >= 2 + c ? 0 : at + 1;
             sp_line[c][w] = sp_put(q);
             u[c] = q;
         }
@@ -94,8 +101,8 @@ SW_HOT void spring_block(Spring *s, const float *in, float *L, float *R, float *
         float m = fm_fabsf(yl); if (m > pk) pk = m;
     }
     s->pk = pk;
-    if (fed || pk > 3e-4f) s->quiet = 0;
-    else if (++s->quiet > 40) spring_clear(s);           /* (rung out: -70 dB for 40 blocks) idle, cleared for the next */
+    if (fed || pk > 6e-4f) s->quiet = 0;
+    else if (++s->quiet > 40) spring_clear(s);           /* (rung out: -64 dB for 40 blocks) idle, cleared for the next */
 }
 
 static void reverb_config(Reverb *r)
