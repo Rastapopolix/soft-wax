@@ -739,9 +739,11 @@ static uint8_t sp_key;                                  /* the SPEED key: 0 up, 
 static uint8_t ln_lead = SPEED_1;                       /* A's SPEED on the TIME page: A and every line on SYNC LINE A move this far
                                                          * together, each keeping its own SPEED on top (a Samarkanda's link, Theo
                                                          * 2026-12-22); the SPEED key moves one line's own. 0 once none is held */
+static uint8_t ln_all = SPEED_1;                        /* SPEED held + SELECT: every held line this far, their intervals kept, linked or
+                                                         * not (Theo 2026-12-22). 0 once none is held */
 static int32_t ln_st(uint32_t i)                        /* line i's semitones heard: its SPEED, and A's lead if it follows A */
 {
-    int32_t st = SPEED_ST[ln_speed[i] % SPEEDS] + (!i || ln_sync[i] == LS_A ? SPEED_ST[ln_lead % SPEEDS] : 0);
+    int32_t st = SPEED_ST[ln_speed[i] % SPEEDS] + (!i || ln_sync[i] == LS_A ? SPEED_ST[ln_lead % SPEEDS] : 0) + SPEED_ST[ln_all % SPEEDS];
     return st < -24 ? -24 : st > 24 ? 24 : st;
 }
 static unsigned ln_snap[4];                             /* SPEED turned back to 0 on a held line: counted, the delay jumps (Delay snap) */
@@ -1007,7 +1009,7 @@ static void sw_apply(void)
         d->l[i].pong = ln_pong[i] && kv[K_CHARACTER] != DC_DIGITAL;   /* (DIGITAL: a held loop is its TIME, no reader to bounce) */
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
-    if (!ln_held() && !ln_want()) ln_lead = SPEED_1;    /* (none held: A's lead back to 0) */
+    if (!ln_held() && !ln_want()) ln_lead = ln_all = SPEED_1;    /* (none held: A's lead back to 0) */
     d->mode = r == RT_PINGPONG ? DM_DUAL : r == RT_ADRIFT ? DM_ADRIFT : (int)r;   /* PING-PONG: DUAL's A-B pair alone */
     E.m.send = 0.02f * sw_kf[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * sw_kf[K_ECHO_TONE]);
@@ -1776,11 +1778,11 @@ static void sw_corner_dials(void)                       /* the page's four knobs
             if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
             str_cpy(v + str_len(v), " ST", 4);
             REC.k_list[j] = 1;
-            if (dig) str_cpy(v, "--", 10);
-            sw_dial(j, dig ? 0.0f : (float)ln_speed[j] / (float)(SPEEDS - 1u));
+            if (dig || !ln_wants(j)) str_cpy(v, dig ? "--" : "LIVE", 10);   /* (not held: no speed to set) */
+            sw_dial(j, dig || !ln_wants(j) ? 0.0f : ((float)st + 24.0f) * (1.0f / 48.0f));
         }
         REC.k_mark = 0;
-        str_cpy(REC.k_tabs[0], "SPEED", 9); str_cpy(REC.k_tabs[1], dig ? "DIGITAL: NONE" : ln_want() ? "A-D" : "NONE HELD", 14);
+        str_cpy(REC.k_tabs[0], "SPEED", 9); str_cpy(REC.k_tabs[1], dig ? "DIGITAL: NONE" : "SELECT: ALL", 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     } else if (hold_key != HK_UP && hk_time && pg == PG_TIME) {   /* OP2 down: the knobs hold A-D, so the corners say so (Theo 2026-12-20) */
         for (j = 0; j < 4u; j++) {
@@ -2045,6 +2047,20 @@ static void mx_mute(uint32_t j)                         /* MIXER key j tapped: i
     } else mu_to(mu_wants() ^ MX_BIT[j]);
 }
 static uint32_t mx_level(uint32_t j) { static const uint8_t L[7] = {K_MX_STAB, K_PD_LEVEL, K_BS_LEVEL, K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL}; return j < 7u ? L[j] : K_COUNT; }
+static void sp_all(int32_t st)                          /* SPEED held + SELECT: all the held lines a step; none held: all four caught first */
+{
+    sp_key = 2u;
+    if (knob[K_CHARACTER] == DC_DIGITAL) return;        /* (no speed there: the corners say so) */
+    if (!ln_want()) ln_hold_to(15u);                    /* (PLAY running: on the beat, at the speed turned to) */
+    while (st) {
+        const int32_t up = st > 0 ? 1 : -1, v = (int32_t)ln_all + up;
+        uint32_t i, moves = 0;
+        for (i = 0; i < 4u; i++) if (ln_wants(i) && ln_st(i) * up < 24) moves = 1;
+        if (!moves || v < 0 || v > (int32_t)SPEEDS - 1) break;   /* (every one at the end: no turns to undo) */
+        ln_all = (uint8_t)v; st -= up;
+    }
+    ln_shown = 99u;
+}
 #define HK_TIME_MS 500u                                 /* kept down this long: to TIME (Theo 2026-12-20; 0.3 s: a firm tap went there) */
 static void hk_to_time(void)                            /* OP2 kept down (or a knob turned with it): TIME, to hold lines and set SPEED */
 {
@@ -2355,6 +2371,7 @@ static void app_frame(uint32_t m)
         sw_look_ms = fm1_ms;
     }
     if (hold_key != HK_UP && !hk_time && fm1_ms - hk_ms >= HK_TIME_MS) hk_to_time();   /* OP2 kept down: TIME (a tap: no) */
+    if ((sp_key && fm1_ms - sp_ms >= 200u) || (hold_key != HK_UP && hk_time)) sw_turned_ms = fm1_ms;   /* (kept down: A-D in the corners as long) */
     for (i = 0; i < PB_COUNT; i++) {                    /* a page button */
         uint32_t at;
         if (!((press >> PB_ID[i]) & 1u)) continue;
@@ -2462,7 +2479,7 @@ static void app_frame(uint32_t m)
             }
             if (mv == MV_SPEED && sp_key && !(notes & bit)) {   /* SPEED up: a tap (no knob turned) puts every line at its own pitch */
                 if (sp_key == 1u && fm1_ms - sp_ms < HK_TIME_MS) { uint32_t j;   /* (kept down to look: nothing changes) */
-                    for (j = 0; j < 4u; j++) ln_speed[j] = SPEED_1; ln_lead = SPEED_1; ln_shown = 99u; }
+                    for (j = 0; j < 4u; j++) ln_speed[j] = SPEED_1; ln_lead = ln_all = SPEED_1; ln_shown = 99u; }
                 sp_key = 0;
             }
             if (!(down & bit) || mv >= MV_COUNT) continue;
@@ -2571,6 +2588,7 @@ static void app_frame(uint32_t m)
             hp_card = (uint32_t)(c < 0 ? 0 : c >= (int32_t)hp_cards ? (int32_t)hp_cards - 1 : c);
             pg = 0;
         }
+        if (pg && sp_key) { sp_all(pg); sw_turned = 0; sw_turned_ms = fm1_ms; sv_tap = 0; pg = 0; }   /* SPEED held: all the held lines' speed */
         if (pg) {
             sv_tap = 0;
             if (pb_down) {                              /* a page button held: among its pages */

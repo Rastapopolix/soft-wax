@@ -126,7 +126,7 @@ many notes as the engine's NOTES allows.
 | 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
 | 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up (keep it down half a second or more and nothing is let go, so you can look). Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
-| 4 (C#) | OP4 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's own SPEED, that line alone, from any page; the corners show A-D and their speeds. A tap (under half a second, no knob turned): every line back to its own pitch at once; keep it down to look and nothing changes. On DIGITAL a held loop has no speed, so the corners show `--`. Lit while a held line is off its own pitch. (To move them all at once: A's SPEED on the TIME page, with the others on SYNC LINE A, see [FX: TIME](#fx-time).) |
+| 4 (C#) | OP4 | **SPEED** | Keep it down and turn **SELECT**: every held line's SPEED together, from any page, keeping the intervals between them. With nothing held, it catches all four lines first (on the next beat while PLAY runs), so it is one move. Turn KNOB 1-4 instead: line A-D's own SPEED, that line alone. The corners show A-D and their speeds, or LIVE for a line that isn't held. A tap (under half a second, no knob turned): every line back to its own pitch at once; keep it down to look and nothing changes. On DIGITAL a held loop has no speed, so the corners show `--`. Lit while a held line is off its own pitch. |
 | 5 (D#) | OP5 | **PURGE** | The echoes die away over about two seconds, still repeating as they go, and held lines are let go and fade with them. New stabs echo as usual meanwhile. Press it again while they fade and they're gone at once. With **SAVE** held: INIT (see below). |
 | 6-9 | OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
@@ -193,7 +193,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 
 | Control | What it does |
 | --- | --- |
-| **SELECT** | Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages. |
+| **SELECT** | Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages. With the SPEED key (OP4) held: every held line's speed. |
 | **KNOB 1-4** | The four settings of the page that shows. |
 | **ALGORITHM** | The keys' mode: **PLAY** (the black keys as printed, at power-on) or **MIXER** (they become mutes: see [MIXER mode](#mixer-mode)). |
 | **PRESETS** | ENGINE, from any page. |
@@ -322,6 +322,9 @@ faster or slower, and higher or lower (the dial reads SPD), in steps that fit th
 +19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at
 four pitches. Turned back to 0 ST, the loop is at its own pitch at once and back in step with the beat (a short crossfade). REVERSE works with it. Letting the line go brings
 back its old time and resets its speed. On **DIGITAL**, TIME still sets a held loop's length, with no pitch change.
+
+**All together:** hold the **SPEED** key (OP4) and turn **SELECT**, from any page. Every held line moves by the same amount,
+linked or not; with nothing held, all four are caught first. No line goes past +24 or -24. A tap of SPEED puts them all back.
 
 **A leads the linked lines.** As their times follow A's, held lines on SYNC **LINE A** follow A's SPEED: turn A's SPEED
 on this page and A and every line on LINE A move together, by the same amount, keeping the intervals between them. With

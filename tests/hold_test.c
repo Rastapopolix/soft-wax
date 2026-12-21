@@ -478,6 +478,28 @@ int main(void)
         hold_down(); hold_up(); sw_groove = 1; frames(3); sw_brake(); frames(100); CHECK(!ln_held() && !E.delay.p.l[0].hold, "a BRAKE to its end: held lines let go");
         sw_groove = 0; E.m.brake = 1.0f; frames(20);
     }
+    {   /* SPEED held + SELECT (Theo 2026-12-22): every held line together, from any page; none held: all four caught first */
+        sw_groove = 0; ln_hold_all(0); hq_pend = 0; knob[K_CHARACTER] = DC_TAPE; sw_page = PG_MIXER; frames(3);
+        frames(200); key_down(MV_SPEED); frames(16); CHECK(REC.panel_on && !strcmp(REC.k_val[0], "LIVE"), "SPEED down, none held: LIVE (%s)", REC.k_val[0]);
+        fm1_in.enc_steps[0] -= 2; frames(3);
+        CHECK(ln_held() == 15u && sw_page == PG_MIXER, "SPEED + SELECT: all four caught, the page stays (%u, %u)", ln_held(), sw_page);
+        for (int i = 0; i < 4; i++) CHECK(ln_st(i) == -7 && fabsf(E.delay.p.l[i].speed - fm_exp2f(-7.0f / 12.0f)) < 1e-4f, "line %d down a fifth (%d)", i, ln_st(i));
+        CHECK(!strcmp(REC.k_val[3], "-7 ST") && !strcmp(REC.k_tabs[1], "SELECT: ALL"), "the corners show it (%s, %s)", REC.k_val[3], REC.k_tabs[1]);
+        turn(2, 2); key_up(MV_SPEED); CHECK(ln_st(1) == 0 && ln_st(0) == -7 && ln_held() == 15u, "KNOB 2: B alone, 7 up (%d, %d)", ln_st(1), ln_st(0));
+        key_down(MV_SPEED); fm1_in.enc_steps[0] += 3; frames(3); CHECK(ln_st(0) == 5 && ln_st(1) == 12, "SELECT up: the interval kept (%d, %d)", ln_st(0), ln_st(1));
+        fm1_in.enc_steps[0] += 40; frames(3); fm1_in.enc_steps[0] -= 1; frames(3); CHECK(ln_st(0) == 19, "at the top, one back is heard at once (%d)", ln_st(0));
+        key_up(MV_SPEED); key_down(MV_SPEED); key_up(MV_SPEED); CHECK(!ln_st(0) && !ln_st(1) && ln_held() == 15u, "a tap: all back to 0, still held");
+        hold_down(); hold_up(); hold_down(); turn(3, 1); hold_up(); sw_page = PG_MIXER;
+        key_down(MV_SPEED); fm1_in.enc_steps[0] += 1; frames(3); key_up(MV_SPEED); CHECK(ln_held() == 4u && ln_st(2) == 5 && E.delay.p.l[0].speed == 1.0f, "C alone held: only C moves (%u)", ln_held());
+        hold_down(); hold_up(); CHECK(ln_all == SPEED_1, "let go: back to 0");
+        knob[K_CHARACTER] = DC_DIGITAL; frames(2); key_down(MV_SPEED); fm1_in.enc_steps[0] += 1; frames(3); key_up(MV_SPEED); CHECK(!ln_held() && ln_all == SPEED_1 && sw_page == PG_MIXER, "DIGITAL: nothing");
+        knob[K_CHARACTER] = DC_TAPE; knob[K_PATTERN] = PAT_SKANK; sw_groove = 1; sw_restart = 1; frames(4);
+        { int n = 0; while ((sw_step & 3u) != 1u && n++ < 100) frames(1); }
+        key_down(MV_SPEED); fm1_in.enc_steps[0] -= 3; frames(2); key_up(MV_SPEED); CHECK(!ln_held() && hq_pend && ln_st(0) == -12, "PLAY running: waits for the beat, the speed kept (%d)", ln_st(0));
+        { int n = 0; while (hq_pend && n++ < 100) frames(1); } frames(2);
+        CHECK(ln_held() == 15u && fabsf(E.delay.p.l[3].speed - 0.5f) < 1e-4f, "on the beat: all four, an octave down (%.3f)", E.delay.p.l[3].speed);
+        sw_groove = 0; hold_down(); hold_up(); frames(3);
+    }
     {   /* the black keys (Theo 2026-12-22): OP4 SPEED beside HOLD and REVERSE; PURGE on OP5 */
         knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
         CHECK(MV_SPEED == 3u && MV_PURGE == 4u && MV_COUNT == 5u && MACROS == 4u, "the keys: THROW HOLD REVERSE SPEED PURGE, then four macros");
