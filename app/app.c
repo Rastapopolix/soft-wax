@@ -854,6 +854,7 @@ static float wt_tmp[256] REC_POOL;
  * turned: the next roll (or, turned back, the one before), WANDER's own value kept, NEW LINE in the corner; UNDO
  * the roll before. Presets keep it (PS5_ROLL), INIT clears it (Theo 2026-12-21) */
 static uint8_t bs_roll;
+static uint8_t bs_dice = 1;                             /* power-on: the made line's first roll thrown when it first plays (INIT, a preset: not) */
 static uint32_t bs_roll_ms;
 static int8_t sw_trim;                                  /* the synth's level, half dB steps: DICE sets it to match a roll; presets keep it, INIT clears it */
 static uint32_t wt_made = 99u;
@@ -2012,7 +2013,7 @@ static void sw_init(void)
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
-    mu_pend = 0; mu_on = 0; sw_trim = 0; bs_roll = 0;
+    mu_pend = 0; mu_on = 0; sw_trim = 0; bs_roll = 0; bs_dice = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"
@@ -3419,6 +3420,10 @@ static void bs_step(void)
     bs_hear_bar();
     if (!sw_kv[K_BS_LEVEL]) { if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     if (sw_kv[K_BS_MODE] == BM_STEPS) { bt_step(); return; }
+    if (bs_dice) {                                      /* (Theo 2026-12-22: a new line each power-on; from when you start it, in timer ticks) */
+        uint32_t h = (fm1_ticks() ^ fm1_ms * 0x01000193u) * 0x9E3779B9u;
+        bs_dice = 0; bs_roll = (uint8_t)(h >> 24);
+    }
     want = bs_want();
     if (want != bs_made || bs_roll != bs_made_roll) { bs_made = want; bs_make(); }
     n = bs_steps();

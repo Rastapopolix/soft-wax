@@ -2,7 +2,7 @@
  * Soft Wax: a new bass line (app_host.py; make test). Hold SAVE and turn WANDER (BASS 2, KNOB 1): a new roll a click,
  * turned back the one before; WANDER's value kept; NEW LINE in the corner; UNDO the line from before the clicks. A plain
  * turn of WANDER (or DENSITY ..) reshapes the same roll, so turning back brings the line back. Presets keep the roll
- * (slot byte 503; a slot from before: the first line), INIT clears it; with STEPS, SAVE + WANDER does nothing. */
+ * (slot byte 503; a slot from before: the first line), INIT clears it; power-on throws a roll when the bass first plays; with STEPS, SAVE + WANDER does nothing. */
 #include <stdio.h>
 #include <sys/mman.h>
 uint32_t sim_room = 0x40000u;
@@ -34,10 +34,23 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024;
     knob[K_BS_LEVEL] = 14; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 12; knob[K_BS_PHRASE] = 2;
+    /* power-on (Theo 2026-12-22): the first line's roll thrown when the bass first plays, from the time it starts */
+    ok(bs_dice == 1 && bs_roll == 0, "power-on: a roll to throw");
+    {   uint32_t seen = 0, r0;
+        sw_page = PG_BASS2; sw_groove = 1; sw_restart = 1; frames(2);
+        ok(!bs_dice && bs_made != 0xFFFFFFFFu, "the bass plays: the roll thrown, a line made");
+        r0 = bs_roll;
+        for (uint32_t t = 0; t < 8u; t++) { bs_dice = 1; fm1_ms += 7u + 13u * t; frames(12); seen |= 1u << (bs_roll & 31u); }
+        ok(__builtin_popcount(seen) >= 5, "another moment: another roll (another line each power-on)");
+        (void)r0;
+    }
+    sw_init(); frames(1);
+    ok(!bs_dice && bs_roll == 0, "INIT: no throw, roll 0 (the first line)");
+    knob[K_BS_LEVEL] = 14; knob[K_BS_MOVE] = 12; knob[K_BS_DENS] = 12; knob[K_BS_PHRASE] = 2;
     sw_page = PG_BASS2; sw_groove = 1; sw_restart = 1; frames(2);
 
     uint32_t a = line();
-    ok(bs_roll == 0 && bs_made != 0xFFFFFFFFu, "power-on: roll 0, a line made");
+    ok(bs_roll == 0 && bs_made != 0xFFFFFFFFu, "after INIT: roll 0, a line made");
     turn(1, 1); uint32_t a1 = line(); turn(1, -1);
     ok(line() == a, "a plain WANDER turn and back: the same line back");
     ok(a1 != a && bs_roll == 0, "(a plain turn reshapes it, the roll unchanged)");
