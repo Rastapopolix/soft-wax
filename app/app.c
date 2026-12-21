@@ -817,6 +817,12 @@ static int sw_transpose(void) { return (int)sw_kv[K_TRANSPOSE] - 12 + 12 * (int)
 /* the knobs' values into the engine's parameters (main loop; each a single word, so the interrupt sees old or new) */
 static int16_t wt_cyc[WT_LEN] REC_POOL;                 /* WAVE: the table's cycles (wt_build) */
 static float wt_tmp[256] REC_POOL;
+/* BASS: the made line's roll. Its random draws start from it, so the same settings and roll make the same line (a plain
+ * turn of WANDER, DENSITY, GRID or LENGTH reshapes this roll; turning back brings the line back). SAVE held + WANDER
+ * turned: the next roll (or, turned back, the one before), WANDER's own value kept, NEW LINE in the corner; UNDO
+ * the roll before. Presets keep it (PS5_ROLL), INIT clears it (Theo 2026-12-21) */
+static uint8_t bs_roll;
+static uint32_t bs_roll_ms;
 static int8_t sw_trim;                                  /* the synth's level, half dB steps: DICE sets it to match a roll; presets keep it, INIT clears it */
 static uint32_t wt_made = 99u;
 /* MIXER's BASS and PAD are BASS LEVEL and PAD LEVEL again: whichever was moved since last time (a knob, a CC, a macro,
@@ -1853,7 +1859,7 @@ static void sw_draw(void)
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
-            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 8);
+            sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 9);
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) REC.corner_inv = 0;
@@ -1942,14 +1948,14 @@ static void sw_init(void)
     route_shown = 99u; ln_shown = 99u; sw_engine_shown = 99u;
     fd_shown = 99u; st_shown = 999u;                    /* (FADERS' and STEPS' knobs: from the links and the LOOP, not into them) */
     ln_hold_all(0); hq_pend = 0; hold_key = HK_UP; sw_rev = 0;
-    mu_pend = 0; mu_on = 0; sw_trim = 0;
+    mu_pend = 0; mu_on = 0; sw_trim = 0; bs_roll = 0;
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 #include "presets.c"
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
-enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP };
+enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP, UN_ROLL };
 static uint8_t un_kind;                                 /* what the buffer undoes */
 static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
@@ -1991,6 +1997,12 @@ static void un_bclear(void)                             /* BASS MODE's CLEAR: yo
     memset((void *)bt_note, 0, BT_MAX);
     bt_shown = 999u;
 }
+static void bs_reroll(int32_t st)                       /* SAVE + WANDER: st rolls on (or back), undoable */
+{
+    if (un_kind != UN_ROLL || un_redo) { un_buf[0] = bs_roll; un_kind = UN_ROLL; un_redo = 0; }   /* (a run of clicks: one undo, to before them) */
+    bs_roll = (uint8_t)((int32_t)bs_roll + st);
+    bs_roll_ms = fm1_ms; dc_ms = 0; sw_init_ms = 0;
+}
 static void un_swap(void)                               /* UNDO, or REDO after one */
 {
     uint8_t *now = cv_work();                           /* (the canvas: free between two drawings, as for a save) */
@@ -2007,6 +2019,8 @@ static void un_swap(void)                               /* UNDO, or REDO after o
     } else if (un_kind == UN_KEEP) {                    /* a macro's kept moves: its four settings swapped back (or on again) */
         uint32_t j;
         for (j = 0; j < 4u; j++) { uint8_t k = un_buf[2u * j], v = knob[k]; knob[k] = un_buf[2u * j + 1u]; un_buf[2u * j + 1u] = v; }
+    } else if (un_kind == UN_ROLL) {
+        uint8_t r = bs_roll; bs_roll = un_buf[0]; un_buf[0] = r; bs_roll_ms = 0;
     } else if (un_kind == UN_BCLEAR) {
         un_bass_out(now); un_bass_in(un_buf); memcpy(un_buf, now, 3u * BT_MAX);
     } else { un_ms = 0; return; }                       /* (nothing to undo) */
@@ -2499,6 +2513,11 @@ static void app_frame(uint32_t m)
                 continue;
             }
             k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
+            if (k == K_BS_MOVE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u && knob[K_BS_MODE] != BM_STEPS) {   /* SAVE + WANDER: a new line */
+                bs_reroll(st);
+                sw_turned = k + 1u; sw_turned_ms = fm1_ms;
+                continue;
+            }
             uint8_t was = knob[k];
             if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u) od_used = 1;   /* (OCT- held to turn: no octave) */
             if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
@@ -3118,6 +3137,7 @@ static void dr_step(void)
  * chord has now; turning MOVEMENT, DENSITY or PHRASE makes a new one. Off at LEVEL 0 (power-on). On the 16ths, as the drums */
 static uint8_t bs_hit[BS_MAX], bs_len[BS_MAX], bs_deg[BS_MAX];   /* a 16th: a note starts; its length (16ths); its degree */
 static uint32_t bs_made = 0xFFFFFFFFu, bs_rng = 0x2545F491u, bs_left;
+static uint8_t bs_made_roll;                            /* (the roll bs_made was made with) */
 static volatile uint32_t bs_pend, bs_pend_note, bs_pend_hold;   /* a swung 16th's note, held back as the stab */
 static volatile uint32_t bt_hp, bt_hp_note, bt_hp_hold;   /* BASS STEPS: a 32nd's note, half way to the next 16th (as swung) */
 static uint32_t bs_rnd(uint32_t n) { bs_rng = bs_rng * 1664525u + 1013904223u; return (bs_rng >> 16) % n; }
@@ -3129,6 +3149,8 @@ static void bs_make(void)
     static const uint8_t DEG[6] = {0, 4, 7, 2, 6, 3}, AWAY[6] = {0, 40, 30, 20, 15, 10};   /* root, 5th, 8ve, 3rd, 7th, 4th */
     uint32_t i, n = bs_steps(), mov = sw_kv[K_BS_MOVE], dens = sw_kv[K_BS_DENS], at = 0, last = 0;
     uint32_t g = 1u << (sw_kv[K_BS_GRID] > 2u ? 2u : sw_kv[K_BS_GRID]);   /* GRID: notes on every 16th, 8th or beat */
+    bs_made_roll = bs_roll;
+    bs_rng = 0x2545F491u ^ (uint32_t)bs_roll * 0x9E3779B9u;   /* (from the roll: the same settings, the same line; roll 0 the line from before) */
     for (i = 0; i < n; i++) {
         uint32_t w = W16[i & 15u] * (dens + 1u) * (g + 1u) / 22u;   /* (coarser grids: fewer places, each likelier) */
         bs_hit[i] = (uint8_t)(!(i & 15u) || (!(i % g) && bs_rnd(100u) < w));
@@ -3197,7 +3219,7 @@ static void bt_from_gen(void)                           /* STEPS turned to, noth
 {
     uint32_t i, n = 16u, c = 0;
     int home = bs_note_of(0);
-    if (bs_want() != bs_made) { bs_made = bs_want(); bs_make(); }
+    if (bs_want() != bs_made || bs_roll != bs_made_roll) { bs_made = bs_want(); bs_make(); }
     for (i = 0; i < BT_MAX; i++) bt_note[i] = 0;
     for (i = 0; i < n && c < BT_NOTES; i++) {           /* (its 16ths: the even places) */
         int d;
@@ -3299,7 +3321,7 @@ static void bs_step(void)
     if (!sw_kv[K_BS_LEVEL]) { if (bs_left) { bs_left = 0; sw_bass_off(); } return; }
     if (sw_kv[K_BS_MODE] == BM_STEPS) { bt_step(); return; }
     want = bs_want();
-    if (want != bs_made) { bs_made = want; bs_make(); }
+    if (want != bs_made || bs_roll != bs_made_roll) { bs_made = want; bs_make(); }
     n = bs_steps();
     i = (sw_bars * 16u + sw_step) % n;
     if (bs_left && !--bs_left) sw_bass_off();
