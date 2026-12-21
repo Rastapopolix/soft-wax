@@ -273,7 +273,12 @@ int main(int argc, char **argv)
          press(SW_BTN_SAVE); turn(1, 1); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE + a knob: not a tap");
          press(SW_BTN_SAVE); tap(SW_BTN_TAP); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD && !lp_arm, "SAVE + REC: TAP, not a tap");
          press(SW_BTN_SAVE); frames(40); let(SW_BTN_SAVE); ok(sw_page == PG_CHORD, "SAVE held long: not a tap");
-         ui_load(2); ok(!C->erases && !pr_at, "an empty slot doesn't load");
+         knob[K_CHORD] = CH_M7 + 2u; knob[K_FEEDBACK] = 3u; frames(2);
+         ui_load(2); ok(!C->erases && !pr_at, "an empty slot: nothing written");
+         ok(pr_msg == PM_INIT && knob[K_CHORD] == CH_M7 && knob[K_FEEDBACK] != 3u, "an empty slot loaded: INIT (Theo 2026-12-22)");
+         { char v[16]; sw_val_text(K_PR_LOAD, v); ok(!strcmp(v, "INIT"), "LOAD shows INIT"); }
+         un_swap(); frames(2); ok(knob[K_CHORD] == CH_M7 + 2u && knob[K_FEEDBACK] == 3u, "UNDO: the sound back");
+         sw_init(); frames(2);
          to_slot(2); frames(30); turn(3, 1); frames(2); turn(3, 1); frames(2); turn(3, 2); ok(!C->erases, "one quick turn of SAVE only asks");
          frames(120); turn(3, 1); frames(2); ok(!C->erases, "asked too long ago: asks again"));
     for (i = 0; i < 12u; i++) {                         /* a save and a load, whatever the settings */

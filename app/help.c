@@ -43,7 +43,7 @@ static const char *const HELP[K_COUNT] = {
     /* SURFACE */ "Vinyl crackle: dust and pops, while the record turns.", "Tape hiss under everything, softly.", "A slow pitch sway, once a turn of the record.", "A fast pitch shake, as a worn deck.",
     /* PARTS */ "The bass: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the bass notes go out on.", "The pad: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the pad's notes go out on.",
     /* LANES */ "The drums: Soft Wax's sound, MIDI to a device instead, or both (+).", "GM: one channel, General MIDI's notes. CH n-n+3: kick, snare, hats, perc on four channels, note 60.", "", "",
-    /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
+    /* PRESETS */ "Which of the seven presets LOAD and SAVE use.", "Turn right to load it. What you have now is replaced. An empty one: INIT (UNDO brings it back).", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, or the built-in sound."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
      "How thin the SQUARE wave is."},
