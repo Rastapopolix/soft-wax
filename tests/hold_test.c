@@ -253,6 +253,33 @@ int main(void)
         CHECK(wide[1] > 4 * wide[0], "HALO: an echo over %d samples, %d plain", wide[1], wide[0]);
     }
 
+    /* PURGE (Theo 2026-12-22): the echoes fade quickly but naturally: still repeating, 60 dB down in 1.8 s, held lines
+     * with them; sound after the press echoes as ever; pressed again, gone at once */
+    for (int ch = 0; ch < DC_TYPES; ch++)
+        for (int held = 0; held < 2; held++)
+            for (int rev = 0; rev < 2; rev++) {
+                const char *w = CHARACTER_NAME[ch]; float in = held ? 0.0f : 0.3f, a, b, c, e, j0, j1; int n;
+                /* the press itself: a tone playing on into the line (or held in it), no corner sharper than its own */
+                hz = 300; ph = 0; fresh(ch, 0.25f); D.p.tape = D.p.flutter = 0.0f; D.p.hp = 5; D.p.l[0].fb = 0.5f; D.p.l[0].rev = rev; play(1, 0.3f);
+                D.p.l[0].hold = held; play(0.5f, in);
+                j0 = jump(play(0.5f, in)); D.p.l[0].hold = 0; delay_fade(&D); j1 = jump(play(0.6f, in));
+                CHECK(j1 < 2.0f * j0 + 0.002f, "PURGE, %s%s%s: no click (%.4f, before %.4f)", w, held ? ", held" : "", rev ? ", backwards" : "", j1, j0);
+                /* the fall: no more in */
+                fresh(ch, 0.25f); D.p.tape = D.p.flutter = 0.0f; D.p.hp = 5; D.p.l[0].fb = 0.8f; D.p.l[0].rev = rev; play(1, 0.3f);
+                D.p.l[0].hold = held; play(0.3f, in); a = peak(play(0.25f, in));
+                D.p.l[0].hold = 0; delay_fade(&D); play(0.1f, 0); b = peak(play(0.05f, 0)); play(0.15f, 0); c = peak(play(0.1f, 0)); play(1.6f, 0); e = peak(play(0.25f, 0));
+                CHECK(b > (rev ? 0.2f : 0.4f) * a && b < 0.8f * a, "%s%s%s: 0.1 s on, falling, not cut (%.3f, was %.3f)", w, held ? ", held" : "", rev ? ", backwards" : "", b, a);
+                CHECK(c > 0.03f * a && c < 0.4f * a, "%s%s%s: 0.3 s on, repeating, quieter (%.3f)", w, held ? ", held" : "", rev ? ", backwards" : "", c);
+                CHECK(e < 0.0005f && !D.purge, "%s%s%s: then silent, the pool empty (%.5f, purge %d)", w, held ? ", held" : "", rev ? ", backwards" : "", e, D.purge);
+            }
+    {   float a, b; int n;
+        fresh(DC_RESAMPLE, 0.25f); D.p.tape = D.p.flutter = 0.0f; play(0.1f, 1); play(0.15f, 0); a = peak(play(0.1f, 0));   /* a stab's echo */
+        play(1, 0); play(0.2f, 0); delay_fade(&D); play(0.4f, 0); play(0.1f, 1); play(0.15f, 0); n = play(0.1f, 0); b = peak(n);
+        CHECK(b > 0.95f * a, "a stab during the fade: its echo as loud as ever (%.3f, %.3f)", b, a);
+        play(2, 0); D.p.l[0].fb = 0.95f; play(1, 1); delay_fade(&D); play(0.2f, 0); delay_fade(&D); play(0.15f, 0);
+        CHECK(peak(play(0.3f, 0)) < 1e-4f && !D.purge, "PURGE twice: gone at once");
+    }
+
     /* the keys and knobs */
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(4);
     hold_down(); CHECK(ln_held() == 15u, "HOLD catches all at once"); hold_up(); CHECK(ln_held() == 15u, "HOLD stays");
@@ -430,6 +457,21 @@ int main(void)
         CHECK(!ln_held() && ln_lead == SPEED_1 && ln_speed[1] == SPEED_1, "HOLD tapped: all let go, A's lead and the lines' own back to 0");
         for (j = 1; j < 4u; j++) { knob[K_LINE] = (uint8_t)j; frames(2); knob[K_LSYNC] = LS_TEMPO; frames(2); }
         knob[K_LINE] = 0; frames(2);
+    }
+    {   /* kept down to look, nothing turned: nothing lost (Theo 2026-12-22); PURGE and the BRAKE let held lines go */
+        sw_groove = 0; ln_hold_all(0); hq_pend = 0; knob[K_CHARACTER] = DC_TAPE; sw_page = PG_DUB; frames(2);
+        hold_down(); hold_up(); key_down(MV_SPEED); turn(2, 2); key_up(MV_SPEED);
+        CHECK(ln_held() == 15u && ln_st(1) == 7, "all held, B at +7 (%d)", ln_st(1));
+        hold_down(); frames(40); hold_up(); CHECK(ln_held() == 15u, "HOLD kept down, let go: the lines stay held (%u)", ln_held());
+        key_down(MV_SPEED); frames(40); key_up(MV_SPEED); CHECK(ln_st(1) == 7, "SPEED kept down, let go: the speeds stay (%d)", ln_st(1));
+        key_down(MV_SPEED); key_up(MV_SPEED); CHECK(!ln_st(1), "SPEED tapped: back to 0 (%d)", ln_st(1));
+        knob[K_CHARACTER] = DC_DIGITAL; frames(2); key_down(MV_SPEED); turn(1, 3); frames(3);
+        CHECK(!ln_st(0) && !strcmp(REC.k_val[0], "--") && !strcmp(REC.k_tabs[1], "DIGITAL: NONE"), "DIGITAL: SPEED says there is none (%s, %s)", REC.k_val[0], REC.k_tabs[1]);
+        key_up(MV_SPEED); knob[K_CHARACTER] = DC_TAPE; frames(2);
+        key_down(MV_PURGE); key_up(MV_PURGE); frames(2); CHECK(!ln_held() && E.delay.purge == 3, "PURGE: held lines let go, the echoes dying away (%u, %d)", ln_held(), E.delay.purge);
+        frames(150); CHECK(!E.delay.purge, "the fade over");
+        hold_down(); hold_up(); sw_groove = 1; frames(3); sw_brake(); frames(100); CHECK(!ln_held() && !E.delay.p.l[0].hold, "a BRAKE to its end: held lines let go");
+        sw_groove = 0; E.m.brake = 1.0f; frames(20);
     }
     {   /* the black keys (Theo 2026-12-22): OP4 SPEED beside HOLD and REVERSE; PURGE on OP5 */
         knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
