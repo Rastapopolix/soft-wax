@@ -38,7 +38,7 @@ typedef struct {
     volatile uint8_t steps[16];         /* a stab's mark on its step */
     volatile uint16_t pos;              /* where the needle is: 65536 = a bar (audio) */
     uint16_t pos_drawn;                 /* pos as the frame began (sw_draw): both strips drawn from the one turn */
-    uint8_t hold, rev, purge, burn;                          /* (hold, rev: a bit a line, A the lowest) */
+    uint8_t hold, rev, purge, burn, pong;                    /* (hold, rev, pong: a bit a line, A the lowest) */
     uint8_t muted;
     uint8_t hit[16]; char hroot[16][4];  /* LOOP: the shown bar's places (cut into the rim), a root where it changes */
     int32_t view;                       /* STEPS: the turn shown (the record stopped there); -1: pos */
@@ -604,7 +604,7 @@ static void rec_strip(Record *r, uint16_t *px, int y0, int h, uint16_t ink, uint
     for (s = 0; s < 4; s++) {                                       /* the lines' letters, with HOLD / REVERSE */
         if (r->big + 6 > REC_GROOVE_R[s] || ((r->drums_on || r->bass_on) && REC_GROOVE_R[s] < 84)) continue;   /* (under the grown label, the drums) */
         int hd = (r->hold >> s) & 1, rv = (r->rev >> s) & 1;
-        char t[4] = {(char)('A' + s), hd ? ((r->burn >> s) & 1 ? 'B' : 'H') : rv ? 'R' : 0, hd && rv ? 'R' : 0, 0};
+        char t[4] = {(char)('A' + s), hd ? ((r->burn >> s) & 1 ? 'B' : 'H') : rv ? 'R' : 0, hd && (r->pong >> s) & 1 ? 'P' : hd && rv ? 'R' : 0, 0};
         rec_strip_box(px, y0, h, REC_C + 3, REC_C - REC_GROOVE_R[s] - 4, 6 * (1 + (hd || rv) + (hd && rv)) + 1, 9, bg);
         rec_strip_text(px, y0, h, REC_C + 4, REC_C - REC_GROOVE_R[s] - 3, t, ink);
         if ((r->muted >> s) & 1u) {                                 /* muted: the letter faded to every other pixel */

@@ -34,6 +34,8 @@ typedef struct {
     float speed;            /* held (RESAMPLE, TAPE): how fast the loop plays, 1 as it was; its pitch goes with it */
     unsigned snap;          /* held: a new count, SPEED turned back to 1: there at once, not by a glide (the reader jumps
                              * to its place in step, crossfaded) */
+    int pong;               /* held (RESAMPLE, TAPE): the reader bounces back and forth over the loop, turning just short
+                             * of its join (which is never heard), at SPEED */
 } LineParams;
 
 typedef struct {
@@ -67,6 +69,7 @@ typedef struct {
     /* HOLD: the loop keeps being written, sample for sample, L behind w, so it stays in step whatever the reader does;
      * the reader runs over it at its own rate (d = d0 + fr behind w) */
     int was_hold, L, d0, age;                           /* age: samples since it was caught, to a second */
+    int pw, pdir;           /* PING-PONG: where the loop's join is (w when caught, a whole number of L on); which way (+1, -1) */
     float fr, rate, hk;     /* hk: 0 the line as usual .. 1 held, in 10 ms: no click at the loop's join */
     unsigned snap;          /* the last LineParams.snap seen */
     /* BURN: the held loop's own feedback path (the reader's may be at another speed), faded in over 10 ms (bk) */
