@@ -2625,7 +2625,8 @@ static void app_frame(uint32_t m)
                 continue;
             }
             if (i < 4u && hold_key) {                   /* HOLD held: line A-D on its own, right held, left let go */
-                uint32_t w = hold_key == HK_CAUGHT && st > 0 ? 0u : ln_want();   /* (left: all but this one) */
+                uint32_t w = hold_key == HK_CAUGHT && st > 0 && !hk_time ? 0u : ln_want();   /* (right, at once: this one alone; once
+                                                         * TIME has opened, all four shown HELD: none let go, Theo 2026-12-22. Left: all but this one) */
                 hold_key = HK_KNOBS;
                 ln_hold_to(st > 0 ? w | 1u << i : w & ~(1u << i));
                 knob[K_LINE] = (uint8_t)i;                      /* (LINE on it: let go, KNOB 2 is its SPEED) */
