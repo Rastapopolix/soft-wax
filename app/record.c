@@ -167,11 +167,11 @@ REC_AUDIO void rec_cut(Record *r, uint32_t pos16, const float *energy, int n, fl
 REC_AUDIO void rec_stab(Record *r, uint32_t pos16) { r->steps[(pos16 >> 12) & 15u] = 255u; }
 
 /* the screen, each frame: ms since the last. Cuts wear to about 40 % in a bar at 110 (0.986 a 33 ms frame);
- * HOLD keeps a held line's, PURGE wipes them fast. A step's mark fades over some seconds. */
+ * HOLD keeps a held line's, PURGE wipes them as its echoes die away, the BRAKE's fast. A step's mark fades over some seconds. */
 static void rec_wear(Record *r, uint32_t ms)
 {
     int i, b;
-    float f = r->purge ? fm_exp2f(-0.0223f * (float)ms) : fm_exp2f(-0.000616f * (float)ms);
+    float f = r->purge == 2 ? fm_exp2f(-0.0055f * (float)ms) : r->purge ? fm_exp2f(-0.0223f * (float)ms) : fm_exp2f(-0.000616f * (float)ms);
     float fs = fm_exp2f(-0.000219f * (float)ms);
     uint32_t k = (uint32_t)(f * 65536.0f), ks = (uint32_t)(fs * 65536.0f);
     if (k < 65536u)

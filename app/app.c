@@ -784,6 +784,7 @@ static uint32_t ln_wants(uint32_t l) { return (ln_want() >> l) & 1u; }   /* line
 static uint32_t ln_waits(uint32_t l) { return hq_pend && ((hq_want >> l) & 1u) != ln_hold[l]; }   /* (its change waiting for the beat) */
 enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
 static uint32_t hold_key;                               /* OP2 (HOLD): up, or down and what it did */
+static uint32_t sp_ms;                                  /* OP4 (SPEED) went down then */
 static uint32_t hk_ms, hk_time;                         /* OP2 went down then; it has opened TIME since */
 static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
 {
@@ -799,6 +800,12 @@ static uint8_t ln_play(uint32_t l) { return (uint8_t)(ln_hold[l] && ln_pong[l] ?
 static void ln_play_set(uint32_t l, uint32_t v)         /* line l to HOLD/REV's value v */
 {
     ln_pong[l] = v >= 6u; ln_rev[l] = v < 6u && (v & 1u); ln_hold[l] = v >= 2u; ln_burn[l] = v == 4u || v == 5u || v == 7u;
+}
+static void sw_purge(void)                              /* PURGE: the echoes die away, held lines let go with them (else they'd stay
+                                                         * held and empty, taking nothing: a dead delay, Theo 2026-12-22) */
+{
+    hq_pend = 0; ln_hold_apply(0);
+    delay_fade(&E.delay);
 }
 static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
 static uint32_t ln_mode_of(uint32_t l)                  /* what line l's TIME is: SYNC's three, or a held line's SPEED */
@@ -1760,6 +1767,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
+    const int dig = knob[K_CHARACTER] == DC_DIGITAL;    /* (DIGITAL: a held loop has no speed) */
     if (sp_key) {                                       /* SPEED down: the knobs are A-D's SPEED, wherever it is */
         for (j = 0; j < 4u; j++) {
             int32_t st = ln_st(j);
@@ -1768,10 +1776,11 @@ static void sw_corner_dials(void)                       /* the page's four knobs
             if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
             str_cpy(v + str_len(v), " ST", 4);
             REC.k_list[j] = 1;
-            sw_dial(j, (float)ln_speed[j] / (float)(SPEEDS - 1u));
+            if (dig) str_cpy(v, "--", 10);
+            sw_dial(j, dig ? 0.0f : (float)ln_speed[j] / (float)(SPEEDS - 1u));
         }
         REC.k_mark = 0;
-        str_cpy(REC.k_tabs[0], "SPEED", 9); str_cpy(REC.k_tabs[1], ln_held() ? "A-D" : "A-D, NONE HELD", 14);
+        str_cpy(REC.k_tabs[0], "SPEED", 9); str_cpy(REC.k_tabs[1], dig ? "DIGITAL: NONE" : ln_want() ? "A-D" : "NONE HELD", 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     } else if (hold_key != HK_UP && hk_time && pg == PG_TIME) {   /* OP2 down: the knobs hold A-D, so the corners say so (Theo 2026-12-20) */
         for (j = 0; j < 4u; j++) {
@@ -1835,7 +1844,7 @@ static void sw_draw(void)
     REC.burn = (uint8_t)(ln_burn[0] | ln_burn[1] << 1 | ln_burn[2] << 2 | ln_burn[3] << 3);
     REC.rev = (uint8_t)(sw_rev ? 15u : (uint32_t)(ln_rev[0] | ln_rev[1] << 1 | ln_rev[2] << 2 | ln_rev[3] << 3));
     REC.pong = (uint8_t)(ln_pong[0] | ln_pong[1] << 1 | ln_pong[2] << 2 | ln_pong[3] << 3);
-    REC.purge = (uint8_t)(E.delay.purge != 0);
+    REC.purge = (uint8_t)(E.delay.purge == 3 ? 2 : E.delay.purge != 0);   /* (2: PURGE's fade, the grooves with it) */
     REC.muted = (uint8_t)(!knob[K_LON_A] | !knob[K_LON_B] << 1 | !knob[K_LON_C] << 2 | !knob[K_LON_D] << 3);
     {   /* the page the knobs are on, large; the load only while it is high (always on ABOUT) */
         static uint32_t high;
@@ -2406,7 +2415,7 @@ static void app_frame(uint32_t m)
         uint32_t t = fm1_ms - br_ms;
         br_b = t >= br_len ? 0.0f : 1.0f - (float)t / (float)br_len;
         E.m.brake = br_b;
-        if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; delay_purge(&E.delay); }
+        if (t >= br_len) { br_on = 0; br_b = 1.0f; E.m.brake = 0.0f; hq_pend = 0; ln_hold_apply(0); delay_purge(&E.delay); }   /* (held lines let go: they're empty) */
     }
     if (down && !br_on) E.m.brake = 1.0f;               /* (a key after a BRAKE: the dry parts back) */
     for (i = 0; i < 27u; i++) {
@@ -2448,11 +2457,12 @@ static void app_frame(uint32_t m)
                 continue;
             }
             if (mv == MV_HOLD && hold_key && !(notes & bit)) {
-                if (hold_key == HK_LET) ln_hold_to(0);
+                if (hold_key == HK_LET && !hk_time) ln_hold_to(0);   /* (kept down to look at TIME: nothing let go, Theo 2026-12-22) */
                 hold_key = HK_UP;
             }
             if (mv == MV_SPEED && sp_key && !(notes & bit)) {   /* SPEED up: a tap (no knob turned) puts every line at its own pitch */
-                if (sp_key == 1u) { uint32_t j; for (j = 0; j < 4u; j++) ln_speed[j] = SPEED_1; ln_lead = SPEED_1; ln_shown = 99u; }
+                if (sp_key == 1u && fm1_ms - sp_ms < HK_TIME_MS) { uint32_t j;   /* (kept down to look: nothing changes) */
+                    for (j = 0; j < 4u; j++) ln_speed[j] = SPEED_1; ln_lead = SPEED_1; ln_shown = 99u; }
                 sp_key = 0;
             }
             if (!(down & bit) || mv >= MV_COUNT) continue;
@@ -2462,7 +2472,7 @@ static void app_frame(uint32_t m)
             else if (mv == MV_THROW) ev_put(EV_THROW, 0);
             else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
-            else if (mv == MV_SPEED) sp_key = 1u;       /* SPEED down: KNOB 1-4 set A-D's (sw_knob_turn); up untouched: all to 0 */
+            else if (mv == MV_SPEED) sp_key = 1u, sp_ms = fm1_ms;       /* SPEED down: KNOB 1-4 set A-D's (sw_knob_turn); up untouched: all to 0 */
             else if (mv == MV_HOLD) {
                 if (ln_want()) hold_key = HK_LET;
                 else { ln_hold_to(15u); hold_key = HK_CAUGHT; }
@@ -2625,6 +2635,7 @@ static void app_frame(uint32_t m)
             }
             if (i < 4u && sp_key) {                     /* SPEED held: line A-D's SPEED, a step a click, from any page */
                 int32_t v = (int32_t)ln_speed[i] + st;
+                if (knob[K_CHARACTER] == DC_DIGITAL) { sp_key = 2u; continue; }   /* (no speed there: the corners say so) */
                 ln_speed[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)SPEEDS - 1 ? (int32_t)SPEEDS - 1 : v);
                 sp_key = 2u; ln_shown = 99u; sw_turned = 0;
                 continue;
@@ -2705,7 +2716,7 @@ static void app_frame(uint32_t m)
             if (i >= 7u) on = knob[K_LON_A + i - 7u] != 0u;
             else on = mu_pend && ((mu_want ^ mu_on) & MX_BIT[i]) ? (fm1_ms >> 6) & 1u : !(mu_on & MX_BIT[i]);
         } else if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
-                             (i == MV_SPEED && (sp_key || (ln_held() && (ln_st(0) || ln_st(1) || ln_st(2) || ln_st(3))))) ||   /* (SPEED: a line off its pitch) */
+                             (i == MV_SPEED && (sp_key || (ln_held() && knob[K_CHARACTER] != DC_DIGITAL && (ln_st(0) || ln_st(1) || ln_st(2) || ln_st(3))))) ||   /* (SPEED: a line off its pitch) */
                              (i == MV_THROW && (E.throw_armed || E.drums.throw_armed || E.drums.spring_armed));   /* (THROW: while a throw waits) */
         else if (i > MV_COUNT + MACROS) on = br_on;    /* (BRAKE: lit while it slows) */
         else if (i == MV_COUNT + MACROS) {
@@ -3652,7 +3663,7 @@ static void mf_cc(uint32_t c, uint32_t v)
     for (k = 0; k < sizeof MIDI_CC_KNOB / sizeof MIDI_CC_KNOB[0]; k++)
         if (MIDI_CC_KNOB[k][0] == c) { sw_cc_knob[MIDI_CC_KNOB[k][1]] = (uint8_t)(v + 1u); return; }
     if (c == MC_THROW && v >= 64u) sw_throw();
-    else if (c == MC_PURGE && v >= 64u) delay_purge(&E.delay);
+    else if (c == MC_PURGE && v >= 64u) sw_purge();
     else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c >= MC_HOLD_A && c < MC_HOLD_A + 4u) sw_cc_line[c - MC_HOLD_A] = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == MC_REVERSE) sw_cc_rev = (uint8_t)(v >= 64u ? 2u : 1u);
@@ -3764,7 +3775,7 @@ static SW_HOT void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
         case EV_XCUT: chord_cut(&E.chord); pad_cut(&E.pad); sw_bass_off(); E.old = (e & 1u) ? &d2 : 0; break;   /* (PRESET LOAD MIX: faded, now cut; the old kit on) */
         case EV_PAD_NOTES: pad_room(&E.pad, E.pad.room); break;   /* (PAD NOTES turned: the held chord as many notes now) */
         case EV_BASS: sw_bass_note((int)(e & 0x7Fu), 1.0f, (int)(0.3f * SR)); E.bass.hz = E.bass.hz_to; break;   /* (BSTEP: the note placed, heard) */
-        default: delay_purge(&E.delay); break;
+        default: sw_purge(); break;
         }
     }
     sw_midi();

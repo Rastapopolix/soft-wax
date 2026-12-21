@@ -67,7 +67,23 @@ int delay_alloc(Delay *d, const float max_sec[LINES])
     return 1;
 }
 
-void delay_purge(Delay *d) { if (!d->purge) d->purge = 1; }
+void delay_purge(Delay *d) { if (!d->purge || d->purge == 3) d->purge = 1; }
+/* PURGE (Theo 2026-12-22: quick but natural): what is in the lines falls 60 dB in FADE_S, its echoes repeating as they go.
+ * Sound from before the press is read at fade_g; what is written on from it is less by a pass's fall (fade_f), so it goes
+ * on falling at the same rate. Sound after the press is echoed as ever, only its repeats shorter till the fade is over */
+#define FADE_S 1.8f
+#define FADE_EDGE 0.005f                                /* (1 / samples: the new sound eased in, 9 ms) */
+void delay_fade(Delay *d)
+{
+    if (d->purge) { delay_purge(d); return; }           /* (pressed again while it fades: gone at once) */
+    for (int i = 0; i < LINES; i++) d->fade_f[i] = fm_expf(-6.908f / (FADE_S * DR) * d->ln[i].d);
+    d->fade_g = 1.0f; d->fade_n = 0; d->fade_new = 0; d->purge = 3;
+}
+SW_INLINE float faded(const Delay *d, float off)        /* the gain of what is read off samples behind w: the old sound's
+                                                         * fade_g, eased to 1 over the first 9 ms written since */
+{
+    return d->purge == 3 ? d->fade_g + (1.0f - d->fade_g) * clampf(((float)d->fade_n - off) * FADE_EDGE, 0.0f, 1.0f) : 1.0f;
+}
 
 /* cubic (Hermite) read at w - off, wrapping */
 SW_INLINE float rd(const Line *l, float off)
@@ -217,14 +233,16 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             l->rev_ph += 1.0f; if (l->rev_ph >= l->d) l->rev_ph -= l->d;
             float a = l->rev_ph / l->d, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
             float wa = 1.0f - fm_fabsf(2.0f * a - 1.0f);
-            x = wa * rd(l, 2.0f + 2.0f * l->d * a) + (1.0f - wa) * rd(l, 2.0f + 2.0f * l->d * b);
-            if (loose) x = lerpf(x, rd(l, off), l->hk);
+            const float oa = 2.0f + 2.0f * l->d * a, ob = 2.0f + 2.0f * l->d * b;
+            x = wa * rd(l, oa) * faded(d, oa) + (1.0f - wa) * rd(l, ob) * faded(d, ob);
+            if (loose) x = lerpf(x, rd(l, off) * faded(d, off), l->hk);
         } else {
             x = rd(l, off);
             if (l->xf < 1.0f) {
                 x = lerpf(rd(l, fm_maxf(l->dold + (off - off0), 2.0f)), x, l->xf);
                 l->xf += 1.0f / XFADE;
             }
+            x *= faded(d, off);
         }
         /* DROPOUT: now and then a pass dips for 5-40 ms, as worn tape leaving the head (2 ms edges) */
         if (d->k_drop > 0.0f) {
@@ -298,6 +316,12 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
             } else memset(&l->pb, 0, sizeof l->pb);
         } else {
             wv = LIMIT * soft((in + fb * d->ease[i]) * (1.0f / LIMIT));
+            if (d->purge == 3) {                        /* PURGE: what goes round comes down to a pass's fall in 9 ms, as faded
+                                                         * comes up (their product steady: no step); the new sound back to full */
+                const float q = fm_minf(1.0f, (float)d->fade_n * FADE_EDGE), f = d->fade_f[i] / (d->fade_f[i] + (1.0f - d->fade_f[i]) * q);
+                wv *= f; loop *= f;
+                if (p->mode != DM_CASCADE || !i) wv += (1.0f - f) * q * LIMIT * soft(in * (1.0f / LIMIT));   /* (CASCADE: B .. D take the line before's) */
+            }
             if (tape) wv += d->hiss[i] * rng_f(&d->rng);    /* a little tape hiss under the echoes, gone with them */
             wv += (loop - wv) * l->hk;
         }
@@ -319,6 +343,10 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
     if (d->purge == 1) {                                /* fade out over ~40 ms, then empty the pool (delay_block) */
         d->purge_g -= 1.0f / (0.04f * DR);
         if (d->purge_g <= 0.0f) { d->purge_g = 0.0f; d->purge = 2; d->purge_at = 0; }
+    } else if (d->purge == 3) {                         /* PURGE's fade: over, the lines emptied (unless new sound is in them) */
+        d->fade_g *= 1.0f - 6.908f / (FADE_S * DR);
+        if (mono > 1e-4f || mono < -1e-4f) d->fade_new = 1;
+        if (++d->fade_n >= (int)(FADE_S * DR)) d->purge = d->fade_new ? 0 : 1;
     }
 }
 

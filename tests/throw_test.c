@@ -48,7 +48,7 @@ static double pool(void)                               /* what the echoes hold: 
 }
 static void quiet(void)                                 /* the echoes emptied */
 {
-    ev_put(EV_PURGE, 0); run(1.5f);
+    delay_purge(&E.delay); run(1.5f);
 }
 
 int main(void)

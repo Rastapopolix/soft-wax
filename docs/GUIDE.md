@@ -87,7 +87,7 @@ there.
 standstill, falling in pitch as a tape echo's do when its motor stops. The stabs, drums, bass and pad fade with them, and
 the record stops wherever the beat leaves it. Then the echoes are emptied. With CHARACTER on DIGITAL, which has no tape
 speed, the echoes fade instead. Press PLAY during the brake to catch it: the motor comes back and the echoes speed up
-again. After a brake, the next stab, key or PLAY brings the sound back.
+again. A brake that runs to its end lets held lines go. After it, the next stab, key or PLAY brings the sound back.
 
 <p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
@@ -103,8 +103,8 @@ The FM-1 remembers it.
 
 ## The keys
 
-> **In short:** white keys are chords. The first four black keys are the dub moves, the next five are performance
-> macros, and the last two mute the drums and the bass.
+> **In short:** white keys are chords. The first five black keys are the dub moves, the next four are performance
+> macros, and the last two mute the drums and brake the record.
 
 The FM-1's 27 keys run from F to G.
 
@@ -124,10 +124,10 @@ many notes as the engine's NOTES allows.
 | Key | Printed | Name | What it does |
 | --- | --- | --- | --- |
 | 1 (F#) | OP1 | **THROW** | The next stab goes into the delay at full send. Lit until it is taken. THROW TO on SENDS (ARP) can make it the next snare instead, or both. |
-| 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up. Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
+| 2 (G#) | OP2 | **HOLD** | Tap: all four lines loop what they have, forever, and take no new sound. Tap again: all let go, as the key comes up (keep it down half a second or more and nothing is let go, so you can look). Keep it down and turn KNOB 1-4 to hold or let go one line at a time; kept down, it opens TIME, to set a held line's SPEED ([Holding lines](#holding-lines)). Lit while any line is held. While PLAY runs (or a clock is followed), HOLD catches and lets go on the next beat, its key blinking while it waits; keep SAVE down to catch or let go at once. |
 | 3 (A#) | OP3 | **REVERSE** | All four lines play backwards. Press again to stop. Lit while on. |
-| 4 (C#) | OP4 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's own SPEED, that line alone, from any page; the corners show A-D and their speeds. A tap (no knob turned): every line back to its own pitch at once. Lit while a held line is off its own pitch. (To move them all at once: A's SPEED on the TIME page, with the others on SYNC LINE A, see [FX: TIME](#fx-time).) |
-| 5 (D#) | OP5 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
+| 4 (C#) | OP4 | **SPEED** | Keep it down and turn KNOB 1-4: line A-D's own SPEED, that line alone, from any page; the corners show A-D and their speeds. A tap (under half a second, no knob turned): every line back to its own pitch at once; keep it down to look and nothing changes. On DIGITAL a held loop has no speed, so the corners show `--`. Lit while a held line is off its own pitch. (To move them all at once: A's SPEED on the TIME page, with the others on SYNC LINE A, see [FX: TIME](#fx-time).) |
+| 5 (D#) | OP5 | **PURGE** | The echoes die away over about two seconds, still repeating as they go, and held lines are let go and fade with them. New stabs echo as usual meanwhile. Press it again while they fade and they're gone at once. With **SAVE** held: INIT (see below). |
 | 6-9 | OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
 | 11 (F#) | (none, the last) | **BRAKE** | The record slows to a stop over a beat and PLAY stops, as SAVE + PLAY does. Lit while it slows. (To mute the bass: MIXER mode, below.) |
@@ -304,7 +304,7 @@ after the last turn.
 Each line can be held on its own, while the others go on taking new sound.
 
 - **Tap HOLD:** with nothing held, all four lines are caught at once. With anything held, all are let go as the key
-  comes up.
+  comes up. (Kept down for half a second or more, it lets nothing go.)
 - **Keep HOLD down and turn KNOB 1-4:** turning right holds that line (A-D), turning left lets it go. If nothing was
   held, turning left first holds all but that line.
 - **Keep HOLD down a moment** (half a second, or turn a knob with it): the TIME page opens, wherever you were, so

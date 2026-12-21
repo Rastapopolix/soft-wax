@@ -89,7 +89,10 @@ typedef struct {
     float k_b1, k_b2, k_b3, k_eg;   /* RESO's flat twin (no resonance) and how much of the resonant filter's peak is kept */
     float k_age, k_agel, k_drop, k_wow, k_flut;
     int k_crn; float k_crq, k_fold, k_halo;                                /* AGE's low-pass and level, DROPOUT's chance a sample */
-    float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted */
+    float purge_g; int purge;      /* purge 1: fading out; 2: emptying the pool, a piece a block, muted; 3: PURGE's own, the
+                                    * echoes dying away (delay_fade) */
+    float fade_g, fade_f[LINES]; int fade_n, fade_new;   /* 3: what's left of the old sound now; what a line's pass leaves of
+                                    * it; samples since; new sound come in since (then the pool isn't emptied) */
     int purge_at;
     /* the safety net: each line's loudness over the last seconds (sum this block, mean square), its feedback's gain */
     float ease_sum[LINES], ease_ms[LINES], ease[LINES];
@@ -100,7 +103,8 @@ typedef struct {
 
 void delay_init(Delay *d, int16_t *pool, int samples);       /* the lines share the pool evenly */
 int  delay_alloc(Delay *d, const float max_sec[LINES]);       /* split the pool; 0 if it does not fit */
-void delay_purge(Delay *d);                                   /* every line silenced and emptied */
+void delay_purge(Delay *d);                                   /* every line silenced and emptied, at once (40 ms) */
+void delay_fade(Delay *d);                                    /* the echoes die away over FADE_S, repeating as they go; new sound plays on */
 /* n output samples (44.1 kHz, n even): in -> out (wet only) */
 void delay_block(Delay *d, const float *inL, const float *inR, float *outL, float *outR, int n);
 int  delay_ram_bytes(void);                                  /* without the pool */

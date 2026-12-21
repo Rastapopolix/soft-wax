@@ -112,7 +112,7 @@ static const char *const KEY_HELP[11] = {
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
     "Held, KNOB 1-4: line A-D's own SPEED, from any page. A tap: every line back to its own pitch.",
-    "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
+    "The echoes die away in a second or two; held lines let go. With SAVE held: INIT, the power-on sound.",
     "", "", "", "",                                     /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
     "The BRAKE: the record slows to a stop over a beat, PLAY off (as SAVE + PLAY). The bass mute: MIXER, on ALGORITHM."};
