@@ -2,6 +2,25 @@
  * Soft Wax: the four-line delay. */
 #include "delay.h"
 
+/* ECHO FILTER COMB (Theo 2026-12-22): a comb on the echoes as they come out (both sides), its pitch ECHO CUTOFF (swept:
+ * the metallic dub flange), its ring ECHO RESO; the feedback path then flat (its low cut, drive, AGE as ever). In the
+ * pool: cleared by delay_init; the length glides, so CUTOFF and an LFO on it sweep without steps */
+#define DCB 512u                                          /* (at the delay's 22.05 kHz: from 43 Hz up) */
+static float dcb[2][DCB] SW_POOL, dcb_z[2] SW_POOL, dcb_len SW_POOL, dcb_to SW_POOL, dcb_g SW_POOL;
+static uint32_t dcb_w SW_POOL;
+SW_INLINE float dcomb(int c, float x)
+{
+    float rp = (float)dcb_w - dcb_len;
+    if (rp < 0.0f) rp += (float)DCB;
+    uint32_t i0 = (uint32_t)rp, i1 = (i0 + 1u) & (DCB - 1u);
+    float dl = dcb[c][i0] + (rp - (float)i0) * (dcb[c][i1] - dcb[c][i0]);
+    dcb_z[c] += 0.55f * (dl - dcb_z[c]);
+    float y = x + dcb_g * dcb_z[c];
+    dcb[c][dcb_w] = y;
+    return y * (1.0f - 0.65f * dcb_g);
+}
+
+
 #define SCALE   16384.0f            /* 1.0 in the buffer: room for the soft limit's 1.8 */
 #define LIMIT   1.8f
 #define EASE_AT 0.02f               /* the safety net: a line this loud for long (rms, over about a second) has its feedback
@@ -18,6 +37,8 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     memset(d, 0, sizeof *d);
     d->pool = pool; d->pool_n = samples;
     d->rng.s = 0x1234567u;
+    for (uint32_t i = 0; i < DCB; i++) dcb[0][i] = dcb[1][i] = 0.0f;
+    dcb_z[0] = dcb_z[1] = 0.0f; dcb_w = 0; dcb_len = dcb_to = 100.0f; dcb_g = 0.0f;
     d->purge_g = 1.0f;
     for (int i = 0; i < LINES; i++) { d->ease[i] = 1.0f; d->ln[i].dg = d->ln[i].dgt = 1.0f; }
     DelayParams *p = &d->p;
@@ -74,7 +95,8 @@ SW_INLINE float fb_path(const Delay *d, float x, Path *s)
     float v3 = y - s->ic2;
     float v1 = a1 * s->ic1 + a2 * v3, v2 = s->ic2 + a2 * s->ic1 + a3 * v3;
     s->ic1 = 2.0f * v1 - s->ic1; s->ic2 = 2.0f * v2 - s->ic2;
-    if (p->fmode != DF_BP) {        /* LP, HP: the flat filter plus part of the resonant one's peak (all of it below about
+    if (p->fmode == DF_COMB) {}     /* (COMB: flat here; the comb is on the way out) */
+    else if (p->fmode != DF_BP) {   /* LP, HP: the flat filter plus part of the resonant one's peak (all of it below about
                                      * RESO 60 %), so the echoes go on as without RESO and only the peak is kept in bounds.
                                      * (The twin always runs: no jump as RESO crosses into it) */
         float w3 = y - s->fc2;
@@ -324,6 +346,7 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         float top = 0.5f + 0.85f * fm_powf(clampf(p->reso, 0.0f, 1.0f), 0.7f), pk = 1.0f / k;
         d->k_eg = p->fmode != DF_BP && pk > top ? (top - 0.5f) / (pk - 0.5f) : 1.0f;
         d->k_b1 = 1.0f / (1.0f + g * (g + 2.0f)); d->k_b2 = g * d->k_b1; d->k_b3 = g * d->k_b2;
+        dcb_to = clampf(DR / fc, 2.0f, (float)(DCB - 2u)); dcb_g = 0.3f + 0.62f * clampf(p->reso, 0.0f, 1.0f);   /* (COMB's) */
     }
     d->k_drv = 1.0f + 5.0f * clampf(p->drive + (tape ? 0.25f : 0.0f), 0.0f, 1.0f);
     {   /* AGE: a low-pass from 9 kHz (none) down to 600 Hz, and a little level, a pass. DROPOUT: up to ~3 a second */
@@ -380,6 +403,10 @@ SW_HOT void delay_block(Delay *d, const float *inL, const float *inR, float *out
         d->dec_l = inL[i + 1]; d->dec_r = inR[i + 1];
         float ol, or_;
         tick(d, xl, xr, &ol, &or_);
+        if (p->fmode == DF_COMB) {
+            dcb_len += (dcb_to - dcb_len) * 0.002f;
+            ol = dcomb(0, ol); or_ = dcomb(1, or_); dcb_w = (dcb_w + 1u) & (DCB - 1u);
+        }
         /* back up to 44.1 kHz: linear */
         outL[i] = 0.5f * (d->o_l + ol); outR[i] = 0.5f * (d->o_r + or_);
         outL[i + 1] = ol; outR[i + 1] = or_;

@@ -29,7 +29,7 @@ enum { LD_CUTOFF, LD_PITCH, LD_PAN, LD_AMP, LD_PW, LD_INDEX,
        LD_SEND, LD_FB, LD_ECUT, LD_ERESO, LD_REVERB, LD_RESO, LD_ATTACK, LD_RELEASE, LD_ENVAMT, LD_COUNT,   /* (then the echoes', the reverb's and the filter's RESO: engine_post; the amp envelope's ATTACK and RELEASE) */
        LD_PTONE = LD_COUNT, LD_PLEVEL, LD_PPAN, LD_BTONE, LD_HSEND, LD_SSEND, LD_ALL, LD_OUT = LD_ALL - LD_COUNT };   /* (past the stabs': the pad's TONE, LEVEL, PAN, the bass's TONE, the hats' and snare's sends: engine_side) */
 enum { SP_CLOSE, SP_DROP2, SP_OPEN, SP_WIDE };          /* WIDE: across three octaves */
-enum { FT_LP, FT_BP, FT_HP };                             /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB) */
+enum { FT_LP, FT_BP, FT_HP, FT_COMB };                    /* the filter: low pass (12 or 24 dB), band pass, high pass (12 dB), a comb */
 
 typedef struct {
     /* CHORD */ int type, spread, inversion;

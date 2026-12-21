@@ -100,6 +100,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/sounds_test
 	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
 	./build/lfo_test
+	python3 tests/app_host.py tests/comb_test.c build/comb_test
+	./build/comb_test
 	python3 tests/app_host.py tests/usbhost_test.c build/usbhost_test
 	./build/usbhost_test
 	python3 tests/app_host.py tests/mixer_test.c build/mixer_test

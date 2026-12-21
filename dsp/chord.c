@@ -2,6 +2,12 @@
  * Soft Wax: the chord voice. */
 #include "chord.h"
 
+/* COMB's lines, one a voice (FILTER TYPE COMB): in the pool (written before read: cleared as a voice starts fresh) */
+#define CB_LEN 512u                                       /* (CUTOFF from 86 Hz up at 44.1 kHz) */
+static float cb_buf[VOICES][CB_LEN] SW_POOL, cb_z[VOICES] SW_POOL;
+static uint32_t cb_w[VOICES] SW_POOL;
+static void chord_comb_clear(int k) { for (uint32_t i = 0; i < CB_LEN; i++) cb_buf[k][i] = 0.0f; cb_z[k] = 0.0f; cb_w[k] = 0; }
+
 static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the count */
     [CH_M7]      = {4, 0, 3, 7, 10},
     [CH_M9]      = {5, 0, 3, 7, 10, 14},
@@ -267,6 +273,7 @@ void chord_on(Chord *c, int root, float vel)
             v->ic1[0] = v->ic1[1] = v->ic2[0] = v->ic2[1] = 0.0f; v->dcx = v->dcy = 0.0f;
             v->amp.v = 0.0f;
         }
+        if (fresh) chord_comb_clear((int)(v - c->v));
         if (c->p.engine == ENG_RESON) reson_strike(v, &c->p, 0.45f);
         else for (int m = 0; m < MODES; m++) v->ms[m] = v->mc[m] = 0.0f;
         env_gate(&v->amp, 1); env_gate(&v->fe, 1);
@@ -426,6 +433,9 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
         float fc = clampf(p->cutoff * fm_exp2f(oct), 20.0f, 16000.0f);
         float g = fm_tanf(PI * fc / SR);
         float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        float *cb = cb_buf[vi], cz = cb_z[vi], cd = clampf(SR / fc, 2.0f, (float)(CB_LEN - 2));   /* COMB: its line, the pitch CUTOFF's */
+        uint32_t cw = cb_w[vi] & (CB_LEN - 1u);
+        const float cg = 0.35f + 0.6f * clampf(p->reso, 0.0f, 1.0f);   /* (RESO: the feedback, 0.35 .. 0.95) */
         float f = v->freq * pitch_lfo, dt1 = f / SR, dt2 = f * detune / SR, dts = 0.5f * f / SR;
         float pan = clampf(v->pan + pan_lfo, -1.0f, 1.0f);
         /* FM's index envelope: its end of the block exactly, a straight line through the block */
@@ -540,6 +550,17 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             v->p1 += dt1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
             v->p2 += dt2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
             v->psub += dts; if (v->psub >= 1.0f) v->psub -= 1.0f;
+            if (ftype == FT_COMB) {                                /* COMB (Theo 2026-12-22): a short line fed back, its pitch CUTOFF,
+                                                                    * its ring RESO; the feedback a little darkened */
+                float rp = (float)cw - cd;
+                if (rp < 0.0f) rp += (float)CB_LEN;
+                uint32_t i0 = (uint32_t)rp, i1 = (i0 + 1u) & (CB_LEN - 1u);
+                float dl = cb[i0] + (rp - (float)i0) * (cb[i1] - cb[i0]);
+                cz += 0.6f * (dl - cz);
+                float y = x + cg * cz;
+                cb[cw] = y; cw = (cw + 1u) & (CB_LEN - 1u);
+                x = y * (1.0f - 0.7f * cg);
+            } else
             /* TPT state-variable filter: low pass (twice for 24 dB), band pass or high pass (12 dB) */
             for (int s = 0; s < (ftype == FT_LP && p->poles == 4 ? 2 : 1); s++) {
                 float *ic = s ? v->ic2 : v->ic1;
@@ -553,6 +574,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
             x *= e;
             L[i] += x * gl; R[i] += x * gr;
         }
+        cb_w[vi] = cw; cb_z[vi] = fm_fabsf(cz) < 1e-15f ? 0.0f : cz;
         env_skip(&v->fe, b->fai, b->fkd, p->fs, b->fkr, n);        /* the filter envelope, a block on */
         if (v->amp.stage == 0) v->on = 0;
     }
@@ -561,6 +583,7 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
 /* WAVE: a table's eight cycles, each in four sizes from its harmonics (dsp/wavetables.h): the larger ones for low notes,
  * the smaller with fewer harmonics for high ones, so none folds back. Made in the main loop when TABLE changes */
 #include "wavetables.h"
+
 void wt_build(int16_t *out, float *tmp, int table)
 {
     static const int SIZE[4] = {256, 128, 64, 32}, AT[4] = {0, 257, 386, 451};

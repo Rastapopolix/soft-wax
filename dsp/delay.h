@@ -18,7 +18,7 @@ enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES, DM_ADRIFT = DM_MODES }
  * side. CASCADE: A into B into C into D, each echo echoed again. CROSS: every line feeds all four (a feedback delay
  * network): the echoes smear into a wash. */
 enum { DC_RESAMPLE, DC_TAPE, DC_DIGITAL, DC_TYPES };
-enum { DF_LP, DF_BP, DF_HP, DF_TYPES };
+enum { DF_LP, DF_BP, DF_HP, DF_COMB, DF_TYPES };          /* (COMB: on the echoes as they come out, its pitch ECHO CUTOFF) */
 /* the feedback path's resonant filter: LP darkens each repeat, BP thins it to a band, HP strips its low end.
  * With RESO up, each pass rings more at the cutoff: sweep it while the echoes repeat; with high feedback it sings */
 /* how a time change sounds. RESAMPLE: the read head glides, so the echoes bend in pitch, as a tape echo's.
