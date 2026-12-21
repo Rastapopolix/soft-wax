@@ -2,7 +2,8 @@
  * Soft Wax: the pad. A held bed under the stabs: the stab's chord (its lowest PAD_NOTES notes), each note two slightly
  * detuned saws, one 12 dB low-pass on the sum, a slow swell in and out. It follows each played chord (not ANSWER's
  * repeats): notes that stay go on sounding, notes that leave fade, new ones swell in. A while after the last stab
- * (keep, the app's: two bars) it lets go. OCTAVE and PITCH move it as a whole (shift, semitones), gliding.
+ * (keep, the app's: two bars) it lets go. OCTAVE and PITCH's semitones move it as a whole
+ * (shift), gliding over GLIDE. SPREAD: its width (each note's saws to the sides, the notes fanned, more detune).
  * Dry, with its own send into the reverb; not into the echoes (they stay the stab's). Made at half the rate (the
  * delay's), then interpolated: it is dark, and that halves its cost. Idle (nothing sounding): nothing. */
 #ifndef SOFTWAX_PAD_H
@@ -23,6 +24,8 @@ typedef struct {
     float level;                                          /* 0..1 (0: off; a chord then starts nothing) */
     float tone;                                           /* 0 dark (250 Hz) .. 1 open (4 kHz) */
     float shift;                                          /* OCTAVE and PITCH, semitones: where it glides to */
+    float glide;                                          /* GLIDE: seconds to get there (0: ~50 ms, as before) */
+    float spread;                                         /* SPREAD: 0 mono .. 1 wide (0.4: as before) */
     float swell;                                          /* the swell in, seconds (out: half as long again) */
     float send;                                           /* into the reverb, 0..1 */
     float move, mv;                                       /* PAD MOVE 0..1; the sweep now, added to tone (the app's, a block at a time) */

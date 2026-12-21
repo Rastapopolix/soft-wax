@@ -185,15 +185,22 @@ static const char *const PAT_NAME[PATTERNS] = {"HAND", "LOOP", "SKANK", "SPARSE"
 static const uint8_t PAT_OLD[11] = {PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SKANK, PAT_SPARSE, PAT_SPARSE, PAT_LOOP, PAT_HAND,
                                     PAT_SKANK, PAT_SKANK, PAT_ONE};
 /* PAD's PITCH: musical intervals along SCALE (Theo 2026-12-20): each pad note moved that many steps of the scale, so
- * the pad stays in key (in C minor, a Cm7 a third up is Ebmaj7). Kept by number (preset ID 137); ID 133's five (a
- * fifth or a fourth either way, or none, in semitones) and 129's semitones before it load as the nearest of these */
-#define PD_INTS 7u
-#define PD_INT0 3u                                      /* (none: power-on) */
-static const int8_t PD_DEG[PD_INTS] = {-4, -3, -2, 0, 2, 3, 4};   /* steps along the scale */
-static const char *const PD_INT_NAME[PD_INTS] = {"5TH DN", "4TH DN", "3RD DN", "0", "3RD UP", "4TH UP", "5TH UP"};
+ * the pad stays in key (in C minor, a Cm7 a third up is Ebmaj7). SEMI DN / UP (Theo 2026-12-22, the early atmospheric
+ * DnB pad move): the whole pad a semitone off, its notes not struck again, gliding over PAD 3's GLIDE. Kept by number
+ * (preset ID 145); 137's seven (no semitones), 133's five and 129's semitones before them load as the nearest */
+#define PD_INTS 9u
+#define PD_INT0 4u                                      /* (none: power-on) */
+static const int8_t PD_DEG[PD_INTS] = {-4, -3, -2, 0, 0, 0, 2, 3, 4};    /* steps along the scale */
+static const int8_t PD_SEMI[PD_INTS] = {0, 0, 0, -1, 0, 1, 0, 0, 0};     /* and the semitones the whole pad glides */
+static const char *const PD_INT_NAME[PD_INTS] = {"5TH DN", "4TH DN", "3RD DN", "SEMI DN", "0", "SEMI UP", "3RD UP", "4TH UP", "5TH UP"};
 #define PD_OLD_N 5u
 static const int8_t PD_OLD_ST[PD_OLD_N] = {-7, -5, 0, 5, 7};    /* ID 133's five, in semitones */
-static const uint8_t PD_OLD_TO[PD_OLD_N] = {0, 1, 3, 5, 6};     /* and where each is now */
+static const uint8_t PD_OLD_TO[PD_OLD_N] = {0, 1, 4, 7, 8};     /* and where each is now */
+static const uint8_t PD_137_TO[7] = {0, 1, 2, 4, 6, 7, 8};      /* ID 137's seven, where each is now */
+/* PAD 3's GLIDE (OCTAVE and PITCH's semitones; 0: ~50 ms, as before) and SPREAD (8: the width as before) */
+#define PD_GLIDE0 10u
+#define PD_SPREAD0 8u
+static float pd_glide_s(uint32_t k) { return k ? 0.1f * fm_exp2f(0.3f * (float)(k > 20u ? 20u : k)) : 0.0f; }   /* 0.12 .. 6.4 s */
 /* PAD 2's MOVE RATE: bars a sweep, kept by number; SWELL's power-on (1.2 s, as the pad always swelled) */
 #define PD_RATES 4u
 static const uint8_t PD_RATE_BARS[PD_RATES] = {1, 2, 4, 8};
@@ -278,7 +285,7 @@ enum {
     K_AN_MODE, K_AN_SPACE, K_AN_VARY, K_AN_FADE,         /* ANSWER (answer.c) */
     K_PD_OCT, K_PD_PITCH, K_PD_TONE, K_PD_NOTES,         /* PAD (SEL again): the chord held under the stabs (its LEVEL on MIXER); NOTES: 1 .. 4 of them */
     K_PD_MOVE, K_PD_RATE, K_PD_SWELL, K_PD_DUCK,         /* PAD 2: TONE swept up and back (how far, over how many bars), the swell, a dip with each kick */
-    K_PD_EVOLVE, K_PD_EPHRASE, K_PD_NOW, K_PD_SPARE,     /* PAD 3: the pad moving away from the chord played and back, a phrase at a time; NOW its chord (shown, not a setting) */
+    K_PD_EVOLVE, K_PD_EPHRASE, K_PD_GLIDE, K_PD_SPREAD,  /* PAD 3: the pad moving away from the chord played and back, a phrase at a time (its chord shown); GLIDE, SPREAD */
     K_BS_MODE, K_BS_PHRASE, K_BS_FOLLOW, K_BS_PEDAL,     /* BASS (LFO): what the line is: MODE the line made (GEN) or your own (STEPS, CLEAR), its length, what it follows (its LEVEL on MIXER) */
     K_BS_MOVE, K_BS_DENS, K_BS_GRID, K_BS_LEN,           /* BASS 2: the line made (GEN's alone): how far it wanders, how many notes, their grid and length */
     K_BS_ACCENT, K_BS_SLIDE, K_BS_OCT, K_BS_TONE,        /* BASS 3: how it sounds (GEN and STEPS): the one's accent, the glide, octave, tone */
@@ -325,7 +332,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "ANSWER TIME", "ANSWER REPEATS", "ANSWER CHANGE", "ANSWER FADE",
     "PAD OCTAVE", "PAD PITCH", "PAD TONE", "PAD NOTES",
     "PAD MOVE", "MOVE RATE", "PAD SWELL", "PAD DUCK",
-    "PAD EVOLVE", "PAD PHRASE", "PAD NOW", "",
+    "PAD EVOLVE", "PAD PHRASE", "PAD GLIDE", "PAD SPREAD",
     "BASS MODE", "PHRASE", "BASS FOLLOW", "PEDAL NOTE",
     "MOVEMENT", "BASS DENSITY", "BASS GRID", "BASS LENGTH",
     "BASS ACCENT", "BASS SLIDE", "BASS OCTAVE", "BASS TONE",
@@ -367,7 +374,7 @@ static const char *const K_NAME[K_COUNT] = {
     "ANSWER", "REPEATS", "CHANGE", "FADE",
     "PAD OCTAVE", "PAD PITCH", "PAD TONE", "PAD NOTES",
     "PAD MOVE", "MOVE RATE", "PAD SWELL", "PAD DUCK",
-    "PAD EVOLVE", "PAD PHRASE", "PAD NOW", "",
+    "PAD EVOLVE", "PAD PHRASE", "PAD GLIDE", "PAD SPREAD",
     "BASS MODE", "BASS PHRASE", "BASS FOLLOW", "BASS PEDAL",
     "BASS WANDER", "BASS DENSITY", "BASS GRID", "BASS LENGTH",
     "BASS ACCENT", "BASS SLIDE", "BASS OCTAVE", "BASS TONE",
@@ -409,7 +416,7 @@ static uint8_t K_MAX[K_COUNT] = {
     AN_TIMES - 1, 7, AN_CHANGES - 1, 20,
     4, PD_INTS - 1, 20, PAD_NOTES - 1,
     20, PD_RATES - 1, 20, 20,
-    20, 2, 0, 0,                                        /* (PAD 3: EVOLVE 0 .. 20; PHRASE 4, 8, 16 bars; NOW shown only) */
+    20, 2, 20, 20,                                      /* (PAD 3: EVOLVE 0 .. 20; PHRASE 4, 8, 16 bars; GLIDE, SPREAD) */
     2, 2, BS_FOLLOWS - 1, 12,                            /* (MODE: GEN, STEPS, CLEAR: turned to, it asks, and comes back to STEPS) */
     20, 20, 2, 20,
     20, 20, 2, 20,
@@ -451,7 +458,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 2, 0, 6,
     2, PD_INT0, 8, PAD_NOTES - 1,                       /* (PAD OCTAVE 0: in the chord's octave, Theo 2026-12-21; was -1) */
     0, 1, PD_SWELL0, 0,                                 /* (PAD 2: no MOVE, 2 bars, the swell as before, no DUCK) */
-    0, 1, 0, 0,                                         /* (PAD 3: EVOLVE off, 8-bar phrases) */
+    0, 1, PD_GLIDE0, PD_SPREAD0,                        /* (PAD 3: EVOLVE off, 8-bar phrases; GLIDE 0.8 s; SPREAD as before) */
     BM_GEN, 1, 0, 0,
     6, 10, 0, 10,
     10, 0, 1, 8,
@@ -543,7 +550,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "ANS", "RPTS", "CHNG", "FADE",
     "POCT", "PTCH", "PTON", "PNTS",
     "PMOV", "PRAT", "PSWL", "PDCK",
-    "EVOL", "PPHR", "NOW", "",
+    "EVOL", "PPHR", "PGLD", "PSPR",
     "MODE", "PHRS", "FOLW", "PEDL",
     "WNDR", "BDNS", "GRID", "BLEN",
     "ACNT", "SLID", "BOCT", "TONE",
@@ -657,7 +664,7 @@ static int sw_is_fine(uint32_t k)
     case K_FEEDBACK: case K_SEND: case K_ECHO_TONE: case K_FB_RESO: case K_FB_DRIVE: case K_V2: case K_V3: case K_V4:
     case K_CUTOFF: case K_RESO: case K_ENV_AMT: case K_FATTACK: case K_FDECAY: case K_FSUSTAIN: case K_FRELEASE: case K_ATTACK: case K_DECAY: case K_SUSTAIN: case K_RELEASE:
     case K_LFO_DEPTH: case K_L2_DEPTH: case K_DRIVE: case K_REVERB: case K_REV_DECAY: case K_CHORUS: case K_GRIT:
-    case K_PD_MOVE: case K_PD_SWELL: case K_PD_DUCK:
+    case K_PD_MOVE: case K_PD_SWELL: case K_PD_DUCK: case K_PD_GLIDE: case K_PD_SPREAD:
     case K_WOBBLE: case K_FLUTTER: case K_AGE: case K_DROPOUT: case K_CRUSH: case K_FOLD: case K_HALO: case K_SPRING: case K_SATURATE: case K_SF_CRACKLE: case K_SF_HISS: case K_SF_WARP: case K_SF_JITTER: case K_BS_LEVEL: case K_BS_LEN: case K_BS_TONE: case K_BS_SLIDE: case K_BS_ACCENT: case K_PD_LEVEL: case K_PD_TONE: case K_MX_STAB: case K_MX_DRUM:
     case K_IN_SEND: case K_IN_REV: case K_IN_DRY:
         return 1;
@@ -672,7 +679,7 @@ static const char *const CHORD_NAME[CH_TYPES] = {"M7", "M9", "M11", "SUS2", "SUS
 static const char *const ENGINE_NAME[ENG_TYPES] = {"VA", "FM", "ORGAN", "PHASE", "RESON", "WAVE"};
 static const char *const CHORD_LABEL[CH_TYPES] = {"m7", "m9", "m11", "sus2", "7sus4", "4ths", "maj7", "add9", ""};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
-static void ev_name(char *v);                           /* (PAD 3's NOW: the pad's chord by name, with the pad below) */
+static void ev_name(char *v);                           /* (PAD EVOLVE's value: the pad's chord by name) */
 
 /* the four lines for each route, in 16ths, as the PC's demo scenes set them: time, level, pan. A route turned to
  * sets the lines' synced times to its own (TIME then changes them) */
@@ -792,12 +799,12 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE1 || k == K_MD_SPARE2 || k == K_PD_SPARE;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE1 || k == K_MD_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
     return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_PD_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
-           (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k == K_BS_MODE || (k >= K_BT_STEP && k <= K_BT_FEEL) || k == K_PD_NOW || k >= K_FD_SLOT || sw_spare(k);   /* (an empty place: no setting) */
+           (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k == K_BS_MODE || (k >= K_BT_STEP && k <= K_BT_FEEL) || k >= K_FD_SLOT || sw_spare(k);   /* (an empty place: no setting) */
 }
 
 /* events from the main loop to the audio interrupt (one writer, one reader) */
@@ -991,8 +998,12 @@ static void sw_apply(void)
         E.drums.level = 0.4f * dg * dg;
     }
     E.pad.level = mu_on & MU_PAD ? 0.0f : 0.05f * sw_kf[K_PD_LEVEL];   /* (MIXER: PAD muted) */            /* PAD: LEVEL (0: off), OCTAVE (-2 .. +2), PITCH (a fifth down .. up), TONE */
-    E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f);   /* (OCTAVE glides; PITCH moves its notes: pd_notes) */
-    if (kv[K_PD_PITCH] != pd_pitch_was) { pd_pitch_was = kv[K_PD_PITCH]; ev_put(EV_RETUNE, 0); }   /* (sounding: its notes moved now) */
+    {   /* (OCTAVE and PITCH's semitones glide; PITCH's steps move its notes: pd_notes) */
+        uint32_t pi = kv[K_PD_PITCH] < PD_INTS ? kv[K_PD_PITCH] : PD_INT0, d = (uint32_t)(PD_DEG[pi] + 8);
+        E.pad.shift = 12.0f * ((float)(kv[K_PD_OCT] > 4u ? 4u : kv[K_PD_OCT]) - 2.0f) + (float)PD_SEMI[pi];
+        E.pad.glide = pd_glide_s(kv[K_PD_GLIDE]); E.pad.spread = 0.05f * sw_kf[K_PD_SPREAD];
+        if (d != pd_pitch_was) { pd_pitch_was = d; ev_put(EV_RETUNE, 0); }   /* (sounding: its notes moved now; a semitone: glided) */
+    }
     E.pad.swell = pd_swell_s(kv[K_PD_SWELL]);
     E.pad.move = 0.05f * sw_kf[K_PD_MOVE]; E.pad.duck = 0.05f * sw_kf[K_PD_DUCK];
     E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
@@ -1413,9 +1424,11 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_PD_OCT: { static const char *const PO[5] = {"-2", "-1", "0", "+1", "+2"}; n = PO[k > 4u ? 4u : k]; } break;
     case K_PD_PITCH: n = PD_INT_NAME[k < PD_INTS ? k : PD_INT0]; break;   /* (a fifth, fourth or third either way, or none) */
     case K_PD_RATE: { static const char *const PR[PD_RATES] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}; n = PR[k < PD_RATES ? k : 1u]; } break;
-    case K_PD_EVOLVE: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
+    case K_PD_EVOLVE: if (k && !(sw_turned == K_PD_EVOLVE + 1u && fm1_ms - sw_turned_ms < 1500u)) { ev_name(v); return; }   /* (the pad's chord; turned: how much) */
+        if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)k); return;
     case K_PD_EPHRASE: n = k == 0u ? "4 BARS" : k >= 2u ? "16 BARS" : "8 BARS"; break;
-    case K_PD_NOW: ev_name(v); return;
+    case K_PD_GLIDE: if (!k) n = "FAST"; else { fmt_secs(v, pd_glide_s(k)); return; } break;
+    case K_PD_SPREAD: if (k == 0u) n = "MONO"; else { fmt_int(v, (int32_t)k); return; } break;
     case K_PD_SWELL: fmt_secs(v, pd_swell_s(k)); return;
     case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
@@ -2951,7 +2964,7 @@ static void ev_bar(void)                                /* a bar line, PLAY on: 
     ev_move = (uint8_t)m;
     if (m != was && E.pad.level > 0.0f) { float f[CHORD_MAX]; pad_retune(&E.pad, f, pd_build(E.chord.root, f)); }
 }
-static void ev_name(char *v)                            /* PAD NOW: the pad's chord, as CHORD names them (M7 minor, MAJ7) */
+static void ev_name(char *v)                            /* PAD EVOLVE's value: the pad's chord, as CHORD names them (M7 minor, MAJ7) */
 {
     static const char *const MIN[4] = {"M", "M7", "M9", "M7b5"}, *const MAJ[5] = {"", "7", "MAJ7", "MAJ9", "ADD9"};
     float f[CHORD_MAX];

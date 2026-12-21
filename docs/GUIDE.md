@@ -555,7 +555,7 @@ off at power-on: turn PAD LEVEL (on MIXER) to start it.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | PAD OCTAVE | **-2** to **+2** octaves from the chord. **0** at power-on: in the stabs' octave. |
-| 2 | PAD PITCH | Musical intervals along SCALE: **5TH DN**, **4TH DN**, **3RD DN**, **0** (at power-on), **3RD UP**, **4TH UP**, **5TH UP**. Each pad note moves that many steps of the scale, so the pad stays in key: in C minor, a C minor chord a third up is Eb, G, Bb (Eb major), the third chosen by the scale, not fixed. Presets from the earlier PITCH load as the same interval. |
+| 2 | PAD PITCH | Musical intervals along SCALE: **5TH DN**, **4TH DN**, **3RD DN**, **0** (at power-on), **3RD UP**, **4TH UP**, **5TH UP**. Each pad note moves that many steps of the scale, so the pad stays in key: in C minor, a C minor chord a third up is Eb, G, Bb (Eb major), the third chosen by the scale, not fixed. Between them, **SEMI DN** and **SEMI UP** slide the whole pad a semitone, out of the key on purpose, its notes not struck again: the early atmospheric drum and bass pad move. The slide takes PAD GLIDE (PAD 3). Presets from the earlier PITCH load as the same interval. |
 | 3 | PAD TONE | Dark (the low-pass at 250 Hz) to open (4 kHz). |
 | 4 | PAD NOTES | How many of the chord's notes it holds: **1** (the root), **2** (the root and its fifth, the classic dub bed), **3** or **4** (at power-on: then the next lowest). If the chord has no fifth, 2 is the root and the next note up. |
 
@@ -617,22 +617,27 @@ Turning EVOLVE up opens more moves, and a bar moves more often:
   or C Eb G.
 - **16 to 20, drift:** also a fourth or a fifth up, or a step down, the same way: from Cm7, F C Eb, G Bb F, Bb F.
 
-PAD NOW names what the pad holds (Eb, F7NO3: an F seventh without its third). Never the same move, or the same
+PAD EVOLVE's value names what the pad holds (Eb, F7NO3: an F seventh without its third); while you turn it, it shows how much. Never the same move, or the same
 notes, two bars running. The moves are worked out from the phrase's number and your settings, so a
 preset plays the same way each time from PLAY, and still changes from phrase to phrase; turn EVOLVE or PAD PHRASE for
 another piece.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PAD EVOLVE | How far and how often the pad moves: **OFF** (power-on), then **1** to **20**. |
+| 1 | PAD EVOLVE | How far and how often the pad moves: **OFF** (power-on), then **1** to **20**. Its value shows the pad's chord now, by name (as CHORD names them: M7 minor seventh, MAJ7 major seventh), **HOME** on the chord you play, **-** while the pad is silent; turned, the number for a moment. |
 | 2 | PAD PHRASE | How many bars from one home to the next: **4 BARS**, **8 BARS** (power-on) or **16 BARS**. |
-| 3 | PAD NOW | The pad's chord now, by name (as CHORD names them: M7 minor seventh, MAJ7 major seventh), or **HOME** on the chord you play. **OFF** with EVOLVE off, **-** while the pad is silent. Turning it does nothing. |
+| 3 | PAD GLIDE | How long PAD PITCH's SEMI slide takes: **FAST** (about 50 ms), then **120 MS** to **6.4 S**. **800 MS** at power-on. PAD OCTAVE glides at the same pace, so an octave takes longer. |
+| 4 | PAD SPREAD | How wide the pad is: **MONO**, then wider. **8** (power-on) is the width it always had. Past 8, each note's two saws move out to the sides, the notes fan out left and right, and the detune deepens. |
 
 > **Try this:** PATTERN SKANK, a pad as above, PAD EVOLVE about 12 at 8 BARS: every few bars the bed shifts to a
 > related chord over the same bass and comes home at the top of the phrase.
 
-A preset keeps EVOLVE and PAD PHRASE. A preset from before PAD 3 loads with EVOLVE off. Earlier Soft Wax builds load
-a preset with EVOLVE, without it.
+> **Try this, dreamier:** PAD SWELL long, PAD SPREAD 16, PAD GLIDE about 2 S, then turn PAD PITCH to SEMI DN and back
+> over a held chord: the whole bed sinks a semitone and rises again, Yagya-style.
+
+A preset keeps EVOLVE, PAD PHRASE, GLIDE, SPREAD and PITCH's semitones. A preset from before PAD 3 loads with EVOLVE off;
+one from before GLIDE and SPREAD loads them as at power-on. Earlier Soft Wax builds load a newer preset without these,
+and without its PAD PITCH (0).
 
 ### LFO: BASS
 
