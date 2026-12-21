@@ -107,6 +107,7 @@ void chord_init(Chord *c)
     c->room = VOICES;
     c->rng.s = 0x2545F491u;
     c->lfo2_rng.s = 0x1B873593u;
+    c->lfo3_rng.s = 0x85EBCA6Bu;
     for (int k = 0; k < VOICES; k++) c->v[k].rng.s = 0x2545F491u + 0x9E3779B9u * (uint32_t)k;
     ChordParams *p = &c->p;
     p->type = CH_M9; p->spread = SP_CLOSE; p->inversion = 0;
@@ -125,6 +126,7 @@ void chord_init(Chord *c)
     p->lfo_rate = 0.1f; p->lfo_shape = LFO_SINE; p->lfo_depth = 0.0f; p->lfo_dest = LD_CUTOFF; p->lfo_lock = -1.0f;
     p->transpose = 0; p->glide = 0.01f; p->choke = 1;
     p->lfo2_rate = 0.2f; p->lfo2_shape = LFO_SINE; p->lfo2_depth = 0.0f; p->lfo2_dest = LD_PAN; p->lfo2_lock = -1.0f;
+    p->lfo3_rate = 0.2f; p->lfo3_shape = LFO_SINE; p->lfo3_depth = 0.0f; p->lfo3_dest = LD_PTONE; p->lfo3_lock = -1.0f;
     p->level = 0.5f; p->width = 0.6f;
 }
 
@@ -351,17 +353,25 @@ SW_HOT void chord_prep(Chord *c, int n)
     float lfo = lfo_step(&c->lfo_ph, &c->lfo_v, &c->lfo_sh, &c->rng, p->lfo_rate, p->lfo_lock, p->lfo_shape, n) * p->lfo_depth;
     float lfo2 = lfo_step(&c->lfo2_ph, &c->lfo2_v, &c->lfo2_sh, &c->lfo2_rng, p->lfo2_rate, p->lfo2_lock, p->lfo2_shape, n)
                  * p->lfo2_depth;
-    float at[LD_COUNT];
-    for (int d = 0; d < LD_COUNT; d++) at[d] = 0.0f;
-    at[p->lfo_dest >= 0 && p->lfo_dest < LD_COUNT ? p->lfo_dest : LD_CUTOFF] += lfo;
-    at[p->lfo2_dest >= 0 && p->lfo2_dest < LD_COUNT ? p->lfo2_dest : LD_PAN] += lfo2;
+    float lfo3 = lfo_step(&c->lfo3_ph, &c->lfo3_v, &c->lfo3_sh, &c->lfo3_rng, p->lfo3_rate, p->lfo3_lock, p->lfo3_shape, n)
+                 * p->lfo3_depth;
+    float at[LD_ALL];
+    for (int d = 0; d < LD_ALL; d++) at[d] = 0.0f;
+    at[p->lfo_dest >= 0 && p->lfo_dest < LD_ALL ? p->lfo_dest : LD_CUTOFF] += lfo;
+    at[p->lfo2_dest >= 0 && p->lfo2_dest < LD_ALL ? p->lfo2_dest : LD_PAN] += lfo2;
+    at[p->lfo3_dest >= 0 && p->lfo3_dest < LD_ALL ? p->lfo3_dest : LD_PTONE] += lfo3;
+    for (int d = 0; d < LD_OUT; d++) b->out[d] = at[LD_COUNT + d];
+    b->out[LD_PLEVEL - LD_COUNT] = (p->lfo_dest == LD_PLEVEL ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f) *   /* (as AMP: down from full) */
+                                   (p->lfo2_dest == LD_PLEVEL ? 1.0f - 0.5f * (1.0f + c->lfo2_v) * p->lfo2_depth : 1.0f) *
+                                   (p->lfo3_dest == LD_PLEVEL ? 1.0f - 0.5f * (1.0f + c->lfo3_v) * p->lfo3_depth : 1.0f);
     b->send_lfo = at[LD_SEND]; b->fb_lfo = at[LD_FB]; b->ecut_lfo = at[LD_ECUT]; b->ereso_lfo = at[LD_ERESO]; b->rev_lfo = at[LD_REVERB];
     b->cut_lfo = at[LD_CUTOFF];                                     /* octaves */
     b->fenv = at[LD_ENVAMT] != 0.0f ? clampf(p->fenv + 2.5f * at[LD_ENVAMT], 0.0f, 6.0f) : p->fenv;   /* (ENV AMT +-2.5 octaves at full depth: the stabs' filter snap opening and closing with the bar) */
-    b->pitch_lfo = p->lfo_dest == LD_PITCH || p->lfo2_dest == LD_PITCH ? fm_exp2f(at[LD_PITCH] / 12.0f) : 1.0f;
+    b->pitch_lfo = p->lfo_dest == LD_PITCH || p->lfo2_dest == LD_PITCH || p->lfo3_dest == LD_PITCH ? fm_exp2f(at[LD_PITCH] / 12.0f) : 1.0f;
     b->pan_lfo = at[LD_PAN];
     b->amp_lfo = (p->lfo_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo_v) * p->lfo_depth : 1.0f) *
-                 (p->lfo2_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo2_v) * p->lfo2_depth : 1.0f);
+                 (p->lfo2_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo2_v) * p->lfo2_depth : 1.0f) *
+                 (p->lfo3_dest == LD_AMP ? 1.0f - 0.5f * (1.0f + c->lfo3_v) * p->lfo3_depth : 1.0f);
 
     {   /* an LFO on ATTACK or RELEASE: the time x 1/4 .. x 4 at full depth (two octaves of time either way), every block,
          * so a stab's rise and a held chord's fall follow it as they go */

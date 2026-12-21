@@ -88,12 +88,12 @@ static const uint8_t PR5_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
     103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
-    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147};
+    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151};
 _Static_assert(sizeof PR5_ORDER <= PS5_N, "the settings fit a v5 slot");
 /* FIXED as PR5_ORDER: the IDs whose eighths a v5 slot keeps (a new FINE setting: append its ID) */
 static const uint8_t PR5_FINE[] = {
     1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
-    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33, 131, 132, 138, 140, 141, 142, 146, 147};
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33, 131, 132, 138, 140, 141, 142, 146, 147, 148, 149};
 _Static_assert(sizeof PR5_FINE <= PS5_FINE, "the FINE settings fit a v5 slot");
 static uint32_t pr5_fine_at(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR5_FINE; i++) if (PR5_FINE[i] == id) return i; return PS5_FINE; }
 /* a v6 slot (tag 0x5F, 2026-12-19): as v5, with room for PS6_N settings and PS6_FINE eighths (v5 kept room for 200 and
@@ -192,7 +192,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 148 (145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 152 (148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 #define MC_ROW(m) ((m) == 3u ? 4u : (m) == 4u ? 3u : (m))   /* a preset's macro m: its row in mc_dest (DARK 4th, DIRT 5th there) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
@@ -210,6 +210,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_ATTACK] = 45, [K_DECAY] = 46, [K_SUSTAIN] = 47, [K_RELEASE] = 48,
     [K_LFO_RATE] = 49, [K_LFO_DEPTH] = 50, [K_LFO_DEST] = 51, [K_DRIVE] = 52,
     [K_L2_RATE] = 53, [K_L2_DEPTH] = 54, [K_L2_DEST] = 55, [K_L2_SHAPE] = 56,
+    [K_L3_RATE] = 148, [K_L3_DEPTH] = 149, [K_L3_DEST] = 150, [K_L3_SHAPE] = 151,
     [K_REVERB] = 57, [K_REV_DECAY] = 58, [K_CHORUS] = 59, [K_GRIT] = 60,
     [K_WOBBLE] = 61, [K_FLUTTER] = 62, [K_AGE] = 63, [K_DROPOUT] = 64,
     [K_CRUSH] = 74, [K_FOLD] = 75, [K_HALO] = 76, [K_SPRING] = 142, [K_SATURATE] = 118,

@@ -89,6 +89,40 @@ int main(void)
         knob[K_LFO_DEPTH] = 20; sw_val_text(K_LFO_DEST, v); ok(!strcmp(v, "ENV AMT"), "ENV AMT: its name");
         knob[K_LFO_DEPTH] = 0;
     }
+    {   /* LFO 3 (Theo 2026-12-22): on ENV after LFO 2; all three on one list, the stabs' and the other parts' */
+        static const char *const NO[LD_OUT] = {"P TONE", "P LEVEL", "P PAN", "B TONE", "H SEND", "S SEND"};
+        char v[16], w[80];
+        ok(pb_at(5, PG_MOVE3) == pb_at(5, PG_MOVE2) + 1u && !strcmp(PAGE_NAME[PG_MOVE3], "LFO 3") && K_L3_RATE == PG_MOVE3 * 4u, "LFO 3: ENV's page after LFO 2");
+        ok(K_MAX[K_LFO_DEST] == LD_ALL - 1u && K_MAX[K_L2_DEST] == LD_ALL - 1u && K_MAX[K_L3_DEST] == LD_ALL - 1u && LD_ALL == 21, "one list of 21 for all three");
+        ok(knob[K_L3_DEPTH] == 0 && knob[K_L3_DEST] == LD_PTONE, "power-on: LFO 3 off, on P TONE");
+        knob[K_PD_LEVEL] = 12; knob[K_BS_LEVEL] = 14; knob[K_HAT_SEND] = 8; knob[K_SN_SEND] = 8; knob[K_L3_RATE] = 24;
+        run(1);
+        for (int d = 0; d < LD_OUT; d++) ok(E.chord.blk.out[d] == (d == LD_PLEVEL - LD_COUNT ? 1.0f : 0.0f), "depth 0: the other parts untouched");
+        for (int l = 0; l < 3; l++) {                   /* each LFO reaches each of the six */
+            uint32_t kd = l == 2 ? K_L3_DEST : l ? K_L2_DEST : K_LFO_DEST, kp = kd - 1u, kr = kd - 2u;
+            for (int d = LD_COUNT; d < LD_ALL; d++) {
+                float lo = 1e9f, hi = -1e9f, other = 0.0f;
+                knob[kd] = (uint8_t)d; knob[kp] = 20; knob[kr] = 24; run(0.3f);
+                for (int k = 0; k < 6000; k++) {
+                    static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); if (k % 23 == 0) { fm1_ms += 17; app_frame(fm1_ms); }
+                    float x = d == LD_PTONE ? E.pad.mt : d == LD_PLEVEL ? E.pad.ml : d == LD_PPAN ? E.pad.mp : d == LD_BTONE ? E.bass.mt : d == LD_HSEND ? E.drums.ms_ht : E.drums.ms_sn;
+                    lo = fminf(lo, x); hi = fmaxf(hi, x);
+                    for (int q = LD_COUNT; q < LD_ALL; q++) if (q != d) other += fabsf(E.chord.blk.out[q - LD_COUNT] - (q == LD_PLEVEL ? 1.0f : 0.0f));
+                }
+                snprintf(w, sizeof w, "LFO %d on %s: it swings, nothing else moves", l + 1, NO[d - LD_COUNT]);
+                ok((d == LD_PLEVEL ? lo < 0.1f && hi > 0.95f : lo < -0.9f && hi > 0.9f) && other == 0.0f, w);
+                sw_val_text(kd, v); snprintf(w, sizeof w, "%s: its name (%s)", NO[d - LD_COUNT], v); ok(!strcmp(v, NO[d - LD_COUNT]), w);
+                knob[kp] = 0;
+            }
+            knob[kd] = l == 2 ? LD_PTONE : l ? LD_PAN : LD_CUTOFF; knob[kr] = 12;
+        }
+        knob[K_L3_DEST] = LD_CUTOFF; knob[K_L3_DEPTH] = 20; knob[K_L3_RATE] = 24; run(2);
+        ok(!bad && all < 1.0, "LFO 3 on the stabs' CUTOFF: finite, no blast");
+        { float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 3000; k++) { static int32_t o[2 * BLOCK]; app_audio_block(o, BLOCK, 0); lo = fminf(lo, E.chord.blk.cut_lfo); hi = fmaxf(hi, E.chord.blk.cut_lfo); }
+          ok(lo < -0.5f && hi > 0.5f, "LFO 3 reaches the stabs' list too"); }
+        knob[K_L3_RATE] = SW_LFO_FREE + 5u; run(0.5f); sw_val_text(K_L3_RATE, v); ok(sw_lfo3_len > 0.0f && E.chord.p.lfo3_lock >= 0.0f, "LFO 3 RATE far right: locked to the bar");
+        knob[K_L3_DEPTH] = 0; knob[K_L3_DEST] = LD_PTONE; knob[K_L3_RATE] = 12;
+    }
     printf("lfo_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

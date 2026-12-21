@@ -203,7 +203,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
 | **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes |
 | **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
-| **ENV** | SHAPE, F.ENV, LFO, LFO 2: the envelopes and the LFOs, all the chord's movement |
+| **ENV** | SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement |
 | **LFO** | BASS, BASS 2, BASS 3, BSTEP: the bass |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT |
 | **SEQ** | GROOVE, LOOP, STEPS: the groove and the loop |
@@ -247,7 +247,7 @@ SETS, the help cards. **ECHO SEND** is how much of the chord goes into the delay
 echo goes round again, so how long they last.
 
 On the screen each setting shows four letters, and no two settings share them: the delay's start with **E** (ECUT,
-ERES, EDRV, ESND, ETYP), LFO 2's end in **2** (RAT2, DPT2, DST2, SHP2), BASS DENSITY is BDNS, and PAD's start with **P** (POCT, PTCH, PTON, PMOV, PSWL).
+ERES, EDRV, ESND, ETYP), LFO 2's end in **2** (RAT2, DPT2, DST2, SHP2) and LFO 3's in **3**, BASS DENSITY is BDNS, and PAD's start with **P** (POCT, PTCH, PTON, PMOV, PSWL).
 
 ### HOME: DUB (the riding page)
 
@@ -496,7 +496,7 @@ The filter's own envelope. ENV AMOUNT on FILTER sets how far it opens the filter
 | --- | --- | --- |
 | 1 | LFO RATE | 0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar. |
 | 2 | LFO DEPTH | How much. |
-| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); **ENV AMT** (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves. |
+| 3 | LFO DEST | The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: **E SEND** (ECHO SEND), **E FDBK** (FEEDBACK, never past its knob's top), **E CUT** (ECHO CUTOFF, +-2 octaves), **E RESO** (ECHO RESO); **REVERB** (its level); **RESO** (the synth filter's); **ATTACK** and **RELEASE** (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); **ENV AMT** (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves. Then the other parts: **P TONE**, **P LEVEL** and **P PAN** (the pad's TONE, its level dipping from full, its place left to right), **B TONE** (the bass's TONE), **H SEND** and **S SEND** (the hats' and snare's sends into the echoes). |
 | 4 | LFO SHAPE | SINE (power-on, as it always was), TRI or S+H (sample and hold). |
 
 ### ENV again: LFO 2
@@ -509,6 +509,24 @@ A second LFO, for example the cutoff on LFO and the pan here. Two LFOs on the sa
 | 2 | LFO 2 DEPTH | How much (0 at power-on). |
 | 3 | LFO 2 DEST | The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up. |
 | 4 | LFO 2 SHAPE | SINE, TRI or S+H (sample and hold). |
+
+### ENV again: LFO 3
+
+A third, from the same list. It starts on the pad's TONE, so turning up its DEPTH makes the pad breathe open and shut.
+All three LFOs on one destination add up.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | LFO 3 RATE | As LFO RATE: free, then synced to the bar. |
+| 2 | LFO 3 DEPTH | How much (0 at power-on: off). |
+| 3 | LFO 3 DEST | The same list as LFO DEST (**P TONE** at power-on). |
+| 4 | LFO 3 SHAPE | SINE, TRI or S+H (sample and hold). |
+
+> **Try this:** LFO 3 on **P TONE** at 4 BARS, DEPTH about 12, and on LFO 2 **H SEND** at 2 BARS: the pad opens and
+> closes over the phrase while the hats drift in and out of the echoes.
+
+A preset keeps LFO 3. Earlier Soft Wax builds load a preset without it, and an LFO 1 or 2 set to one of the six newer
+destinations comes up on ENV AMT there, the last of their list.
 
 ### FX: SURFACE
 

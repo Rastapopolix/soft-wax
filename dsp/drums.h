@@ -37,6 +37,7 @@ typedef struct {
     float level;                                          /* the kit, 0..1 */
     int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
     float send[DR_N];                                     /* into the echoes, 0..1 */
+    float ms_sn, ms_ht;                                   /* an LFO on the snare's and hats' sends, +-: engine_side's */
     int throw_armed;                                      /* THROW on the snare: its next hit at full send */
     int spring_armed;                                     /* THROW TO SPRING: its next hit into the spring (not the echoes) */
     int kick_hit;                                         /* a kick since the last block (the bass ducks: engine_post) */

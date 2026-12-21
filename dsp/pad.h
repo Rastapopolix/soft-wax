@@ -29,6 +29,7 @@ typedef struct {
     float swell;                                          /* the swell in, seconds (out: half as long again) */
     float send;                                           /* into the reverb, 0..1 */
     float move, mv;                                       /* PAD MOVE 0..1; the sweep now, added to tone (the app's, a block at a time) */
+    float mt, ml, mp;                                     /* LFO on TONE (+-), LEVEL (a gain, 1: none), PAN (+-1): engine_side's */
     float duck, sc, dk;                                   /* PAD DUCK 0..1; the kick's level (engine_side); the dip now */
     int room;                                             /* the notes it may sound (an overload takes them first) */
     int max, max_was;                                     /* PAD NOTES: 1 .. PAD_NOTES (picked: the root, its fifth, then the lowest) */

@@ -119,7 +119,7 @@ SW_HOT void drums_block(Drums *d, float *L, float *R, float *XL, float *XR, int 
         DrumVoice *v = &d->v[k];
         if (!v->on) continue;
         float g = v->vel * d->level, pl = 0.5f * (1.0f - DR_PAN[k]), pr = 0.5f * (1.0f + DR_PAN[k]);
-        float s = XL ? (v->sg >= 0.0f ? v->sg : d->send[k]) : 0.0f, sl = s * pl, sr = s * pr;   /* (into the echoes) */
+        float s = XL ? (v->sg >= 0.0f ? v->sg : k == DR_SNARE || k == DR_HATS ? clampf(d->send[k] + 0.5f * (k == DR_SNARE ? d->ms_sn : d->ms_ht), 0.0f, 1.0f) : d->send[k]) : 0.0f, sl = s * pl, sr = s * pr;   /* (into the echoes; an LFO) */
         for (int i = 0; i < n; i++) {
             float y;
             switch (k) {
