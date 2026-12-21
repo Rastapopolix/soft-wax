@@ -64,6 +64,42 @@ static float snare_peak(void)                           /* a plain snare hit's l
     return m;
 }
 
+/* a splash, not a boing (Theo 2026-12-22): how alike the ringing is to itself 15 .. 60 ms later, its envelope evened out
+ * (1: the same twang again and again; the one 35 ms spring it was: 0.87 on RIM) */
+static float boing(int sn)
+{
+    static Spring S; static Drums D; static float y[44100], z[44100];
+    float m = 0.0f, e = 0.0f, e0 = 0.0f;
+    int n = 0, a = 2205, len = 33075;
+    drums_init(&D); D.sn = sn; spring_init(&S); S.amt = 0.7f; S.decay = 3.6f;
+    drums_spring(&D); drums_hit(&D, DR_SNARE, 1.0f);
+    while (n + BLOCK <= 44100) {
+        float t[BLOCK] = {0}, l[BLOCK] = {0}, r[BLOCK] = {0}, sl[BLOCK] = {0}, sr[BLOCK] = {0}, v[BLOCK] = {0};
+        D.thrown = t; drums_block(&D, l, r, 0, 0, BLOCK); spring_block(&S, t, sl, sr, v, BLOCK);
+        for (int i = 0; i < BLOCK; i++) y[n++] = sl[i];
+    }
+    spring_init(&S);                                    /* (its memory is the engine's too) */
+    for (int i = a - 1102; i < a + 1102; i++) e += y[i] * y[i];
+    for (int i = 0; i < len; i++) { z[i] = y[a + i] / sqrtf(e / 2204.0f + 1e-12f); e += y[a + i + 1102] * y[a + i + 1102] - y[a + i - 1102] * y[a + i - 1102]; if (e < 0.0f) e = 0.0f; e0 += z[i] * z[i]; }
+    for (int lag = 661; lag < 2646; lag++) { float c = 0.0f; for (int i = 0; i + lag < len; i++) c += z[i] * z[i + lag]; c = fabsf(c / e0); if (c > m) m = c; }
+    return m;
+}
+
+/* slammed (Theo 2026-12-22: splashier): the splash, 50 .. 100 ms after the hit, against its first 50 ms, SPRING amt */
+static float bloom(int sn, float amt)
+{
+    static Spring S; static Drums D; float a = 0.0f, b = 0.0f; int n = 0;
+    drums_init(&D); D.sn = sn; spring_init(&S); S.amt = amt; S.decay = 3.6f;
+    drums_spring(&D); drums_hit(&D, DR_SNARE, 1.0f);
+    while (n < 4410) {
+        float t[BLOCK] = {0}, l[BLOCK] = {0}, r[BLOCK] = {0}, sl[BLOCK] = {0}, sr[BLOCK] = {0}, v[BLOCK] = {0};
+        D.thrown = t; drums_block(&D, l, r, 0, 0, BLOCK); spring_block(&S, t, sl, sr, v, BLOCK);
+        for (int i = 0; i < BLOCK; i++, n++) *(n < 2205 ? &a : &b) += sl[i] * sl[i];
+    }
+    spring_init(&S);
+    return b / a;
+}
+
 int main(void)
 {
     static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
@@ -71,6 +107,10 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;
 
     ok(knob[K_SPRING] == 14 && knob[K_CRUSH] == 0 && knob[K_HALO] == 0 && K_MAX[K_SPRING] == 20 && !sw_spare(K_SPRING), "power-on: SPRING 14 (COLOUR's others off), 0 to 20, a setting");
+    for (int k = 0; k < SN_TYPES; k++) {
+        float b = boing(k); printf("SNARE %d: its spring like itself a pass later: %.2f\n", k, b);
+        ok(b < 0.6f, "the spring splashes: no one twang repeated");
+        ok(bloom(k, 0.7f) > 1.0f, "and swells after the hit: the splash louder at 50 .. 100 ms than in its first 50"); }
     ok(PG_COLOUR * 4u + 3u == K_SPRING && !strcmp(K_NAME[K_SPRING], "SPRING") && !strcmp(K_SHORT[K_SPRING], "SPRG") && HELP[K_SPRING][0], "COLOUR's KNOB 4, named, with help");
     ok(K_ID[K_SPRING] == 142u && K_MAX[K_DR_THROW] == TH_SPRING, "its preset ID: 142 (claimed); THROW TO's fourth: SPRING");
     { char v[16]; knob[K_DR_THROW] = TH_SPRING; frame(); sw_val_text(K_DR_THROW, v); ok(!strcmp(v, "SPRING"), "THROW TO shows SPRING"); }
