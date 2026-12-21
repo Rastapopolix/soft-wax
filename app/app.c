@@ -811,6 +811,12 @@ static void ev_put(uint32_t type, uint32_t arg)
 
 static volatile uint32_t sw_restart;                   /* PLAY pressed: the audio starts the bar at its top */
 static volatile uint32_t sw_groove, sw_root = 48u;     /* PLAY: the groove (PATTERN) at 110 BPM on the last root played */
+static void sw_brake(void)                              /* the BRAKE: the record slows to a stop over a beat, PLAY off */
+{
+    rv_brake_s = 0.001f * (float)(br_len = sw_br_len());
+    br_on = 1; br_ms = fm1_ms; br_b = 1.0f;
+    sw_groove = 0; ev_put(EV_RELEASE, 0);
+}
 static int sw_live(void) { return !sw_groove || knob[K_PATTERN] == PAT_HAND; }   /* keys and MIDI notes stab (stopped, or HAND) */
 static uint32_t sw_rev;
 static volatile uint8_t sw_cc_knob[K_COUNT];            /* the audio's CCs for the main loop: value + 1 */
@@ -2334,11 +2340,8 @@ static void app_frame(uint32_t m)
         fm1_led_key(SW_BTN_OCTDN, on); fm1_led_key(SW_BTN_OCTUP, sw_oct > 0);
     }
     fm1_led_key(SW_BTN_PLAY, (int)sw_groove);
-    if ((press >> SW_BTN_PLAY) & 1u && sv_held && sw_groove) {   /* SAVE + PLAY: the BRAKE */
-        rv_brake_s = 0.001f * (float)(br_len = sw_br_len());
-        br_on = 1; br_ms = fm1_ms; br_b = 1.0f;
-        sw_groove = 0; ev_put(EV_RELEASE, 0);
-    } else if ((press >> SW_BTN_PLAY) & 1u) {           /* PLAY: the offbeat groove on and off */
+    if ((press >> SW_BTN_PLAY) & 1u && sv_held && sw_groove) sw_brake();   /* SAVE + PLAY: the BRAKE */
+    else if ((press >> SW_BTN_PLAY) & 1u) {           /* PLAY: the offbeat groove on and off */
         if (br_on) br_on = 0;                           /* (braking: the motor back on; the lines let go glide back) */
         sw_groove = !sw_groove;
         E.m.brake = 1.0f;
@@ -2369,8 +2372,9 @@ static void app_frame(uint32_t m)
                 else if (!(notes & bit) && mx_key == mv + 1u) { if (!mx_turned) mx_mute(mv); mx_key = 0; }
                 continue;
             }
-            if (mv >= MV_COUNT + MACROS) {                 /* DRUMS, BASS: mute or bring back */
-                if (down & bit) mu_to(mu_wants() ^ (mv == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS));
+            if (mv >= MV_COUNT + MACROS) {                 /* DRUMS: mute or bring back; the last: the BRAKE (Theo 2026-12-22: the
+                                                         * bass mute is MIXER's now) */
+                if (down & bit) { if (mv == MV_COUNT + MACROS) mu_to(mu_wants() ^ MU_DRUMS); else if (sw_groove) sw_brake(); }
                 continue;
             }
             if (mv >= MV_COUNT && mv < MV_COUNT + MACROS) {    /* a macro key: held, its knobs move */
@@ -2657,8 +2661,9 @@ static void app_frame(uint32_t m)
         } else if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
                              (i == MV_SPEED && (sp_key || (ln_held() && (ln_st(0) || ln_st(1) || ln_st(2) || ln_st(3))))) ||   /* (SPEED: a line off its pitch) */
                              (i == MV_THROW && (E.throw_armed || E.drums.throw_armed || E.drums.spring_armed));   /* (THROW: while a throw waits) */
-        else if (i >= MV_COUNT + MACROS) {
-            uint32_t b = i == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS;
+        else if (i > MV_COUNT + MACROS) on = br_on;    /* (BRAKE: lit while it slows) */
+        else if (i == MV_COUNT + MACROS) {
+            uint32_t b = MU_DRUMS;
             on = mu_pend && ((mu_want ^ mu_on) & b) ? (fm1_ms >> 6) & 1u : (mu_on & b) != 0u;
         } else {
             uint32_t j;

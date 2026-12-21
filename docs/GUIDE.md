@@ -130,9 +130,9 @@ many notes as the engine's NOTES allows.
 | 5 (D#) | OP5 | **PURGE** | The delay fades out and empties. With **SAVE** held: INIT (see below). |
 | 6-9 | OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
-| 11 (F#) | (none, the last) | **BASS** | The same for the bass. |
+| 11 (F#) | (none, the last) | **BRAKE** | The record slows to a stop over a beat and PLAY stops, as SAVE + PLAY does. Lit while it slows. (To mute the bass: MIXER mode, below.) |
 
-**Mutes** leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
+**Mutes** (this one, and MIXER mode's) leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
 rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once
 ([MIDI](#midi)).
 
@@ -146,7 +146,7 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 | Mutes | STAB | PAD | BASS | KICK | SNARE | HATS | PERC | LINE A | LINE B | LINE C | LINE D |
 
 - **A tap** mutes the sound, or brings it back, as the key comes up. A key is **lit while its sound plays**.
-- **The bass and the four drums** wait for the next bar line, as the DRUMS and BASS keys do: the key blinks while it
+- **The bass and the four drums** wait for the next bar line, as the DRUMS key does: the key blinks while it
   waits. **STAB, PAD and the lines** go at once.
 - **A mute stops new sound**, both what you hear and what goes into the echoes; what's already in the echoes rings on,
   as on a dub mixer. A muted STAB is cut where it sounds, and sends no MIDI chords; the pad still follows the chords.
@@ -155,7 +155,7 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
   MIX page), from any page, without muting it. The lines have no level of their own.
 - The white keys still play chords. The corner shows `KEYS MIX` or `KEYS PLAY` as you turn. OCT+ and a key shows its
   card in this mode too.
-- The mode isn't kept: PLAY at power-on. The mutes (but the lines') aren't kept either, as the DRUMS and BASS keys'.
+- The mode isn't kept: PLAY at power-on. The mutes (but the lines') aren't kept either, as the DRUMS key's.
 
 ## Buttons and knobs
 

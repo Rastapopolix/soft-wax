@@ -105,7 +105,7 @@ static uint32_t help_wrap(const char *s)
 /* OCT+ held and a black key pressed: what that key does, under the label printed on the FM-1 (Theo: find a key
  * without the manual). In the keys' order: THROW HOLD REVERSE SPEED PURGE, the four macros, DRUMS, BASS */
 static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVERSE", "OP4: SPEED", "OP5: PURGE",
-    "OP6: SPIRAL", "PIT: FILTER", "GLO: SPACE", "MONO: DARK", "POLY: DRUMS", "LAST: BASS"};
+    "OP6: SPIRAL", "PIT: FILTER", "GLO: SPACE", "MONO: DARK", "POLY: DRUMS", "LAST: BRAKE"};
 static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
@@ -114,7 +114,7 @@ static const char *const KEY_HELP[11] = {
     "The echoes fade out and the delay empties. With SAVE held: INIT, the power-on sound.",
     "", "", "", "",                                     /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
-    "Mutes the bass, or brings it back."};
+    "The BRAKE: the record slows to a stop over a beat, PLAY off (as SAVE + PLAY). The bass mute: MIXER, on ALGORITHM."};
 static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */
 {
     if (km == KM_MIXER) {                               /* MIXER: the key's sound */
