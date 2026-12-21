@@ -27,7 +27,7 @@ void bass_duck(Bass *b) { b->duck_to = 1.0f; }
 SW_HOT void bass_block(Bass *b, float *L, float *R, int n)
 {
     const float ka = 1.0f - fm_expf(-1.0f / (0.004f * SR)), kr = 1.0f - fm_expf(-1.0f / (0.03f * SR));
-    const float t = clampf(b->tone, 0.0f, 1.0f), klp = 1.0f - fm_expf(-6.2831853f * 200.0f * fm_exp2f(2.6f * t) / SR);
+    const float t = clampf(b->tone + 0.5f * b->mt, 0.0f, 1.0f), klp = 1.0f - fm_expf(-6.2831853f * 200.0f * fm_exp2f(2.6f * t) / SR);
     const float oct = 0.1f + 0.3f * t;
     const float kda = 1.0f - fm_expf(-1.0f / (0.002f * SR)), kdr = fm_expf(-1.0f / (0.06f * SR));
     if (b->gate <= 0.0f && b->env < 1e-5f) { b->env = 0.0f; b->duck = b->duck_to = 0.0f; return; }   /* idle: nothing */

@@ -189,7 +189,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
 <tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes</td></tr>
 <tr><td><b>ARP</b></td><td>DRUMS, KIT, MIX, SENDS, VARY: the drums</td></tr>
-<tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2: the envelopes and the LFOs, all the chord's movement</td></tr>
+<tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement</td></tr>
 <tr><td><b>LFO</b></td><td>BASS, BASS 2, BASS 3, BSTEP: the bass</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT</td></tr>
 <tr><td><b>SEQ</b></td><td>GROOVE, LOOP, STEPS: the groove and the loop</td></tr>
@@ -202,7 +202,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <h2 id="the-pages">The pages</h2>
 <p>Each page has four knobs, KNOB 1 to KNOB 4 from left to right.</p>
 <p><b>The names:</b> a setting's name says which part it belongs to: <b>ECHO</b> for the delay (ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, ECHO TYPE), and likewise <b>BASS</b>, <b>PAD</b>, <b>DRUM</b>, <b>LFO 2</b>, <b>USB</b>. A name without a part acts on the chord itself (CUTOFF, RESO, DRIVE, ATTACK ..). That holds wherever the name shows: PERFORM's SETTING, FADERS' SETS, the help cards. <b>ECHO SEND</b> is how much of the chord goes into the delay; <b>FEEDBACK</b> is how much of each echo goes round again, so how long they last.</p>
-<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), LFO 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2), BASS DENSITY is BDNS, and PAD's start with <b>P</b> (POCT, PTCH, PTON, PMOV, PSWL).</p>
+<p>On the screen each setting shows four letters, and no two settings share them: the delay's start with <b>E</b> (ECUT, ERES, EDRV, ESND, ETYP), LFO 2's end in <b>2</b> (RAT2, DPT2, DST2, SHP2) and LFO 3's in <b>3</b>, BASS DENSITY is BDNS, and PAD's start with <b>P</b> (POCT, PTCH, PTON, PMOV, PSWL).</p>
 <h3 id="home-dub-the-riding-page">HOME: DUB (the riding page)</h3>
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
@@ -339,7 +339,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>LFO RATE</td><td>0.05 Hz to 12.8 Hz, then on into synced values: 1/16 to 8 BARS, locked to the bar.</td></tr>
 <tr><td>2</td><td>LFO DEPTH</td><td>How much.</td></tr>
-<tr><td>3</td><td>LFO DEST</td><td>The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: <b>E SEND</b> (ECHO SEND), <b>E FDBK</b> (FEEDBACK, never past its knob's top), <b>E CUT</b> (ECHO CUTOFF, +-2 octaves), <b>E RESO</b> (ECHO RESO); <b>REVERB</b> (its level); <b>RESO</b> (the synth filter's); <b>ATTACK</b> and <b>RELEASE</b> (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); <b>ENV AMT</b> (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves.</td></tr>
+<tr><td>3</td><td>LFO DEST</td><td>The synth's CUTOFF, PITCH, PAN, AMP, PW or INDEX; or the echoes: <b>E SEND</b> (ECHO SEND), <b>E FDBK</b> (FEEDBACK, never past its knob's top), <b>E CUT</b> (ECHO CUTOFF, +-2 octaves), <b>E RESO</b> (ECHO RESO); <b>REVERB</b> (its level); <b>RESO</b> (the synth filter's); <b>ATTACK</b> and <b>RELEASE</b> (the amp envelope's times, a quarter to four times as long at full depth: stabs that swell in and out, or tails that breathe); <b>ENV AMT</b> (the filter envelope's amount, +-2.5 octaves at full depth, so the stabs' filter snap opens and closes with the bar; it moves even from ENV AMT 0). Synced to bars, the echo ones make slow throws and sweeps by themselves. Then the other parts: <b>P TONE</b>, <b>P LEVEL</b> and <b>P PAN</b> (the pad's TONE, its level dipping from full, its place left to right), <b>B TONE</b> (the bass's TONE), <b>H SEND</b> and <b>S SEND</b> (the hats' and snare's sends into the echoes).</td></tr>
 <tr><td>4</td><td>LFO SHAPE</td><td>SINE (power-on, as it always was), TRI or S+H (sample and hold).</td></tr></table></div>
 <h3 id="env-again-lfo-2">ENV again: LFO 2</h3>
 <p>A second LFO, for example the cutoff on LFO and the pan here. Two LFOs on the same destination add up.</p>
@@ -349,6 +349,16 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>LFO 2 DEPTH</td><td>How much (0 at power-on).</td></tr>
 <tr><td>3</td><td>LFO 2 DEST</td><td>The same list as LFO DEST (PAN at power-on). Both LFOs on one destination add up.</td></tr>
 <tr><td>4</td><td>LFO 2 SHAPE</td><td>SINE, TRI or S+H (sample and hold).</td></tr></table></div>
+<h3 id="env-again-lfo-3">ENV again: LFO 3</h3>
+<p>A third, from the same list. It starts on the pad's TONE, so turning up its DEPTH makes the pad breathe open and shut. All three LFOs on one destination add up.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>LFO 3 RATE</td><td>As LFO RATE: free, then synced to the bar.</td></tr>
+<tr><td>2</td><td>LFO 3 DEPTH</td><td>How much (0 at power-on: off).</td></tr>
+<tr><td>3</td><td>LFO 3 DEST</td><td>The same list as LFO DEST (<b>P TONE</b> at power-on).</td></tr>
+<tr><td>4</td><td>LFO 3 SHAPE</td><td>SINE, TRI or S+H (sample and hold).</td></tr></table></div>
+<blockquote><p><b>Try this:</b> LFO 3 on <b>P TONE</b> at 4 BARS, DEPTH about 12, and on LFO 2 <b>H SEND</b> at 2 BARS: the pad opens and closes over the phrase while the hats drift in and out of the echoes.</p></blockquote>
+<p>A preset keeps LFO 3. Earlier Soft Wax builds load a preset without it, and an LFO 1 or 2 set to one of the six newer destinations comes up on ENV AMT there, the last of their list.</p>
 <h3 id="fx-surface">FX: SURFACE</h3>
 <p>The record player under everything: vinyl crackle and tape hiss, recorded from real records and tape, and the deck's own pitch movement, over the whole mix after the echoes and the reverb. SURFACE belongs to the FM-1, not to a sound: presets and INIT leave it, and it is kept at power-off once it has been left alone for a moment.</p>
 <div class="tbl"><table>

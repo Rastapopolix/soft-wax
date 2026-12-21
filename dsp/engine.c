@@ -58,6 +58,10 @@ SW_HOT void engine_side(Engine *e, int held)
     for (int i = 0; i < BLOCK; i++) { eb_wl[i] = 0.0f; eb_wr[i] = 0.0f; eb_ql[i] = 0.0f; eb_qr[i] = 0.0f; eb_xl[i] = 0.0f; eb_xr[i] = 0.0f; eb_pv[i] = 0.0f; }
     for (int i = 0; i < BLOCK; i++) eb_sp[i] = 0.0f;
     e->drums.thrown = eb_sp;
+    {   const float *o = e->chord.blk.out;              /* the LFOs on the other parts (chord_prep's, this block) */
+        e->drums.ms_sn = o[LD_SSEND - LD_COUNT]; e->drums.ms_ht = o[LD_HSEND - LD_COUNT]; e->bass.mt = o[LD_BTONE - LD_COUNT];
+        e->pad.mt = o[LD_PTONE - LD_COUNT]; e->pad.ml = o[LD_PLEVEL - LD_COUNT]; e->pad.mp = o[LD_PPAN - LD_COUNT];
+    }
     drums_block(&e->drums, eb_ql, eb_qr, eb_xl, eb_xr, BLOCK);     /* (eb_xl, eb_xr: the drums' sends, into the echoes) */
     EP_ADD(EP_DRUMS);
     if (e->drums.kick_hit) { e->drums.kick_hit = 0; e->bass.duck_to = 1.0f; }   /* the bass dips under each kick (bass_duck) */

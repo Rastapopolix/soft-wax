@@ -10,6 +10,7 @@ typedef struct {
     float level;                                          /* 0..1 */
     float hz, hz_to, ph, env, gate, lp, kg;               /* pitch now, its target, phase, envelope, gate, filter, glide */
     float tone;                                           /* 0 dark (the low-pass at 200 Hz) .. 1 bright (1.2 kHz, more octave) */
+    float mt;                                             /* an LFO on TONE, +-: engine_side's */
     int hold;                                             /* samples until the note lets go (0: held until bass_off) */
     float duck, duck_to;                                  /* the kick's dip: now, and where it heads (bass_duck) */
 } Bass;
