@@ -124,6 +124,42 @@ int main(void)
         }
         CHECK(p > 1 && 10 * log10(e / p + 1e-12) < -40, "snapped back to 0 ST: the loop is off by %.1f dB", 10 * log10(e / p + 1e-12));
     }
+    /* PING-PONG (Theo 2026-12-22): the reader bounces back and forth, turning short of the loop's join, never across it;
+     * its turns as smooth as plain HOLD's playing (sound still coming in, as when played); at SPEED its pitch both ways */
+    double ph_was = ph;                                 /* (the checks after: their sine where it was) */
+    for (int ch = 0; ch < 2; ch++) {
+        Line *l = &D.ln[0];
+        int flips = 0, at_join = 0, was, n, minph = 1 << 30, maxph = 0;
+        float plain;
+        hz = 300; ph = 0; fresh(ch, 0.4f); D.p.tape = D.p.flutter = 0.0f; play(1, 1);
+        D.p.l[0].hold = 1; play(1, 1); n = play(2, 1); plain = jump(n);   /* (plain HOLD: the sine's own corners) */
+        D.p.l[0].hold = 0; play(1, 1);
+        D.p.l[0].hold = 1; D.p.l[0].pong = 1; play(0.3f, 1);
+        was = l->pdir;
+        for (int b = 0; b < (int)(3.0f * 44100 / BLOCK); b++) {
+            float in[BLOCK], a[BLOCK], r[BLOCK];
+            for (int j = 0; j < BLOCK; j++) { in[j] = amp * (float)sin(ph); ph += 2 * M_PI * hz / 44100; }
+            delay_block(&D, in, in, a, r, BLOCK);
+            int p2 = ((l->w - l->pw - l->d0) % l->L + l->L) % l->L;
+            if (p2 < minph) minph = p2;
+            if (p2 > maxph) maxph = p2;
+            if (p2 < 48 || p2 > l->L - 48) at_join++;
+            if (l->pdir != was) { flips++; was = l->pdir; }
+        }
+        CHECK(flips >= 7 && flips <= 11, "PING-PONG, %s: a turn each ~0.33 s pass of a 0.4 s loop (%d in 3 s)", CHARACTER_NAME[ch], flips);
+        CHECK(!at_join, "%s: never at the loop's join (%d samples; phase %d .. %d of %d)", CHARACTER_NAME[ch], at_join, minph, maxph, l->L);
+        CHECK(maxph - minph > l->L * 3 / 4, "%s: over most of the loop (%d .. %d of %d)", CHARACTER_NAME[ch], minph, maxph, l->L);
+        n = play(2, 1);
+        CHECK(jump(n) < plain * 1.2f + 1e-4f, "%s: turns as smooth as plain HOLD (%.4f, plain %.4f)", CHARACTER_NAME[ch], jump(n), plain);
+        D.p.l[0].speed = 2.0f; play(0.5f, 1);
+        for (int k = 0; k < 2; k++) {                   /* each way: from just after a turn, between turns */
+            was = l->pdir; while (l->pdir == was) play(0.001f, 1);
+            play(0.08f, 1); n = play(0.06f, 1);         /* (the turn's speeding up done: 15 ms, five times) */
+            CHECK(fabsf(1200 * log2f(freq(n) / 600.0f)) < 10.0f, "%s: SPEED +12 ping-ponged, %s: 600 Hz (%.1f)", CHARACTER_NAME[ch], l->pdir > 0 ? "forwards" : "backwards", freq(n));
+        }
+        D.p.l[0].speed = 1.0f; D.p.l[0].pong = 0; D.p.l[0].hold = 0; play(0.2f, 0);
+    }
+    ph = ph_was;
     /* one line held, the others not: A's loop rings on with no input, B dies away; let go: A takes sound again */
     hz = 300;
     fresh(DC_TAPE, 0.3f); D.p.l[1].level = 1; D.p.l[1].pan = 1; D.p.l[0].hold = 1; play(1, 1);
@@ -352,6 +388,33 @@ int main(void)
         knob[K_LTIME] = SPEED_1; frames(2); CHECK(E.delay.p.l[0].snap == s0 + 1u && E.delay.p.l[0].speed == 1.0f, "+5 to 0: at once");
         knob[K_LTIME] = 5u; frames(2); knob[K_LTIME] = SPEED_1; frames(2); CHECK(E.delay.p.l[0].snap == s0 + 2u, "-5 to 0: at once");
         ln_hold[0] = 0; frames(2);
+    }
+    {   /* the app: HOLD/REV's HOLD+P and BURN+P; LINE ALL: SPEED moves every held line together, HOLD/REV sets all */
+        knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
+        knob[K_LREV] = 6; frames(2);
+        CHECK(ln_hold[0] && ln_pong[0] && !ln_burn[0] && E.delay.p.l[0].pong && !strcmp(val(K_LREV), "HOLD+P"), "KNOB 4 on HOLD+P: A held, ping-pong (%s)", val(K_LREV));
+        knob[K_LREV] = 7; frames(2);
+        CHECK(ln_pong[0] && ln_burn[0] && E.delay.p.l[0].burn && !strcmp(val(K_LREV), "BURN+P"), "BURN+P (%s)", val(K_LREV));
+        CHECK(strstr(REC.b_line[0], "B+P") != 0 && (REC.pong & 1u), "TIME's list: A B+P; the record: P (%s)", REC.b_line[0]);
+        knob[K_LINE] = 1; frames(2); knob[K_LREV] = 2; frames(2);   /* B: plain HOLD */
+        knob[K_LINE] = 4; frames(2);
+        CHECK(!strcmp(val(K_LINE), "ALL") && !strcmp(val(K_LSYNC), "-") && !strcmp(val(K_LREV), "MIXED"), "LINE ALL: SYNC -, HOLD/REV MIXED (%s, %s)", val(K_LSYNC), val(K_LREV));
+        ln_speed[1] = SPEED_1 + 2u; frames(2);                    /* (B at +7) */
+        knob[K_LTIME] = SPEED_1 + 3u; frames(2);                  /* ALL +12 */
+        CHECK(!strcmp(val(K_LTIME), "+12 ST") && fabsf(E.delay.p.l[0].speed - 2.0f) < 1e-4f && fabsf(E.delay.p.l[1].speed - exp2f(19.0f / 12.0f)) < 1e-4f,
+              "ALL +12: A 0 to +12, B +7 to +19 (%s; %.4f %.4f)", val(K_LTIME), E.delay.p.l[0].speed, E.delay.p.l[1].speed);
+        CHECK(strstr(REC.b_line[4], "ALL +12") != 0 && REC.b_sel == 4u, "TIME's list: ALL +12, picked (%s)", REC.b_line[4]);
+        knob[K_LTIME] = SPEEDS - 1u; frames(2);                   /* ALL +24 */
+        CHECK(fabsf(E.delay.p.l[1].speed - 4.0f) < 1e-4f, "+7 and +24: no more than +24 (%.4f)", E.delay.p.l[1].speed);
+        unsigned sn = E.delay.p.l[0].snap;
+        knob[K_LTIME] = SPEED_1; frames(2);
+        CHECK(E.delay.p.l[0].speed == 1.0f && E.delay.p.l[0].snap == sn + 1u, "ALL back to 0: A at its own pitch at once (a snap)");
+        knob[K_LREV] = 6; frames(2);
+        CHECK(ln_pong[0] && ln_pong[1] && ln_pong[2] && ln_pong[3] && ln_held() == 15u && !strcmp(val(K_LREV), "HOLD+P"), "ALL's HOLD/REV: all four HOLD+P (%s)", val(K_LREV));
+        knob[K_LTIME] = SPEED_1 + 1u; frames(2);                  /* (ALL +5) */
+        hold_down(); hold_up(); frames(2);
+        CHECK(!ln_held() && !ln_pong[0] && ln_all == SPEED_1, "HOLD tapped: all let go, no ping-pong left, ALL back to 0");
+        knob[K_LINE] = 0; ln_speed[1] = SPEED_1; frames(2);
     }
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;

@@ -269,10 +269,10 @@ after the last turn.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. |
+| 1 | LINE | Which line (A-D) the other three knobs set. Each line keeps its own. **ALL**, past D: TIME is every held line's SPEED at once, and HOLD/REV sets all four (SYNC reads -). |
 | 2 | TIME | SYNCED: 1/32 to 1 BAR, with triplets and dotted values. FREE: 20 ms up to about 1.3 s. LINE A: a ratio of line A's time, from `A 1:8` (an eighth of it) through `A 1:1` to `A 8:1` (eight times). A time too long for the line is halved until it fits, shown as `/2`. On a held line with CHARACTER on TAPE or RESAMP, this knob is **SPEED** instead (see below). |
 | 3 | SYNC | SYNCED to the tempo, FREE in milliseconds, or (lines B, C and D) **LINE A**: the line follows A's time by a ratio, as on a Samarkanda. Turning to LINE A starts at the ratio nearest the line's present time. Only the time follows A: feedback, level, HOLD and REVERSE stay the line's own. |
-| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has), **HOLD+R** (both), **BURN** (held, and worn a little more each pass: see below) or **BURN+R**. |
+| 4 | HOLD/REV | **NORMAL**, **REVERSE** (this line plays backwards), **HOLD** (this line loops what it has), **HOLD+R** (both), **BURN** (held, and worn a little more each pass: see below), **BURN+R**, **HOLD+P** (held and played back and forth: PING-PONG, below) or **BURN+P**. With LINE on ALL it reads **MIXED** while the lines differ. |
 
 #### Holding lines
 
@@ -298,6 +298,17 @@ faster or slower, and higher or lower (the dial reads SPD), in steps that fit th
 +19 and +24 semitones (octaves, fifths and fourths). Each line has its own, so four held lines can play one loop at
 four pitches. Turned back to 0 ST, the loop is at its own pitch at once and back in step with the beat (a short crossfade). REVERSE works with it. Letting the line go brings
 back its old time and resets its speed. On **DIGITAL**, TIME still sets a held loop's length, with no pitch change.
+
+**All held lines' SPEED at once.** Turn LINE past D to **ALL**: TIME then moves every held line's speed together, by
+the same steps, keeping the intervals between them: A at 0 and B at +7, turned to ALL +12, play at +12 and +19 (no
+line goes past +24 or -24). The list shows **ALL +12** under the four lines while it moves them. Each line's own SPEED
+still works on top; turning ALL back to 0 puts every line at its own again, at once. Once no line is held, ALL goes
+back to 0.
+
+**PING-PONG** (HOLD/REV on **HOLD+P** or **BURN+P**, TAPE or RESAMP): the held loop plays forwards, then backwards,
+then forwards again, turning just short of the loop's join, so the join is never heard. Each turn takes about 15 ms,
+a tape slowing to a stop and coming back, so it doesn't click. SPEED sets how fast it goes both ways. On the record the
+line shows **HP** (or **BP**), in the list **H+P**. Letting the line go ends it.
 
 The join of a held loop is faded over 10 ms, so it doesn't click. A held loop on TAPE or RESAMP keeps its length when
 the tempo changes. On the record, held lines show **H** (and **R** when reversed) beside their letters, and only their

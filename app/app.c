@@ -400,7 +400,7 @@ static const char *const K_NAME[K_COUNT] = {
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20,
     20, 20, 20, 20,
-    3, DIVS - 1, 1, 5,
+    4, DIVS - 1, 1, 7,                                  /* (LINE: A-D, ALL; HOLD/REV: to BURN+P) */
     1, 1, 1, 1,
     50, ROUTES - 1, DF_TYPES - 1, DC_TYPES - 1,
     ENG_TYPES - 1, CH_TYPES - 1, 3, 7,
@@ -701,7 +701,15 @@ static const int8_t SPEED_ST[SPEEDS] = {-24, -19, -17, -12, -7, -5, 0, 5, 7, 12,
 static uint8_t ln_div[4], ln_ms[4], ln_sync[4] = {1, 1, 1, 1}, ln_rev[4], ln_ratio[4] = {RATIO_1, RATIO_1, RATIO_1, RATIO_1};
 static uint8_t ln_burn[4];                              /* held and BURN: written back through the path each pass */
 static uint8_t ln_hold[4], ln_speed[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};     /* (not a preset's: the loop isn't either) */
-static uint8_t ln_speed_was[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};
+static int8_t ln_st_was[4];                             /* a held line's semitones as last given (0: back to 0, a snap) */
+static uint8_t ln_pong[4];                              /* held and PING-PONG: the loop played back and forth (HOLD+P, BURN+P) */
+static uint8_t ln_all = SPEED_1;                        /* TIME, LINE ALL: every held line's SPEED moved this far too, keeping
+                                                         * the steps between them (Theo 2026-12-22); 0 again once none is held */
+static int32_t ln_st(uint32_t i)                        /* line i's semitones heard: its SPEED and ALL's, -24 .. +24 */
+{
+    int32_t st = SPEED_ST[ln_speed[i] % SPEEDS] + SPEED_ST[ln_all % SPEEDS];
+    return st < -24 ? -24 : st > 24 ? 24 : st;
+}
 static unsigned ln_snap[4];                             /* SPEED turned back to 0 on a held line: counted, the delay jumps (Delay snap) */
 static uint32_t ln_mode, ln_play_shown;                 /* TIME's knob as it stands; HOLD/REV as last shown */
 static uint32_t ln_held(void) { return (uint32_t)(ln_hold[0] | ln_hold[1] << 1 | ln_hold[2] << 2 | ln_hold[3] << 3); }
@@ -743,8 +751,12 @@ static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too
         E.delay.p.l[i].hold = ln_hold[i]; E.delay.p.l[i].burn = ln_burn[i];
     }
 }
-/* HOLD/REV's value for line l: NORMAL, REVERSE, HOLD, HOLD+R, BURN, BURN+R */
-static uint8_t ln_play(uint32_t l) { return (uint8_t)(ln_rev[l] | (ln_hold[l] ? (ln_burn[l] ? 4u : 2u) : 0u)); }
+/* HOLD/REV's value for line l: NORMAL, REVERSE, HOLD, HOLD+R, BURN, BURN+R, HOLD+P, BURN+P (PING-PONG) */
+static uint8_t ln_play(uint32_t l) { return (uint8_t)(ln_hold[l] && ln_pong[l] ? (ln_burn[l] ? 7u : 6u) : ln_rev[l] | (ln_hold[l] ? (ln_burn[l] ? 4u : 2u) : 0u)); }
+static void ln_play_set(uint32_t l, uint32_t v)         /* line l to HOLD/REV's value v */
+{
+    ln_pong[l] = v >= 6u; ln_rev[l] = v < 6u && (v & 1u); ln_hold[l] = v >= 2u; ln_burn[l] = v == 4u || v == 5u || v == 7u;
+}
 static uint32_t ln_shown = 99u, ln_sync_shown, route_shown = 99u;
 static uint32_t ln_mode_of(uint32_t l)                  /* what line l's TIME is: SYNC's three, or a held line's SPEED */
 {
@@ -860,20 +872,21 @@ static void sw_apply(void)
         for (i = 0; i < 4u; i++) ln_div[i] = ln_div_of(ROUTE_LINES[route_shown][i][0]);
         ln_shown = 99u;
     }
-    {   /* TIME's knobs: the line LINE picks */
-        uint32_t l = knob[K_LINE] & 3u;
-        if (l != ln_shown) {
-            ln_shown = l;
-            K_MAX[K_LSYNC] = l ? LS_A : LS_TEMPO;
-            knob[K_LSYNC] = ln_sync[l]; knob[K_LREV] = ln_play(l);
-            ln_play_shown = knob[K_LREV]; ln_sync_shown = 99u;
+    {   /* TIME's knobs: the line LINE picks (ALL: SPEED moves every held line, HOLD/REV sets all four; no SYNC) */
+        uint32_t all = knob[K_LINE] >= 4u, l = all ? 0u : knob[K_LINE] & 3u;
+        if (knob[K_LINE] != ln_shown) {
+            ln_shown = knob[K_LINE];
+            K_MAX[K_LSYNC] = all ? 0u : l ? LS_A : LS_TEMPO;
+            knob[K_LSYNC] = all ? 0u : ln_sync[l]; knob[K_LREV] = ln_play(l);
+            ln_play_shown = knob[K_LREV]; ln_sync_shown = all ? 0u : 99u; ln_mode = 99u;
         }
         if (knob[K_LREV] != ln_play_shown) {
-            ln_rev[l] = knob[K_LREV] & 1u; ln_hold[l] = knob[K_LREV] >= 2u; ln_burn[l] = knob[K_LREV] >= 4u;
+            if (all) for (i = 0; i < 4u; i++) ln_play_set(i, knob[K_LREV]);
+            else ln_play_set(l, knob[K_LREV]);
         }
         knob[K_LREV] = ln_play(l);                      /* (the HOLD key may have moved it) */
         ln_play_shown = knob[K_LREV];
-        if (knob[K_LSYNC] != ln_sync_shown) {
+        if (!all && knob[K_LSYNC] != ln_sync_shown) {
             if (ln_sync_shown == 1u && !knob[K_LSYNC]) {    /* to FREE: from where SYNCED had it */
                 float ms = 1000.0f * DIV16[ln_div[l]] * sw_step_s, m = 0.0f;
                 uint8_t v = 0, top = ln_ms_max(l);
@@ -891,9 +904,9 @@ static void sw_apply(void)
             ln_sync[l] = knob[K_LSYNC]; ln_sync_shown = ln_sync[l];
             ln_mode = 99u;
         }
-        {   /* TIME's knob: what SYNC makes it, or a held line's SPEED */
-            uint32_t m = ln_mode_of(l);
-            uint8_t *at = m == LM_SPEED ? &ln_speed[l] : m == LS_A ? &ln_ratio[l] : m == LS_TEMPO ? &ln_div[l] : &ln_ms[l];
+        {   /* TIME's knob: what SYNC makes it, or a held line's SPEED (ALL: every held line's, moved together) */
+            uint32_t m = all ? LM_SPEED : ln_mode_of(l);
+            uint8_t *at = all ? &ln_all : m == LM_SPEED ? &ln_speed[l] : m == LS_A ? &ln_ratio[l] : m == LS_TEMPO ? &ln_div[l] : &ln_ms[l];
             if (m != ln_mode) {
                 ln_mode = m;
                 K_MAX[K_LTIME] = m == LM_SPEED ? (uint8_t)(SPEEDS - 1u) : m == LS_A ? (uint8_t)(RATIOS - 1u) : m == LS_TEMPO ? (uint8_t)(DIVS - 1) : ln_ms_max(l);
@@ -917,22 +930,27 @@ static void sw_apply(void)
         d->l[i].pan = ROUTE_LINES[r][i][2];
         d->l[i].fb = r == DM_CASCADE ? fb * (0.5f + 0.15f * (float)i) : fb;
         if (!ln_hold[i] && !ln_wants(i)) ln_speed[i] = SPEED_1;   /* (the next HOLD starts as the line plays; set while it waits: kept for it) */
-        d->l[i].speed = !ln_hold[i] || ln_speed[i] == SPEED_1 ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)SPEED_ST[ln_speed[i] % SPEEDS]);
-        d->l[i].hold = ln_hold[i];
-        if (ln_speed[i] != ln_speed_was[i]) {           /* (back to 0 while held: there at once; the BRAKE's spin-up still glides) */
-            if (ln_hold[i] && ln_speed[i] == SPEED_1) ln_snap[i]++;
-            ln_speed_was[i] = ln_speed[i];
+        {
+            int32_t st = ln_st(i);
+            d->l[i].speed = !ln_hold[i] || !st ? 1.0f : fm_exp2f((1.0f / 12.0f) * (float)st);
+            if (st != ln_st_was[i]) {                   /* (back to 0 while held: there at once; the BRAKE's spin-up still glides) */
+                if (ln_hold[i] && !st) ln_snap[i]++;
+                ln_st_was[i] = (int8_t)st;
+            }
         }
+        d->l[i].hold = ln_hold[i];
         d->l[i].snap = ln_snap[i];
         if (br_on) {                                    /* BRAKE: caught, slowing; heard to the last fifth, then gone */
             d->l[i].hold = 1;
             d->l[i].speed *= fm_maxf(br_b, 0.02f);
             d->l[i].level *= sw_kv[K_CHARACTER] == DC_DIGITAL ? br_b : fm_minf(1.0f, br_b * 5.0f);
         }
-        if (!ln_hold[i]) ln_burn[i] = 0;                /* (let go: the next HOLD starts plain) */
+        if (!ln_hold[i]) ln_burn[i] = ln_pong[i] = 0;   /* (let go: the next HOLD starts plain) */
         d->l[i].burn = ln_burn[i];
+        d->l[i].pong = ln_pong[i] && kv[K_CHARACTER] != DC_DIGITAL;   /* (DIGITAL: a held loop is its TIME, no reader to bounce) */
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
+    if (!ln_held() && !ln_want()) ln_all = SPEED_1;     /* (none held: ALL back to 0) */
     d->mode = r == RT_PINGPONG ? DM_DUAL : r == RT_ADRIFT ? DM_ADRIFT : (int)r;   /* PING-PONG: DUAL's A-B pair alone */
     E.m.send = 0.02f * sw_kf[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * sw_kf[K_ECHO_TONE]);
@@ -1273,11 +1291,17 @@ static void sw_hz(char *v, float hz)                    /* 800HZ, 2.3K, 12K: fiv
     } else fmt_int(v, (int32_t)(h / 1000u));
     str_cpy(v + str_len(v), "K", 2);
 }
+static void ln_all_text(char *v)                        /* LINE ALL's SPEED: how far every held line is moved, +12 ST */
+{
+    int32_t st = SPEED_ST[ln_all % SPEEDS];
+    if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
+    str_cpy(v + str_len(v), " ST", 4);
+}
 static void ln_text(uint32_t l, char *v)                /* line l's TIME: 1/8D, A 1:2, 350MS, +7 ST */
 {
     uint32_t m = ln_mode_of(l);
-    if (m == LM_SPEED) {                                /* semitones from the loop as it was caught */
-        int32_t st = SPEED_ST[ln_speed[l] % SPEEDS];
+    if (m == LM_SPEED) {                                /* semitones from the loop as it was caught (ALL's too) */
+        int32_t st = ln_st(l);
         if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
         str_cpy(v + str_len(v), " ST", 4);
         return;
@@ -1402,11 +1426,13 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_PATTERN: n = PAT_NAME[k < PATTERNS ? k : 0u]; break;
     case K_SWING: fmt_int(v, 50 + 2 * (int32_t)k); str_cpy(v + str_len(v), "%", 2); return;
     case K_GATE: n = (knob[K_PATTERN] == PAT_ONE ? GATE_ONE_NAME : GATE_NAME)[k & 3u]; break;
-    case K_LINE: v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
-    case K_LSYNC: n = k == LS_A ? "LINE A" : k ? "SYNCED" : "FREE"; break;
-    case K_LREV: n = k == 5u ? "BURN+R" : k == 4u ? "BURN" : k == 3u ? "HOLD+R" : k == 2u ? "HOLD" : k ? "REVERSE" : "NORMAL"; break;
+    case K_LINE: if (k >= 4u) { n = "ALL"; break; } v[0] = (char)('A' + (k & 3u)); v[1] = 0; return;
+    case K_LSYNC: n = knob[K_LINE] >= 4u ? "-" : k == LS_A ? "LINE A" : k ? "SYNCED" : "FREE"; break;
+    case K_LREV:
+        if (knob[K_LINE] >= 4u && (ln_play(1) != k || ln_play(2) != k || ln_play(3) != k)) { n = "MIXED"; break; }   /* (ALL, not all alike) */
+        n = k == 7u ? "BURN+P" : k == 6u ? "HOLD+P" : k == 5u ? "BURN+R" : k == 4u ? "BURN" : k == 3u ? "HOLD+R" : k == 2u ? "HOLD" : k ? "REVERSE" : "NORMAL"; break;
     case K_LON_A: case K_LON_B: case K_LON_C: case K_LON_D: n = k ? "ON" : "OFF"; break;
-    case K_LTIME: ln_text(knob[K_LINE] & 3u, v); return;
+    case K_LTIME: if (knob[K_LINE] >= 4u) { ln_all_text(v); return; } ln_text(knob[K_LINE] & 3u, v); return;
     case K_FB_FILTER: n = FB_FILTER_NAME[k]; break;
     case K_CHARACTER: n = CHARACTER_NAME[k]; break;
     case K_CHORD: n = CHORD_NAME[k]; break;
@@ -1610,7 +1636,8 @@ static void sw_big_label(void)
             n = str_len(t);
             if (sp) t[n - 3u] = 0;                      /* (no room for ST) */
             b[0] = (char)('A' + j); b[1] = ' '; b[2] = 0;
-            if (sp && ln_burn[j]) str_cpy(b + 2, sw_rev || ln_rev[j] ? "B+R " : "BURN ", 6);
+            if (sp && ln_pong[j]) str_cpy(b + 2, ln_burn[j] ? "B+P " : "H+P ", 6);   /* (PING-PONG) */
+            else if (sp && ln_burn[j]) str_cpy(b + 2, sw_rev || ln_rev[j] ? "B+R " : "BURN ", 6);
             else if (sp) str_cpy(b + 2, sw_rev || ln_rev[j] ? "H+R " : "HOLD ", 6);
             else if (ln_wants(j)) str_cpy(b + 2, ln_burn[j] ? (sw_rev || ln_rev[j] ? "BR " : "B ") : sw_rev || ln_rev[j] ? "HR " : "H ", 4);     /* (DIGITAL) */
             else if (sw_rev || ln_rev[j]) str_cpy(b + 2, "R ", 3);
@@ -1619,9 +1646,16 @@ static void sw_big_label(void)
             str_cpy(b + str_len(b), t, 12u - str_len(b));
             if (str_len(b) > w) w = str_len(b);
         }
-        for (j = 0; j < 4u; j++)                        /* as wide as each other: the letters one under another */
-            while (str_len(REC.b_line[j]) < w) str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), " ", 2);
-        REC.b_sel = knob[K_LINE] & 3u;
+        REC.b_line[4][0] = 0;                           /* ALL: on its line, or while it moves them */
+        if (knob[K_LINE] >= 4u || ln_all != SPEED_1) {
+            char t[12];
+            ln_all_text(t); t[str_len(t) - 3u] = 0;
+            str_cpy(REC.b_line[4], "ALL ", 5); str_cpy(REC.b_line[4] + 4, t, 8);
+            if (str_len(REC.b_line[4]) > w) w = str_len(REC.b_line[4]);
+        }
+        for (j = 0; j < 5u; j++)                        /* as wide as each other: the letters one under another */
+            while (REC.b_line[j][0] && str_len(REC.b_line[j]) < w) str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), " ", 2);
+        REC.b_sel = knob[K_LINE] >= 4u ? 4u : knob[K_LINE] & 3u;
         str_cpy(REC.b_foot, "HOLD + KNOB 1-4", 16);
         return;
     }
@@ -1739,6 +1773,7 @@ static void sw_draw(void)
     REC.hold = (uint8_t)ln_held();
     REC.burn = (uint8_t)(ln_burn[0] | ln_burn[1] << 1 | ln_burn[2] << 2 | ln_burn[3] << 3);
     REC.rev = (uint8_t)(sw_rev ? 15u : (uint32_t)(ln_rev[0] | ln_rev[1] << 1 | ln_rev[2] << 2 | ln_rev[3] << 3));
+    REC.pong = (uint8_t)(ln_pong[0] | ln_pong[1] << 1 | ln_pong[2] << 2 | ln_pong[3] << 3);
     REC.purge = (uint8_t)(E.delay.purge != 0);
     REC.muted = (uint8_t)(!knob[K_LON_A] | !knob[K_LON_B] << 1 | !knob[K_LON_C] << 2 | !knob[K_LON_D] << 3);
     {   /* the page the knobs are on, large; the load only while it is high (always on ABOUT) */

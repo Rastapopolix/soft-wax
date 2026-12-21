@@ -120,15 +120,23 @@ static SW_HOT void held(Line *l, const LineParams *lp, float tgt, float gl)
         l->L = (int)(tgt + 0.5f); if (l->L < 2 * HOLD_LO) l->L = 2 * HOLD_LO;
         l->d0 = (int)l->d; l->fr = l->d - (float)l->d0;
         l->rate = lp->rev ? -1.0f : 1.0f;
+        l->pw = l->w; l->pdir = lp->rev ? -1 : 1;
     }
     if (lp->snap != l->snap) {                          /* SPEED back to 1: the loop's pitch at once, in step (Theo: it glided) */
         l->snap = lp->snap;
-        if (lp->speed == 1.0f && !lp->rev && l->xf >= 1.0f) {
+        if (lp->speed == 1.0f && !lp->rev && !lp->pong && l->xf >= 1.0f) {
             l->dold = l->d; l->xf = 0.0f;               /* (the old place fades out, as DIGITAL's time change) */
             l->d0 = l->L; l->fr = 0.0f; l->rate = 1.0f; l->d = (float)l->L;
         }
     }
-    if (lp->speed == 1.0f && !lp->rev) {
+    if (lp->pong) {                                     /* PING-PONG: turn short of the join, by the turn's own run and its fade */
+        int ph = (l->w - l->pw - l->d0) % l->L, m = (int)((0.012f + 0.02f * lp->speed) * DR) + 64;
+        if (ph < 0) ph += l->L;                         /* (the loop's phase: 0 and L its join) */
+        if (m > l->L / 4) m = l->L / 4;
+        if (l->pdir > 0 && ph > l->L - m) l->pdir = -1;
+        else if (l->pdir < 0 && ph < m) l->pdir = 1;
+        want = (float)l->pdir * lp->speed;
+    } else if (lp->speed == 1.0f && !lp->rev) {
         float e = (float)l->L - l->d;
         if (e > 0.5f * (float)l->L) e -= (float)l->L;
         want = 1.0f - clampf(e * gl, -0.5f, 0.5f);
@@ -141,7 +149,7 @@ static SW_HOT void held(Line *l, const LineParams *lp, float tgt, float gl)
     if (l->age < (int)DR) l->age++;
     /* round the loop. A slow reader goes back only once its place there is clear of the join's fade (or the line is full) */
     if (l->d0 < HOLD_LO) l->d0 += l->L;
-    else if (l->d0 >= HOLD_LO + l->L && (lp->rev || (lp->speed != 1.0f &&
+    else if (l->d0 >= HOLD_LO + l->L && (lp->rev || lp->pong || (lp->speed != 1.0f &&
              (l->age - (l->d0 - l->L) > (int)(0.012f * DR) || l->d0 >= l->len - 2 * HOLD_LO)))) l->d0 -= l->L;
     l->d = (float)l->d0 + l->fr;
 }
@@ -182,7 +190,7 @@ static SW_HOT void tick(Delay *d, float inl, float inr, float *ol, float *or_)
         off = fm_maxf(off + (loose ? clampf(wob, -42.5f, 42.5f) : clampf(wob, -0.45f * off, 0.45f * off)), 2.0f);   /* (short echoes: less room; held: no deeper than before, HOLD_LO) */
         float x;
         if (loose) off = fm_minf(off, (float)(l->len - 4));
-        if (lp->rev && !(loose && l->hk >= 1.0f)) {
+        if (lp->rev && !lp->pong && !(loose && l->hk >= 1.0f)) {
             /* the last `d` samples played backwards: two heads half a window apart, crossfaded (triangles) */
             l->rev_ph += 1.0f; if (l->rev_ph >= l->d) l->rev_ph -= l->d;
             float a = l->rev_ph / l->d, b = a + 0.5f; if (b >= 1.0f) b -= 1.0f;
