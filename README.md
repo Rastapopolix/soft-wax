@@ -76,6 +76,8 @@ contrast.
 
 **Done**
 - A simulator in the browser: the whole firmware on the project page (#63)
+- The simulator's SAVE and LOAD PRESETS: the install page's `.syx` file, so a sound shaped in the browser restores to
+  the FM-1, and the other way round. The backup's own SysEx, no new protocol
 - One naming pass: every setting in the delay starts with ECHO, each name means one thing
 - USB audio from a computer into the delay (USB IN)
 - Power-on animation: an ensō drawn in one stroke
@@ -96,11 +98,6 @@ contrast.
   the dub moves and macros. The LOOP records the voicings (three a loop)
 
 **After 1.0**
-- The simulator opens and saves the install page's preset file (`.syx`): shape a sound in the browser with a mouse
-  and the whole screen, then restore it to the FM-1, or the other way round. It's also a way to share sounds. It uses
-  the backup's SysEx, so no new firmware protocol. Not a full web editor: that would be a second map of every
-  setting to keep in step. Sooner if testers ask to share sounds.
-
 - Tighten the sound engines. Every engine has to earn its place, and where two overlap they are merged or one goes,
   so the CHORD and EDIT pages stay short. The same test for every page and setting: does it deepen the stab and its
   echoes, or add a second thing to do?
