@@ -50,6 +50,7 @@ void pad_retune(Pad *p, const float *notes, int n);       /* the chord's notes c
 void pad_hold(Pad *p);                                    /* a chord still held: it keeps on */
 void pad_off(Pad *p);                                     /* let go: it swells out */
 int  pad_count(const Pad *p);                             /* the notes sounding (not fading) */
+void pad_cut(Pad *p);                                     /* silent now, every note (PRESET LOAD MIX: once faded) */
 void pad_shed(Pad *p, int max);                           /* down to max notes now (an overload), the highest go */
 void pad_room(Pad *p, int room);                          /* room back after an overload: the chord's notes back in */
 void pad_block(Pad *p, float *L, float *R, float *rv, int n);   /* adds into L, R and its send into rv (mono) */

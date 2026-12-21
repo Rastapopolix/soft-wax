@@ -219,6 +219,11 @@ int chord_count(const Chord *c)
 }
 /* too little time: let go of fading notes, the oldest first (as CHOKE does, in ~5 ms), until max sound. A note that is
  * held, or the last stab's, is never taken. How many went */
+void chord_cut(Chord *c)
+{
+    for (int k = 0; k < VOICES; k++) if (c->v[k].on) { c->v[k].choke = 1; env_gate(&c->v[k].amp, 0); }
+}
+
 int chord_shed(Chord *c, int max)
 {
     int gone = 0;

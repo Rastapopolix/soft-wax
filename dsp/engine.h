@@ -33,6 +33,7 @@ typedef struct {
     Spring spring;          /* SPRING: a thrown snare splash, dry, and a little into the reverb */
     Tape tape;
     Drums drums;            /* dry, beside the chord: into the tape stage; their sends into the delay, not the reverb */
+    Drums *old;             /* PRESET LOAD MIX: the last preset's kit, playing on under the new one a while (0: none) */
     Bass bass;              /* dry too: the sub under the chords */
     Pad pad;                /* dry, and into the reverb: the chord held under the stabs */
     MixParams m;

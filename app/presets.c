@@ -499,7 +499,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1);   /* (older builds: 1 = DAY) */
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4) */
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[K_MO_CLOCK + i] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
     im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
     im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
@@ -564,7 +564,9 @@ static void pr_boot(void)
     if (!flash_ok) return;
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
-    sw_day = im[14] == 1u; sw_vinyl = im[14] != 0xFFu && !(im[14] & 1u) ? (uint8_t)((im[14] >> 1) % VINYLS) : 0u;
+    {   uint32_t b = im[14] == 0xFFu ? 0u : im[14];     /* (the look; PRESET LOAD: bits 3, 4, 0 in an image from before it) */
+        sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : 0u; knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
+    }
     pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
     int16_t rec[14];                                    /* PARTS' log records: the last value of each (-1: none) */
     uint32_t old = !im[PR_MP] || im[PR_MP] == 0xFFu;    /* (an image from before PARTS: NOTES and BASS CH, pr_migrate) */
@@ -582,6 +584,7 @@ static void pr_boot(void)
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
+        else if ((v & 0xFCu) == 0x14u) knob[K_PR_MODE] = (uint8_t)(v & 3u);   /* PRESET LOAD (older builds: not read) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
         else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
         else if (v == 0x48u) im[PR_MO + 1u] = (uint8_t)(4u + 1u);   /* (+PAD) */
@@ -654,6 +657,8 @@ static int pr_put_slot(uint32_t slot, const uint8_t *packed)   /* the sector wit
     pr_seal(im);
     return pr_write(im);
 }
+static uint8_t cmp_a[PR_SLOT_LEN] SW_POOL, cmp_b[PR_SLOT_LEN] SW_POOL;   /* COMPARE: as loaded or saved; yours meanwhile */
+static uint8_t cmp_have, cmp_on, px_wait;
 static int pr_save(uint32_t slot)
 {
     if (slot >= PR_SLOTS || !flash_ok) return 0;
@@ -671,6 +676,7 @@ static int pr_save(uint32_t slot)
     }
     pr_pend = -1;
     if (!pr_put_slot(slot, 0)) return 0;
+    pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;          /* (COMPARE: this is the saved sound now) */
     pr_used |= 1u << slot;
     return 1;
 }
@@ -759,26 +765,79 @@ static void pr_sysex(void)                               /* main loop (pr_frame)
     while (pr_bk_out < PR_BK_N && so_w - so_r + 24u <= SXQ) pr_chunk_out(pr_bk_out++);   /* (24 packets a chunk: as there is room, never waiting) */
 }
 
+/* PRESET LOAD (LANES, the device's; Theo 2026-12-22): how a preset comes in while PLAY runs. CUT at once, as ever. BAR
+ * on the next bar line. GLIDE on the bar line too, the dials sliding from where they were over that bar (lists jump).
+ * MIX on the bar line, the stabs, bass and pad faded out over the bar's last beat (px_xg) and cut there (EV_XCUT), the
+ * old kit playing on under the new drums and fading over two bars (d2). Stopped: at once (GLIDE over 2 s). The swap is
+ * made by the main loop up to ~23 ms before the line (its frames are 16 ms), or at once if a frame came late */
+static uint32_t px_slot, px_bar;
+static void px_take(uint32_t slot)                      /* the load itself (a built-in sound; an empty slot: INIT) */
+{
+    if (slot >= PR_SLOTS) { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
+    else if (pr_used >> slot & 1u) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+    else { un_init(); pr_msg = PM_INIT; }
+    pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;
+    pr_msg_ms = fm1_ms;
+}
+static void px_glide(uint32_t ms) { memcpy(gl_from, sw_kf, sizeof gl_from); gl_ms = fm1_ms; gl_len = ms ? ms : 1u; gl_on = 1; }
+static uint32_t px_left(void)                           /* samples to the next bar line */
+{
+    uint32_t f = sw_f16, q = sw_q8 < f ? sw_q8 : f;
+    return ((15u - (sw_step & 15u)) * f + (f - q)) >> 8;
+}
+static void px_frame(void)
+{
+    uint32_t mode, left, beat;
+    if (!px_wait) return;
+    mode = knob[K_PR_MODE] < PX_MODES ? knob[K_PR_MODE] : PX_CUT;
+    left = px_left(); beat = (4u * sw_f16) >> 8;
+    if (!sw_groove || (int32_t)(sw_bars - px_bar) >= 0 || (sw_bars + 1u == px_bar && left < 1000u)) {
+        if (mode == PX_GLIDE) px_glide((uint32_t)((float)(16u * sw_f16) * (1000.0f / (256.0f * 44100.0f))));
+        if (mode == PX_MIX) {                           /* the old kit as it is, its hits from its settings now */
+            dr_now(&d2_set); memcpy(&d2, &E.drums, sizeof d2);
+            d2.thrown = 0; d2_lvl = E.drums.level; d2_bar = px_bar; d2_pend = 0;
+            ev_put(EV_XCUT, d2_set.bank && sw_groove && !(mu_on & MU_DRUMS) ? 1u : 0u);
+        }
+        px_wait = 0; px_xg = 1.0f;
+        px_take(px_slot);
+    } else if (mode == PX_MIX && sw_bars + 1u == px_bar)   /* the bar before: its last beat fades them out */
+        px_xg = left >= beat ? 1.0f : left < 1500u ? 0.0f : (float)(left - 1500u) / (float)(beat - 1500u);
+}
+
 /* the PRESETS page (main loop, before the knobs are read): LOAD and SAVE turned right, POWER ON turned */
 static void pr_frame(void)
 {
+    static uint8_t mode_kept = 0xFF;
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
     if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
     pr_pend_frame();
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
-    if (knob[K_PR_LOAD]) {
-        uint32_t again = now - turn_ms < 250u;
-        knob[K_PR_LOAD] = 0; turn_ms = now;
-        if (!again) {                                   /* (an empty slot: INIT, Theo 2026-12-22; UNDO takes it back) */
-            if (!own) { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
-            else if (pr_used >> slot & 1u) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
-            else { un_init(); pr_msg = PM_INIT; }
+    if (mode_kept == 0xFF) mode_kept = knob[K_PR_MODE];
+    else if (knob[K_PR_MODE] != mode_kept) { mode_kept = knob[K_PR_MODE]; pr_note(0x14u | mode_kept); }
+    if (knob[K_PR_LOAD] != 1u) {                       /* right: LOAD; left: COMPARE */
+        uint32_t again = now - turn_ms < 250u, right = knob[K_PR_LOAD] > 1u;
+        knob[K_PR_LOAD] = 1; turn_ms = now;
+        if (again) {}
+        else if (right) {                               /* (an empty slot: INIT, Theo 2026-12-22; UNDO takes it back) */
+            uint32_t mode = knob[K_PR_MODE] < PX_MODES ? knob[K_PR_MODE] : PX_CUT;
+            if (mode == PX_CUT || !sw_groove) {
+                if (mode == PX_GLIDE) px_glide(2000u);
+                px_take(slot);
+            } else { px_wait = 1; px_slot = slot; px_bar = sw_bars + 1u; pr_msg = PM_ATBAR; }
+            pr_msg_ms = fm1_ms;
+            sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
+        } else if (cmp_have && !px_wait) {              /* COMPARE: the sound as loaded or saved, then yours again */
+            uint16_t key[K_FD_SLOT];
+            pr_keys(key);
+            if (!cmp_on) { pr_pack(cmp_b); pr_unpack(cmp_a, key); cmp_on = 1; pr_msg = PM_SAVEDV; }
+            else { pr_unpack(cmp_b, key); cmp_on = 0; pr_msg = PM_EDITED; }
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }
     }
+    px_frame();
     if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;

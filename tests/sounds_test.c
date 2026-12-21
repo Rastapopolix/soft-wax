@@ -53,7 +53,7 @@ int main(int argc, char **argv)
             knob[K_PR_SLOT] = (uint8_t)(7u + t); app_frame(fm1_ms += 17);
             sw_val_text(K_PR_SLOT, nm);
             if (nm[0] != (char)('A' + t)) { bad = 1; printf("FAIL %s: SLOT reads %s\n", SOUNDS[t].name, nm); }
-            knob[K_PR_LOAD] = 1; app_frame(fm1_ms += 300);
+            knob[K_PR_LOAD] = 2; app_frame(fm1_ms += 300);
             if (knob[K_ENGINE] != SOUNDS[t].eng || pr_msg != PM_LOADED) { bad = 1; printf("FAIL %s: not loaded\n", SOUNDS[t].name); }
             writes = 0; knob[K_PR_SAVE] = 1; app_frame(fm1_ms += 300); knob[K_PR_SAVE] = 1; app_frame(fm1_ms += 300);
             if (writes) { bad = 1; printf("FAIL %s: SAVE wrote\n", SOUNDS[t].name); }
