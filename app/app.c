@@ -614,14 +614,15 @@ static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
 _Static_assert(PAGE_PERFORM == 41, "the page buttons' table (PB_LIST) counts forty-two pages");
 
-/* ---- performance macros: hold one of the five black keys after the four moves and turn KNOB 1-4; each knob moves
+/* ---- performance macros: hold one of the three black keys after the six moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
  * glides back (~0.2 s). Press HOLD while a macro key is held: that key's moves stay (they become the knobs'
  * values). Two macro keys held: their moves add. PERFORM (the page after SPACE) sets each one's target and depth ---- */
-#define MACROS 5u                                       /* the macro keys (the last two black keys: the mutes, below) */
-#define MC_SLOTS 7u                                     /* FIXED: the macros a preset slot keeps (SWAY and SWELL were the */
-                                                        /* sixth and seventh: their places stay, unused, so presets load) */
-static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE", "DIRT", "DARK"};
+#define MACROS 3u                                       /* the macro keys (the last two black keys: the mutes, below) */
+#define MC_SLOTS 7u                                     /* FIXED: the macros a preset slot keeps (DIRT, DARK, SWAY and SWELL */
+                                                        /* were the fourth to seventh: their places stay, unused, so presets load;
+                                                         * DIRT and DARK gave their keys to PING-PONG and SPEED, Theo 2026-12-22) */
+static const char *const MACRO_NAME[MACROS] = {"SPIRAL", "FILTER", "SPACE"};
 static uint8_t mc_dest[MC_SLOTS][4] = {
     {K_FEEDBACK, K_ECHO_TONE, K_SEND, K_FB_RESO}, {K_CUTOFF, K_RESO, K_ENV_AMT, K_LFO_DEPTH},
     {K_REVERB, K_REV_DECAY, K_CHORUS, K_SEND}, {K_DRIVE, K_GRIT, K_FB_DRIVE, K_FB_RESO},
@@ -703,6 +704,8 @@ static uint8_t ln_burn[4];                              /* held and BURN: writte
 static uint8_t ln_hold[4], ln_speed[4] = {SPEED_1, SPEED_1, SPEED_1, SPEED_1};     /* (not a preset's: the loop isn't either) */
 static int8_t ln_st_was[4];                             /* a held line's semitones as last given (0: back to 0, a snap) */
 static uint8_t ln_pong[4];                              /* held and PING-PONG: the loop played back and forth (HOLD+P, BURN+P) */
+static uint8_t ln_pong_all;                             /* the PING-PONG key on: every line held (now or later) bounces */
+static uint8_t sp_key;                                  /* the SPEED key: 0 up, 1 down, 2 down and a knob turned (KNOB 1-4: A-D) */
 static uint8_t ln_all = SPEED_1;                        /* TIME, LINE ALL: every held line's SPEED moved this far too, keeping
                                                          * the steps between them (Theo 2026-12-22); 0 again once none is held */
 static int32_t ln_st(uint32_t i)                        /* line i's semitones heard: its SPEED and ALL's, -24 .. +24 */
@@ -946,11 +949,12 @@ static void sw_apply(void)
             d->l[i].level *= sw_kv[K_CHARACTER] == DC_DIGITAL ? br_b : fm_minf(1.0f, br_b * 5.0f);
         }
         if (!ln_hold[i]) ln_burn[i] = ln_pong[i] = 0;   /* (let go: the next HOLD starts plain) */
+        else if (ln_pong_all) ln_pong[i] = 1;           /* (the PING-PONG key on: caught, it bounces) */
         d->l[i].burn = ln_burn[i];
         d->l[i].pong = ln_pong[i] && kv[K_CHARACTER] != DC_DIGITAL;   /* (DIGITAL: a held loop is its TIME, no reader to bounce) */
         d->l[i].rev = (int)(sw_rev || ln_rev[i]);
     }
-    if (!ln_held() && !ln_want()) ln_all = SPEED_1;     /* (none held: ALL back to 0) */
+    if (!ln_held() && !ln_want()) { ln_all = SPEED_1; ln_pong_all = 0; }   /* (none held: ALL back to 0, PING-PONG off) */
     d->mode = r == RT_PINGPONG ? DM_DUAL : r == RT_ADRIFT ? DM_ADRIFT : (int)r;   /* PING-PONG: DUAL's A-B pair alone */
     E.m.send = 0.02f * sw_kf[K_SEND];
     d->cutoff = 200.0f * fm_exp2f(0.125f * sw_kf[K_ECHO_TONE]);
@@ -1082,7 +1086,8 @@ static uint32_t sw_key_place(uint32_t k)
     for (i = 0; i < k; i++) n += (uint32_t)(sw_key_black(i) == sw_key_black(k));
     return n;
 }
-enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PURGE, MV_COUNT };
+enum { MV_THROW, MV_HOLD, MV_REVERSE, MV_PONG, MV_SPEED, MV_PURGE, MV_COUNT };   /* the black keys' moves, left to right (the
+                                                         * time and hold keys together: Theo 2026-12-22) */
 static uint32_t sw_key_down;                            /* the white key that sounds now, + 1 */
 /* KEYS MODE NOTES: the white keys are the SCALE's notes from KEY's tonic (white key 0, the F, is the tonic); the keys held
  * together are the voicing (chord_notes' own), kept after they're let go for the groove's stabs, until a new hand */
@@ -1712,7 +1717,20 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
-    if (hold_key != HK_UP && hk_time && pg == PG_TIME) {   /* OP2 down: the knobs hold A-D, so the corners say so (Theo 2026-12-20) */
+    if (sp_key) {                                       /* SPEED down: the knobs are A-D's SPEED, wherever it is */
+        for (j = 0; j < 4u; j++) {
+            int32_t st = ln_st(j);
+            char *v = REC.k_val[j];
+            REC.k_label[j][0] = (char)('A' + j); REC.k_label[j][1] = 0;
+            if (st > 0) { v[0] = '+'; fmt_int(v + 1, st); } else fmt_int(v, st);
+            str_cpy(v + str_len(v), " ST", 4);
+            REC.k_list[j] = 1;
+            sw_dial(j, (float)ln_speed[j] / (float)(SPEEDS - 1u));
+        }
+        REC.k_mark = 0;
+        str_cpy(REC.k_tabs[0], "SPEED", 9); str_cpy(REC.k_tabs[1], ln_held() ? "A-D" : "A-D, NONE HELD", 14);
+        REC.k_tab_n = 2; REC.k_tab_on = 1;
+    } else if (hold_key != HK_UP && hk_time && pg == PG_TIME) {   /* OP2 down: the knobs hold A-D, so the corners say so (Theo 2026-12-20) */
         for (j = 0; j < 4u; j++) {
             char *v = REC.k_val[j];
             REC.k_label[j][0] = (char)('A' + j); REC.k_label[j][1] = 0;
@@ -2369,6 +2387,10 @@ static void app_frame(uint32_t m)
                 if (hold_key == HK_LET) ln_hold_to(0);
                 hold_key = HK_UP;
             }
+            if (mv == MV_SPEED && sp_key && !(notes & bit)) {   /* SPEED up: a tap (no knob turned) puts every line at its own pitch */
+                if (sp_key == 1u) { uint32_t j; for (j = 0; j < 4u; j++) ln_speed[j] = SPEED_1; ln_all = SPEED_1; ln_shown = 99u; }
+                sp_key = 0;
+            }
             if (!(down & bit) || mv >= MV_COUNT) continue;
             if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
             if (mv == MV_THROW && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) dc_roll(0);   /* DICE: the lines' times (UNDO takes it back) */
@@ -2376,6 +2398,14 @@ static void app_frame(uint32_t m)
             else if (mv == MV_THROW) ev_put(EV_THROW, 0);
             else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
+            else if (mv == MV_PONG) {                   /* PING-PONG: every held line bounces (none held: all four, held) */
+                uint32_t j;
+                ln_pong_all = !ln_pong_all;
+                if (!ln_pong_all) for (j = 0; j < 4u; j++) ln_pong[j] = 0;
+                else if (!ln_held() && !ln_want()) ln_hold_to(15u);
+                ln_shown = 99u;
+            }
+            else if (mv == MV_SPEED) sp_key = 1u;       /* SPEED down: KNOB 1-4 set A-D's (sw_knob_turn); up untouched: all to 0 */
             else if (mv == MV_HOLD) {
                 if (ln_want()) hold_key = HK_LET;
                 else { ln_hold_to(15u); hold_key = HK_CAUGHT; }
@@ -2524,6 +2554,12 @@ static void app_frame(uint32_t m)
                 sw_turned = 0;
                 continue;
             }
+            if (i < 4u && sp_key) {                     /* SPEED held: line A-D's SPEED, a step a click, from any page */
+                int32_t v = (int32_t)ln_speed[i] + st;
+                ln_speed[i] = (uint8_t)(v < 0 ? 0 : v > (int32_t)SPEEDS - 1 ? (int32_t)SPEEDS - 1 : v);
+                sp_key = 2u; ln_shown = 99u; sw_turned = 0;
+                continue;
+            }
             if (i < 4u && mc_held) {                    /* a macro key held: its move */
                 uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held);
                 float a = mc_amt[mm][i] + (float)st * (1.0f / MC_STEPS);
@@ -2597,6 +2633,7 @@ static void app_frame(uint32_t m)
     for (i = 0; i < MV_COUNT + MACROS + 2u; i++) {      /* HOLD and REVERSE light their keys while on; a macro */
         uint32_t k, p = 0, on;                          /* key while its moves are in; DRUMS and BASS while muted */
         if (i < MV_COUNT) on = (i == MV_HOLD && (hq_pend ? (fm1_ms >> 6) & 1u : ln_held())) || (i == MV_REVERSE && sw_rev) ||   /* (waiting: blinks) */
+                             (i == MV_PONG && ln_pong_all) || (i == MV_SPEED && (sp_key || (ln_held() && (ln_st(0) || ln_st(1) || ln_st(2) || ln_st(3))))) ||   /* (SPEED: a line off its pitch) */
                              (i == MV_THROW && (E.throw_armed || E.drums.throw_armed || E.drums.spring_armed));   /* (THROW: while a throw waits) */
         else if (i >= MV_COUNT + MACROS) {
             uint32_t b = i == MV_COUNT + MACROS ? MU_DRUMS : MU_BASS;

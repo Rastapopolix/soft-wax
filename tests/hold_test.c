@@ -52,6 +52,9 @@ static void turn(uint32_t kn, int by) { fm1_in.enc_steps[kn + 1u] += by; frames(
 static uint32_t hold_bit(void) { uint32_t k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == MV_HOLD) return 1u << k; return 0; }
 static void hold_down(void) { fm1_in.notes |= hold_bit(); fm1_in.notes_pressed |= hold_bit(); frames(1); }
 static void hold_up(void) { fm1_in.notes &= ~hold_bit(); frames(1); }
+static uint32_t key_bit(uint32_t mv) { uint32_t k, p = 0; for (k = 0; k < 27u; k++) if (sw_key_black(k) && p++ == mv) return 1u << k; return 0; }
+static void key_down(uint32_t mv) { fm1_in.notes |= key_bit(mv); fm1_in.notes_pressed |= key_bit(mv); frames(1); }
+static void key_up(uint32_t mv) { fm1_in.notes &= ~key_bit(mv); frames(1); }
 static const char *val(uint32_t k) { static char v[4][24]; static int i; i = (i + 1) & 3; sw_val_text(k, v[i]); return v[i]; }
 
 int main(void)
@@ -415,6 +418,35 @@ int main(void)
         hold_down(); hold_up(); frames(2);
         CHECK(!ln_held() && !ln_pong[0] && ln_all == SPEED_1, "HOLD tapped: all let go, no ping-pong left, ALL back to 0");
         knob[K_LINE] = 0; ln_speed[1] = SPEED_1; frames(2);
+    }
+    {   /* the black keys (Theo 2026-12-22): OP4 PING-PONG, OP5 SPEED, beside HOLD and REVERSE; PURGE on OP6 */
+        knob[K_CHARACTER] = DC_RESAMPLE; sw_page = PG_TIME; knob[K_LINE] = 0; frames(2);
+        CHECK(MV_PONG == 3u && MV_SPEED == 4u && MV_PURGE == 5u && MV_COUNT == 6u, "the keys: THROW HOLD REVERSE PING-PONG SPEED PURGE");
+        key_down(MV_PONG); key_up(MV_PONG); frames(2);
+        CHECK(ln_pong_all && ln_held() == 15u && E.delay.p.l[0].pong && E.delay.p.l[3].pong, "PING-PONG, none held: all four caught, bouncing");
+        CHECK(!strcmp(val(K_LREV), "HOLD+P"), "TIME's HOLD/REV: HOLD+P (%s)", val(K_LREV));
+        key_down(MV_PONG); key_up(MV_PONG); frames(2);
+        CHECK(!ln_pong_all && !E.delay.p.l[0].pong && ln_held() == 15u, "PING-PONG again: the bouncing off, still held");
+        hold_down(); hold_up(); frames(2);
+        hold_down(); hold_up(); frames(2);                        /* (let go; then all four held, plain) */
+        key_down(MV_PONG); key_up(MV_PONG); frames(2);
+        CHECK(ln_pong_all && E.delay.p.l[2].pong, "PING-PONG on held lines: they bounce");
+        hold_down(); hold_up(); frames(2);
+        CHECK(!ln_held() && !ln_pong_all, "all let go: PING-PONG off");
+        hold_down(); hold_up(); frames(2);                        /* (all held again, plain) */
+        CHECK(!E.delay.p.l[0].pong, "held again: plain, not bouncing");
+        sw_page = PG_MIXER; frames(2);                            /* SPEED held: KNOB 1-4 are A-D's SPEED from any page */
+        key_down(MV_SPEED);
+        turn(1, 3); turn(2, -2); frames(2);              /* (turn(1, ..): KNOB 1) */
+        CHECK(fabsf(E.delay.p.l[0].speed - 2.0f) < 1e-4f && E.delay.p.l[1].speed < 1.0f && sw_page == PG_MIXER, "SPEED held, KNOB 1 +3 clicks, KNOB 2 -2: A +12, B down; still on MIXER (%.3f %.3f)", E.delay.p.l[0].speed, E.delay.p.l[1].speed);
+        CHECK(!strcmp(REC.k_label[0], "A") && strstr(REC.k_val[0], "+12") != 0 && !strcmp(REC.k_tabs[0], "SPEED"), "the corners: A-D's SPEED (%s %s)", REC.k_label[0], REC.k_val[0]);
+        key_up(MV_SPEED); frames(2);
+        CHECK(fabsf(E.delay.p.l[0].speed - 2.0f) < 1e-4f, "let go after turning: the speeds kept");
+        unsigned sn = E.delay.p.l[0].snap;
+        key_down(MV_SPEED); key_up(MV_SPEED); frames(2);
+        CHECK(E.delay.p.l[0].speed == 1.0f && E.delay.p.l[1].speed == 1.0f && E.delay.p.l[0].snap == sn + 1u, "a SPEED tap: every line at its own pitch at once");
+        hold_down(); hold_up(); frames(2);
+        sw_page = PG_TIME; frames(2);
     }
     printf("hold_test: %d checks, %d failed\n", n_checks, fails);
     return fails != 0;

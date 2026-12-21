@@ -45,7 +45,7 @@ int main(void)
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
 
-    ok(MACROS == 5u && black(BASS_KEY) && !black(BASS_KEY + 1u), "eleven black keys: four moves, five macros, two mutes");
+    ok(MV_COUNT == 6u && MACROS == 3u && black(BASS_KEY) && !black(BASS_KEY + 1u), "eleven black keys: six moves, three macros, two mutes");
     knob[K_DR_BANK] = 1; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
     sw_groove = 1; sw_restart = 1; run(3);
     ok(dr_n > 8 && bs_n > 2, "the groove: drums and bass play");
@@ -92,10 +92,10 @@ int main(void)
     /* INIT clears them */
     tap(DRUMS_KEY); ok(mu_on == MU_DRUMS, "muted"); sw_init(); ok(!mu_on && !mu_pend, "INIT: nothing muted");
 
-    /* the five macro keys still play; the old SWAY and SWELL keys move no knobs */
-    fm1_in.notes |= black(MV_COUNT + 4u); fm1_in.notes_pressed |= black(MV_COUNT + 4u); frame();
-    ok(mc_held == 1u << 4, "DARK, the fifth macro key, held");
-    fm1_in.notes &= ~black(MV_COUNT + 4u); frame(); ok(!mc_held, "DARK let go");
+    /* the three macro keys still play; the old DIRT, DARK, SWAY and SWELL keys move no knobs */
+    fm1_in.notes |= black(MV_COUNT + 2u); fm1_in.notes_pressed |= black(MV_COUNT + 2u); frame();
+    ok(mc_held == 1u << 2, "SPACE, the third macro key, held");
+    fm1_in.notes &= ~black(MV_COUNT + 2u); frame(); ok(!mc_held, "SPACE let go");
     fm1_in.notes |= black(DRUMS_KEY); fm1_in.notes_pressed |= black(DRUMS_KEY); frame();
     ok(!mc_held, "the DRUMS key is no macro"); fm1_in.notes &= ~black(DRUMS_KEY); frame();
 

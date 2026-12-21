@@ -57,7 +57,7 @@ numbered: the FM-1 shows its own at power-on and on the PRESETS page.
 | **INIT** | hold SAVE and press PURGE: every setting goes back to power-on (INIT shows in the corner). FADERS links (and a LOOP) stay |
 | **Undo** | hold SAVE and press OCT-: the last INIT or loop CLEAR taken back (INIT's: the sound as a load brings it, the loop as it is now; CLEAR's: the loop, the sound as it is). Again: redo. One step, not kept at power-off |
 | **Safety net** | when a line stays loud for long (ECHO RESO high, FEEDBACK past about 90 %), its feedback eases off by itself: the tail can ring on, near the groove's level, without growing into a scream |
-| **Moves** | THROW: the next stab goes into the delay at full send. PURGE: the delay fades out and empties |
+| **Moves** | The black keys from the left: THROW (the next stab into the delay at full send), HOLD, REVERSE, PING-PONG (every held line back and forth; none held: all four caught), SPEED (held + KNOB 1-4: lines A-D's speed from any page; a tap: all back to their own pitch), PURGE (the delay fades out and empties), then the macros SPIRAL, FILTER, SPACE, then the DRUMS and BASS mutes |
 | **Space** | reverb (ROOM, PLATE, HALL), stereo chorus, tape wow, flutter, saturation, a limiter; SURFACE's vinyl crackle and tape hiss from recordings |
 
 The delay runs at 22.05 kHz from one pool of 16-bit memory, as it would on the FM-1. The pool is 300 KiB: about
