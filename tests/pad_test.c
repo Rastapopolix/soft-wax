@@ -88,23 +88,67 @@ int main(void)
     knob[K_PD_OCT] = 0; run(0.05f); ok(fabsf(E.pad.shift + 24.0f) < 0.01f, "OCTAVE -2: two octaves down");
     /* PITCH: musical intervals along SCALE (Theo 2026-12-20): a fifth, fourth or third down or up, or none; each pad
      * note moved that many steps of the scale, so it stays in key */
-    { static const char *const NM[7] = {"5TH DN", "4TH DN", "3RD DN", "0", "3RD UP", "4TH UP", "5TH UP"};
-      static const int DG[7] = {-4, -3, -2, 0, 2, 3, 4};
-      ok(K_MAX[K_PD_PITCH] == 6u && knob[K_PD_PITCH] == 3u, "PITCH: seven steps, none at power-on");
+    { static const char *const NM[9] = {"5TH DN", "4TH DN", "3RD DN", "SEMI DN", "0", "SEMI UP", "3RD UP", "4TH UP", "5TH UP"};
+      static const int DG[9] = {-4, -3, -2, 0, 0, 0, 2, 3, 4};
+      ok(K_MAX[K_PD_PITCH] == 8u && knob[K_PD_PITCH] == 4u, "PITCH: nine steps, none at power-on");
       knob[K_PD_OCT] = 2; run(0.05f);
       ok(fabsf(E.pad.shift) < 0.01f, "OCTAVE 0: no shift (PITCH moves the notes, not the whole)");
       float c[8]; int nc = chord_lowest((int)sw_root, c);
-      for (int i = 0; i < 7; i++) {
+      for (int i = 0; i < 9; i++) {
           int good = 1, j;
           knob[K_PD_PITCH] = (uint8_t)i; run(0.2f); sw_val_text(K_PD_PITCH, v);
           for (j = 0; j < nc; j++) { int w = an_degrees((int)(c[j] + 0.5f), DG[i]), m, hit = 0; for (m = 0; m < E.pad.nwant; m++) if (fabsf(E.pad.want[m] - (float)w) < 0.01f) hit = 1; good &= hit; }   /* (as a set: the pad keeps the chord's own order) */
           ok(good && E.pad.nwant == nc && streq(v, NM[i]), "PITCH: each interval, named, its notes moved along the scale");
       }
       /* in C minor (AEOLIAN), a C minor chord a third up: Eb, G, Bb (in key: Eb major, not Eb minor's Gb) */
-      knob[K_SCALE] = 1; knob[K_KEY] = 0; knob[K_PD_PITCH] = 4; run(0.2f);
+      knob[K_SCALE] = 1; knob[K_KEY] = 0; knob[K_PD_PITCH] = 6; run(0.2f);
       ok(an_degrees(60, 2) == 63 && an_degrees(63, 2) == 67 && an_degrees(67, 2) == 70, "C minor: a third up along the scale is Eb, G, Bb");
       knob[K_SCALE] = 0; }
     knob[K_PD_OCT] = 1; knob[K_PD_PITCH] = PD_INT0; run(0.3f);
+
+    /* SEMI DN / UP (Theo 2026-12-22, the early atmospheric DnB pad move): the whole pad a semitone, its notes not struck
+     * again, gliding over PAD 3's GLIDE (0.8 s at power-on; FAST: ~50 ms, as OCTAVE always glided) */
+    {   float n0[8], n1[8], e0[PAD_V]; int c0, c1, j, same = 1, held = 1;
+        ok(knob[K_PD_GLIDE] == PD_GLIDE0 && fabsf(E.pad.glide - 0.8f) < 0.05f, "GLIDE: 0.8 s at power-on");
+        sw_val_text(K_PD_GLIDE, v); ok(streq(v, "800 MS"), "GLIDE shows 800 MS");
+        knob[K_PD_GLIDE] = 0; run(0.05f); sw_val_text(K_PD_GLIDE, v); ok(streq(v, "FAST") && E.pad.glide == 0.0f, "GLIDE 0: FAST");
+        knob[K_PD_GLIDE] = 20; run(0.05f); sw_val_text(K_PD_GLIDE, v); ok(fabsf(E.pad.glide - 6.4f) < 0.05f, "GLIDE 20: 6.4 s");
+        knob[K_PD_GLIDE] = PD_GLIDE0; knob[K_PD_OCT] = 2; ev_put(EV_STAB, 48); run(1.5f);
+        c0 = notes_now(n0); for (j = 0; j < PAD_V; j++) e0[j] = E.pad.v[j].gate > 0.0f ? E.pad.v[j].env : -1.0f;
+        ok(c0 >= 3 && fabsf(E.pad.sh) < 0.001f, "(the pad sounding, unshifted)");
+        knob[K_PD_PITCH] = PD_INT0 + 1u; run(0.1f);
+        ok(fabsf(E.pad.shift - 1.0f) < 0.001f, "SEMI UP: the whole pad a semitone up");
+        ok(E.pad.sh > 0.1f && E.pad.sh < 0.7f, "gliding: on its way after 0.1 s, not there");
+        c1 = notes_now(n1);
+        for (j = 0; j < c0; j++) same &= c1 == c0 && n1[j] == n0[j];
+        for (j = 0; j < PAD_V; j++) if (e0[j] >= 0.0f && !(E.pad.v[j].gate > 0.0f && E.pad.v[j].env >= 0.95f * e0[j])) held = 0;
+        ok(same && held, "its notes not struck again: the same notes sounding on, no dip");
+        run(0.9f); ok(E.pad.sh == 1.0f, "there after about GLIDE");
+        sw_val_text(K_PD_PITCH, v); ok(streq(v, "SEMI UP"), "PITCH shows SEMI UP");
+        knob[K_PD_PITCH] = PD_INT0 - 1u; run(0.1f); ok(fabsf(E.pad.shift + 1.0f) < 0.001f && E.pad.sh > -0.9f && E.pad.sh < 0.9f, "SEMI DN: a semitone down, gliding there");
+        knob[K_PD_GLIDE] = 0; knob[K_PD_PITCH] = PD_INT0; run(0.3f); ok(fabsf(E.pad.sh) < 0.001f, "GLIDE FAST: back within 0.3 s");
+        knob[K_PD_GLIDE] = PD_GLIDE0; knob[K_PD_OCT] = 1; ev_put(EV_RELEASE, 0); run(3.0f);
+    }
+    /* SPREAD: the width; 8 (0.4) as before, 0 mono, 20 the notes fanned and the saws to the sides */
+    {   static float L[BLOCK], R[BLOCK], rv[BLOCK]; static const float CH[3] = {48, 55, 63}; float side[3];
+        static const uint8_t SP[3] = {0, 8, 20};
+        ok(knob[K_PD_SPREAD] == PD_SPREAD0 && fabsf(E.pad.spread - 0.4f) < 0.001f, "SPREAD: 8 at power-on, the width as before");
+        sw_val_text(K_PD_SPREAD, v); ok(streq(v, "8"), "SPREAD shows 8");
+        for (int s = 0; s < 3; s++) {
+            Pad p; double m = 0, d = 0;
+            pad_init(&p); p.level = 1.0f; p.lvl = 1.0f; p.swell = 0.1f; p.spread = 0.05f * (float)SP[s]; pad_chord(&p, CH, 3);
+            for (int b = 0; b < 44100 / BLOCK; b++) {
+                for (int i = 0; i < BLOCK; i++) L[i] = R[i] = rv[i] = 0.0f;
+                pad_block(&p, L, R, rv, BLOCK);
+                if (b > 8000 / BLOCK) for (int i = 0; i < BLOCK; i++) { m += (L[i] + R[i]) * (L[i] + R[i]); d += (L[i] - R[i]) * (L[i] - R[i]); }
+            }
+            side[s] = (float)(d / (m + 1e-12));
+        }
+        ok(side[0] < 1e-6f, "SPREAD 0: mono");
+        ok(side[1] > 0.01f && side[2] > 2.0f * side[1], "SPREAD up: wider (the side's share of the sound grows)");
+        knob[K_PD_SPREAD] = 0; run(0.05f); sw_val_text(K_PD_SPREAD, v); ok(streq(v, "MONO"), "SPREAD 0 shows MONO");
+        knob[K_PD_SPREAD] = PD_SPREAD0;
+    }
 
     /* OCT- / OCT+ (Theo 2026-12-20): the stabs an octave down or up, the pad where it was; TRANSPOSE still moves it */
     {   float p0[PAD_V], s0 = E.chord.p.transpose; int n0, n1, j, m, same = 1;
@@ -213,14 +257,20 @@ int main(void)
         ok(knob[K_PD_LEVEL] == 9 && knob[K_PD_OCT] == 3 && knob[K_PD_PITCH] == 3 && knob[K_PD_TONE] == 15, "a slot keeps PAD");
         ok(knob_f[K_PD_LEVEL] == 5 && knob_f[K_PD_TONE] == 3, "and LEVEL's and TONE's FINE");
         {   /* a slot from the semitone PITCH (ID 129, 7: none): the nearest interval */
-            static const uint8_t ST[6] = {12, 7, 0, 9, 14, 3}, WANT[6] = {5, 3, 0, 3, 6, 1};   /* (the nearest of 133's five, now: 4TH UP, 0, 5TH DN, 0, 5TH UP, 4TH DN) */
+            static const uint8_t ST[6] = {12, 7, 0, 9, 14, 3}, WANT[6] = {7, 4, 0, 4, 8, 1};   /* (the nearest of 133's five, now: 4TH UP, 0, 5TH DN, 0, 5TH UP, 4TH DN) */
             for (int j = 0; j < 6; j++) {
                 for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == K_ID[K_PD_PITCH]) { s[240 + 2 * k] = 129u; s[241 + 2 * k] = ST[j]; }
                 for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == 129u) s[241 + 2 * k] = ST[j];
                 pr_unpack(s, 0); ok(knob[K_PD_PITCH] == WANT[j], "an old PITCH in semitones: the nearest interval");
             }
+            for (int j = 0; j < 7; j++) {                /* a slot from before the semitones (ID 137's seven): the same interval */
+                static const uint8_t TO[7] = {0, 1, 2, 4, 6, 7, 8};
+                for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == 129u) { s[240 + 2 * k] = 137u; }
+                for (k = 0; k < s[1]; k++) if (s[240 + 2 * k] == 137u) s[241 + 2 * k] = (uint8_t)j;
+                pr_unpack(s, 0); ok(knob[K_PD_PITCH] == TO[j], "an ID 137 PITCH: the same interval, the semitones between");
+            }
         }
-        for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == 133u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
+        for (k = 0; k < s[1]; k++) if ((s[240 + 2 * k] >= K_ID[K_PD_LEVEL] && s[240 + 2 * k] <= K_ID[K_PD_TONE]) || s[240 + 2 * k] == 129u || s[240 + 2 * k] == 133u || s[240 + 2 * k] == 137u || s[240 + 2 * k] == K_ID[K_PD_PITCH]) s[240 + 2 * k] = 0;   /* (as a slot from before PAD) */
         knob[K_PD_LEVEL] = 9; pr_unpack(s, 0);
         ok(knob[K_PD_LEVEL] == 0 && knob[K_PD_OCT] == 2 && knob[K_PD_PITCH] == PD_INT0 && knob[K_PD_TONE] == 8, "a slot from before PAD: the pad as at power-on (off)");
     }
@@ -231,7 +281,7 @@ int main(void)
     ok(streq(PAGE_NAME[PG_PAD], "PAD") && streq(PAGE_NAME[PG_BASS], "BASS") && streq(PAGE_NAME[PG_ABOUT], "ABOUT") && PG_PAD * 4u == K_PD_OCT && PG_MIXER * 4u + 3u == K_PD_LEVEL, "the PAD page where its knobs are (its LEVEL on MIXER)");
     ok(streq(PAGE_NAME[PG_PAD2], "PAD 2") && PG_PAD2 * 4u == K_PD_MOVE && K_PD_RATE == K_PD_MOVE + 1 && K_PD_SWELL == K_PD_MOVE + 2 && K_PD_DUCK == K_PD_MOVE + 3
        && streq(K_NAME[K_PD_MOVE], "PAD MOVE") && streq(PR_KEY_NAME[K_PD_DUCK], "PAD DUCK") && streq(K_SHORT[K_PD_SWELL], "PSWL"), "PAD 2 where its knobs are, named");
-    ok(K_ID[K_PD_PITCH] == 137 && K_ID[K_PD_MOVE] == 138 && K_ID[K_PD_RATE] == 139 && K_ID[K_PD_SWELL] == 140 && K_ID[K_PD_DUCK] == 141, "PAD 2's preset IDs (claimed 137-141)");
+    ok(K_ID[K_PD_PITCH] == 145 && K_ID[K_PD_MOVE] == 138 && K_ID[K_PD_RATE] == 139 && K_ID[K_PD_SWELL] == 140 && K_ID[K_PD_DUCK] == 141, "PAD 2's preset IDs (claimed 138-141; PITCH now 145)");
 
     /* PAD 2 (Theo 2026-12-20): MOVE sweeps TONE over RATE's bars; SWELL the fade; DUCK the dip with each kick */
     {   int i, n = 44100 / BLOCK / 8;
@@ -291,11 +341,11 @@ int main(void)
         knob[K_PD_LEVEL] = 12; knob[K_PD_NOTES] = PAD_NOTES - 1; knob[K_PD_PITCH] = PD_INT0; knob[K_PD_OCT] = 2;
         knob[K_CHORD] = CH_M7; knob[K_SCALE] = SC_MINOR; knob[K_KEY] = 0; knob[K_PATTERN] = PAT_SKANK; knob[K_KMODE] = 0;
         knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; sw_groove = 0; sw_root = 48; run(0.2f);
-        ok(K_PD_EVOLVE == PG_PAD3 * 4u && streq(PAGE_NAME[PG_PAD3], "PAD 3") && streq(K_NAME[K_PD_EVOLVE], "PAD EVOLVE") && streq(K_NAME[K_PD_EPHRASE], "PAD PHRASE"), "PAD 3: EVOLVE, PHRASE, NOW");
+        ok(K_PD_EVOLVE == PG_PAD3 * 4u && streq(PAGE_NAME[PG_PAD3], "PAD 3") && streq(K_NAME[K_PD_EVOLVE], "PAD EVOLVE") && streq(K_NAME[K_PD_EPHRASE], "PAD PHRASE"), "PAD 3: EVOLVE, PHRASE, GLIDE, SPREAD");
         ok(pb_at(3, PG_PAD3) == pb_at(3, PG_PAD2) + 1u, "PAD 3 on SEL, after PAD 2");
         sw_val_text(K_PD_EVOLVE, v); ok(streq(v, "OFF"), "EVOLVE 0: OFF");
         sw_val_text(K_PD_EPHRASE, v); ok(streq(v, "4 BARS"), "PHRASE: 4 BARS");
-        sw_val_text(K_PD_NOW, v); ok(streq(v, "OFF"), "NOW with EVOLVE 0: OFF");
+        sw_val_text(K_PD_EVOLVE, v); ok(streq(v, "OFF"), "EVOLVE 0: OFF (no chord)");
         for (int pass = 0; pass < 3; pass++) {          /* 0: EVOLVE 0; 1, 2: EVOLVE 20 twice from PLAY */
             float home[8], now[8], mid[8]; int nh, nn, nm, still = 1, homed = 1, inscale = 1, same_home = 1, clash = 0;
             knob[K_PD_EVOLVE] = pass ? 20u : 0u; sw_groove = 0; run(0.2f);
@@ -357,23 +407,27 @@ int main(void)
                 {EVM_FIFTH, "GM7"}, {EVM_STEP_DN, "Bb5"}, {EVM_SUS4, "CSUS4"}, {EVM_SUS2, "C7NO3"}, {EVM_NINE, "Eb"}, {EVM_INV_UP, "CM7"}};
             knob[K_PD_EVOLVE] = 20; sw_groove = 0; run(0.05f);
             ev_put(EV_STAB, 48); run(0.1f);
-            ev_move = EVM_HOME; sw_val_text(K_PD_NOW, v); ok(streq(v, "HOME"), "NOW at home: HOME");
+            ev_move = EVM_HOME; sw_val_text(K_PD_EVOLVE, v); ok(streq(v, "HOME"), "NOW at home: HOME");
             for (i = 0; i < sizeof NM / sizeof NM[0]; i++) {
-                ev_move = NM[i].m; sw_val_text(K_PD_NOW, v);
+                ev_move = NM[i].m; sw_val_text(K_PD_EVOLVE, v);
                 snprintf(msg, sizeof msg, "NOW: %s (%s)", NM[i].name, v); ok(streq(v, NM[i].name), msg);
             }
             ev_move = EVM_SH_UP; sw_retune(); run(0.05f);
             { float nw[8]; int n = notes_now(nw), pcs = 0; for (int j = 0; j < n; j++) pcs |= 1 << ((int)(nw[j] + 0.5f) % 12);
               ok(n >= 3 && pcs == (1 << 3 | 1 << 7 | 1 << 10), "a shade up: the pad on Eb, G, Bb (EbMAJ7's D, a semitone from the stab's Eb, left out)"); }
             ev_move = EVM_HOME; ev_put(EV_RELEASE, 0); knob[K_PD_LEVEL] = 0; run(3.0f);
-            sw_val_text(K_PD_NOW, v); ok(streq(v, "-"), "NOW with the pad silent: -");
+            sw_val_text(K_PD_EVOLVE, v); ok(streq(v, "-"), "NOW with the pad silent: -");
         }
-        {   /* presets keep EVOLVE and PHRASE; a slot from before loads EVOLVE off */
+        {   /* presets keep EVOLVE, PHRASE, GLIDE, SPREAD and PITCH's semitones; slots from before: as at power-on */
             static uint8_t sl[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk);
-            knob[K_PD_EVOLVE] = 13; knob[K_PD_EPHRASE] = 2; pr_pack(sl);
-            knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; pr_unpack(sl, kk); run(0.05f);
-            ok(knob[K_PD_EVOLVE] == 13u && knob[K_PD_EPHRASE] == 2u, "a preset keeps EVOLVE and PHRASE");
-            sl[1] = (uint8_t)(sl[1] - 2u); knob[K_PD_EVOLVE] = 7; pr_unpack(sl, kk); run(0.05f);
+            ok(K_ID[K_PD_PITCH] == 145u && K_ID[K_PD_GLIDE] == 146u && K_ID[K_PD_SPREAD] == 147u, "IDs: PITCH 145, GLIDE 146, SPREAD 147");
+            knob[K_PD_EVOLVE] = 13; knob[K_PD_EPHRASE] = 2; knob[K_PD_GLIDE] = 17; knob[K_PD_SPREAD] = 19; knob[K_PD_PITCH] = PD_INT0 - 1u; pr_pack(sl);
+            knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; knob[K_PD_GLIDE] = 0; knob[K_PD_SPREAD] = 0; knob[K_PD_PITCH] = 0; pr_unpack(sl, kk); run(0.05f);
+            ok(knob[K_PD_EVOLVE] == 13u && knob[K_PD_EPHRASE] == 2u && knob[K_PD_GLIDE] == 17u && knob[K_PD_SPREAD] == 19u && knob[K_PD_PITCH] == PD_INT0 - 1u,
+               "a preset keeps EVOLVE, PHRASE, GLIDE, SPREAD and SEMI DN");
+            sl[1] = (uint8_t)(sl[1] - 2u); knob[K_PD_GLIDE] = 3; knob[K_PD_SPREAD] = 3; pr_unpack(sl, kk); run(0.05f);
+            ok(knob[K_PD_GLIDE] == PD_GLIDE0 && knob[K_PD_SPREAD] == PD_SPREAD0 && knob[K_PD_PITCH] == PD_INT0 - 1u, "a slot from before GLIDE and SPREAD: theirs as at power-on");
+            sl[1] = (uint8_t)(sl[1] - 3u); knob[K_PD_EVOLVE] = 7; pr_unpack(sl, kk); run(0.05f);
             ok(knob[K_PD_EVOLVE] == 0u && knob[K_PD_EPHRASE] == 1u, "a slot from before PAD 3: EVOLVE off, 8 bars");
         }
         knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 1; knob[K_PD_LEVEL] = 0; run(0.1f);

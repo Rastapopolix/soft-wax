@@ -8,7 +8,7 @@
 void pad_init(Pad *p)
 {
     *p = (Pad){0};
-    p->tone = 0.4f; p->swell = 1.2f; p->send = 0.45f;
+    p->tone = 0.4f; p->swell = 1.2f; p->send = 0.45f; p->spread = 0.4f;
     p->room = PAD_NOTES; p->max = p->max_was = PAD_NOTES;
     p->keep_len = (int)(4.0f * SR);
     p->rng.s = 0x9AD5u;
@@ -136,11 +136,13 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         else pad_go(p);
     }
     if (!on) { p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = 0.0f; return; }
-    p->sh += (p->shift - p->sh) * 0.015f;                 /* OCTAVE, PITCH: a glide of ~50 ms */
-    if (fm_fabsf(p->shift - p->sh) < 0.001f) p->sh = p->shift;
+    p->sh += (p->shift - p->sh) * (p->glide > 0.0f ? tc(p->glide * 0.25f, SR / (float)n) : 0.015f);   /* OCTAVE, PITCH: a semitone over GLIDE (0: ~50 ms) */
+    if (fm_fabsf(p->shift - p->sh) < (p->glide > 0.0f ? 0.02f : 0.001f)) p->sh = p->shift;   /* (the last 2 cents: there) */
     p->drift += (float)n * (0.11f / SR);
     if (p->drift >= 1.0f) p->drift -= 1.0f;
-    float cents = 6.0f + 3.0f * fm_sinf(TWO_PI * p->drift), dc = cents * (1.0f / 100.0f);
+    const float wide = clampf(p->spread - 0.4f, 0.0f, 0.6f) * (1.0f / 0.6f);   /* SPREAD past where it was: 0 .. 1 */
+    const float lean = 0.5f + 0.5f * clampf(p->spread, 0.0f, 1.0f), fan = 0.6f * wide;   /* (0.4: 0.7, no fan, as before) */
+    float cents = (6.0f + 3.0f * fm_sinf(TWO_PI * p->drift)) * (1.0f + 1.2f * wide), dc = cents * (1.0f / 100.0f);
     for (k = 0; k < PAD_V; k++) {                         /* each saw's step this block (half rate) */
         PadVoice *v = &p->v[k];
         if (v->gate <= 0.0f && v->env <= 0.0f) continue;
@@ -164,8 +166,9 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
             float s0 = pad_saw(v->ph[0], v->inc[0]), s1 = pad_saw(v->ph[1], v->inc[1]);
             v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
             v->ph[1] += v->inc[1]; if (v->ph[1] >= 1.0f) v->ph[1] -= 1.0f;
-            a += v->env * (0.7f * s0 + 0.3f * s1);        /* (each saw leans to its side: width) */
-            b += v->env * (0.3f * s0 + 0.7f * s1);
+            float pf = k & 1 ? fan : -fan;                /* (SPREAD: the notes fanned, every other one each way) */
+            a += v->env * (1.0f - pf) * (lean * s0 + (1.0f - lean) * s1);   /* (each saw leans to its side: width) */
+            b += v->env * (1.0f + pf) * ((1.0f - lean) * s0 + lean * s1);
         }
         p->lp[0][0] += (a - p->lp[0][0]) * kl; p->lp[0][1] += (p->lp[0][0] - p->lp[0][1]) * kl;
         p->lp[1][0] += (b - p->lp[1][0]) * kl; p->lp[1][1] += (p->lp[1][0] - p->lp[1][1]) * kl;
