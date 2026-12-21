@@ -56,14 +56,14 @@ ok(midi > -50, `a MIDI note: a chord (${midi.toFixed(1)} dB)`);
 
 // SAVE / LOAD PRESETS (the page's sx): the presets out as the install page's file, into a fresh, empty simulator
 const HDR = [0xF0, 0x7D, 0x53, 0x57];
-function talk(ex, m) {                                // a message in (again until taken), then 0.3 s: the messages out
+function talk(ex, m, sec = 0.3) {                     // a message in (again until taken), then sec: the messages out
   for (let t = 0; t < 20; t++) {
     new Uint8Array(ex.memory.buffer, ex.web_sx_in(), m.length).set(m);
     if (ex.web_sysex(m.length)) break;
     level(ex, 0.02);
   }
   const bytes = [], msgs = [];
-  for (let i = 0; i < 0.3 * 44100 / 128; i++) {
+  for (let i = 0; i < sec * 44100 / 128; i++) {
     ex.web_render(128);
     const n = ex.web_sysex_out();
     bytes.push(...new Uint8Array(ex.memory.buffer, ex.web_sx_out(), n));
@@ -71,7 +71,7 @@ function talk(ex, m) {                                // a message in (again unt
   for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0xF0) { const j = bytes.indexOf(0xF7, i); msgs.push(bytes.slice(i, j + 1)); i = j; }
   return msgs;
 }
-const out = talk(ex, [...HDR, 0x01, 0xF7]);
+const out = talk(ex, [...HDR, 0x01, 0xF7], 2);       // (two chunks a frame: 69 in about 0.6 s)
 ok(out[0] && out[0][4] === 0x10 && out[0][5] === out.length - 1 && out.length > 50, `SAVE PRESETS: 10 n and n chunks (${out.length - 1})`);
 const syx = out.slice(1).map((m) => [...HDR, 0x02, ...m.slice(5)]).concat([[...HDR, 0x03, 0xF7]]);
 const pr = (e) => new Uint8Array(e.memory.buffer, e.web_nor() + 0xFB000, 3712).slice();
