@@ -70,6 +70,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/dice_test
 	python3 tests/app_host.py tests/grooves_test.c build/grooves_test
 	./build/grooves_test
+	python3 tests/app_host.py tests/loopover_test.c build/loopover_test
+	./build/loopover_test
 	python3 tests/app_host.py tests/mark_test.c build/mark_test
 	./build/mark_test
 	python3 tests/app_host.py tests/record_test.c build/record_test
