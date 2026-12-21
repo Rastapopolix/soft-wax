@@ -111,7 +111,7 @@ static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
     "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
-    "Held, KNOB 1-4: line A-D's own SPEED, from any page. A tap: every line back to its own pitch.",
+    "Held, SELECT: every held line's SPEED (none held: catches all four). KNOB 1-4: one line's. A tap: all back to 0.",
     "The echoes die away in a second or two; held lines let go. With SAVE held: INIT, the power-on sound.",
     "", "", "", "",                                     /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
