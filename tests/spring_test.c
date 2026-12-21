@@ -94,7 +94,7 @@ int main(void)
     ok(E.drums.spring_armed && !E.drums.throw_armed && !E.throw_armed && lit(0) == 1, "THROW: the next snare armed for the spring (the key lit), no echo throw");
     while (!snares) run(0.01f);
     uint32_t t_hit = blocks;
-    ok(sn_sg < 0.0f && !E.drums.spring_armed && E.drums.v[DR_SNARE].spr, "the next snare: into the spring, not thrown into the echoes");
+    ok(sn_sg == 0.0f && !E.drums.spring_armed && E.drums.v[DR_SNARE].spr, "the next snare: into the spring, none into the echoes");
     watch(0.3f);
     float sp = snare_peak();
     printf("a snare hit peaks at %.3f, its spring at %.3f\n", sp, pk_max);
@@ -102,6 +102,15 @@ int main(void)
     ok(pool() < 0.5, "and the echoes stay empty");
     {   uint32_t n0 = snares; watch(1.5f);
         ok(snares > n0 && !E.drums.v[DR_SNARE].spr, "one press, one hit: the next snare plays dry"); }
+    /* with SNARE SEND up (Theo: the spring's hit leaked into the echoes, a PING-PONG route throwing it about): the
+     * thrown hit still only into the spring; the snare's other hits into the echoes as SNARE SEND has them */
+    knob[K_SN_SEND] = 20; run(0.05f); quiet();
+    sn_sg = 0.5f; snares = 0; tap(0); run(0.02f);
+    while (!snares) run(0.01f);
+    ok(E.drums.v[DR_SNARE].spr && sn_sg == 0.0f, "SNARE SEND 20, THROW TO SPRING: the thrown hit's echo send 0");
+    { uint32_t n0 = snares; while (snares == n0) run(0.01f);
+      ok(!E.drums.v[DR_SNARE].spr && E.drums.v[DR_SNARE].sg < 0.0f, "the next hit: SNARE SEND's, into the echoes as ever"); }
+    knob[K_SN_SEND] = 0; run(0.05f);
 
     /* it rings about REV DECAY x 1.25, then stops costing anything */
     {   uint32_t t0 = t_hit, t1 = 0;

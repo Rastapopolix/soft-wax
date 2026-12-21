@@ -759,7 +759,7 @@ its part's level on MIX. The kick has none: it stays dry and keeps the low end c
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | THROW TO | What the THROW key (and CC 20) catches: **STAB**, the next stab, as at power-on; **+SNARE**, the next stab and the next snare hit; **SNARE**, only the next snare hit; **SPRING**, the next snare hit into a spring tank instead of the echoes (its size: SPRING, on COLOUR). A thrown snare goes into the echoes at full send, that one hit alone. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab. |
+| 1 | THROW TO | What the THROW key (and CC 20) catches: **STAB**, the next stab, as at power-on; **+SNARE**, the next stab and the next snare hit; **SNARE**, only the next snare hit; **SPRING**, the next snare hit into a spring tank instead of the echoes, none of it into them whatever SNARE SEND (its size: SPRING, on COLOUR; the snare's other hits still go into the echoes at SNARE SEND, so turn that down for a snare heard only in the spring). A thrown snare goes into the echoes at full send, that one hit alone. With no drums playing (BANK OFF or the DRUMS key muted), THROW takes the stab. |
 | 2 | SNARE SEND | How much of every snare hit goes into the echoes. |
 | 3 | HATS SEND | How much of the hats. |
 | 4 | PERC SEND | How much of the percussion. |
