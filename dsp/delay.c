@@ -5,18 +5,20 @@
 /* ECHO FILTER COMB (Theo 2026-12-22): a comb on the echoes as they come out (both sides), its pitch ECHO CUTOFF (swept:
  * the metallic dub flange), its ring ECHO RESO; the feedback path then flat (its low cut, drive, AGE as ever). In the
  * pool: cleared by delay_init; the length glides, so CUTOFF and an LFO on it sweep without steps */
-#define DCB 512u                                          /* (at the delay's 22.05 kHz: from 43 Hz up) */
-static float dcb[2][DCB] SW_POOL, dcb_z[2] SW_POOL, dcb_len SW_POOL, dcb_to SW_POOL, dcb_g SW_POOL;
+#define DCB 512u                                          /* (at the delay's 22.05 kHz: from 43 Hz up; 16-bit, 1/DCB_S a step: 2 KB) */
+#define DCB_S 4096.0f
+static int16_t dcb[2][DCB] SW_POOL;
+static float dcb_z[2] SW_POOL, dcb_len SW_POOL, dcb_to SW_POOL, dcb_g SW_POOL;
 static uint32_t dcb_w SW_POOL;
 SW_INLINE float dcomb(int c, float x)
 {
     float rp = (float)dcb_w - dcb_len;
     if (rp < 0.0f) rp += (float)DCB;
     uint32_t i0 = (uint32_t)rp, i1 = (i0 + 1u) & (DCB - 1u);
-    float dl = dcb[c][i0] + (rp - (float)i0) * (dcb[c][i1] - dcb[c][i0]);
+    float dl = ((float)dcb[c][i0] + (rp - (float)i0) * (float)(dcb[c][i1] - dcb[c][i0])) * (1.0f / DCB_S);
     dcb_z[c] += 0.55f * (dl - dcb_z[c]);
     float y = x + dcb_g * dcb_z[c];
-    dcb[c][dcb_w] = y;
+    dcb[c][dcb_w] = (int16_t)clampf(y * DCB_S, -32767.0f, 32767.0f);
     return y * (1.0f - 0.65f * dcb_g);
 }
 
@@ -37,7 +39,7 @@ void delay_init(Delay *d, int16_t *pool, int samples)
     memset(d, 0, sizeof *d);
     d->pool = pool; d->pool_n = samples;
     d->rng.s = 0x1234567u;
-    for (uint32_t i = 0; i < DCB; i++) dcb[0][i] = dcb[1][i] = 0.0f;
+    for (uint32_t i = 0; i < DCB; i++) dcb[0][i] = dcb[1][i] = 0;
     dcb_z[0] = dcb_z[1] = 0.0f; dcb_w = 0; dcb_len = dcb_to = 100.0f; dcb_g = 0.0f;
     d->purge_g = 1.0f;
     for (int i = 0; i < LINES; i++) { d->ease[i] = 1.0f; d->ln[i].dg = d->ln[i].dgt = 1.0f; }
