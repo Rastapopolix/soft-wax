@@ -359,6 +359,18 @@ int main(int argc, char **argv)
         BOOT(int e0 = C->erases; sw_groove = 0; knob[K_FEEDBACK] = 33u; frames(2); ui_save(6); ok(C->erases == e0 + 1 && pr_pend < 0 && pr_msg == PM_SAVED, "stopped: written at once, as ever"));
     }
     for (i = 0; i < 0x15000u; i++) if (C->nor[i] != 0xA5u) { ok(0, "the app's body untouched"); break; }
+    {   /* OCT- / OCT+: kept in a slot (byte 504), as Theo saved a low stab (2026-12-23) */
+        static uint8_t s5[PR_SLOT_LEN]; uint16_t key[K_FD_SLOT];
+        int t0 = sw_transpose();
+        sw_octv = -1; pr_keys(key); pr_pack(s5);
+        ok(s5[PS5_OCT] == 2u, "a slot keeps OCT- (byte 504: the octave + 3)");
+        sw_octv = 0; pr_unpack(s5, key);
+        ok(sw_octv == -1 && sw_transpose() == t0 - 12, "loaded: an octave down again");
+        s5[PS5_OCT] = 0; sw_octv = 1; pr_unpack(s5, key);
+        ok(sw_octv == 0, "a slot from before: no octave");
+        sw_octv = -2; sw_init();
+        ok(sw_octv == 0, "INIT: no octave");
+    }
     printf("presets: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

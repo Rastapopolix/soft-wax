@@ -70,7 +70,7 @@ static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_
 /* a v5 slot (tag 0x5E, 2026-12-19): as v4 up to PS2_KNOB, then no IDs: a byte a setting, in PR5_ORDER's order (s[1]:
  * how many), then the eighths of PR5_FINE's settings, 3 bits each in its order (s[PS5_FINE_N]: how many), then
  * PS5_ARR for small arrays; engines five and six and the loop's voicings where v3 has them. PR_EXTRA's four are in the
- * list now: PS3_EXTRA's bytes are free (502: the FINE count; 503 .. 505 spare) */
+ * list now: PS3_EXTRA's bytes are free (502: the FINE count; 503: the bass roll; 504: OCT- / OCT+; 505 spare) */
 #define PS5_TAG 0x5Eu
 #define PS5_KNOB PS2_KNOB
 #define PS5_N 200u                                      /* the settings a v5 slot has room for */
@@ -80,6 +80,7 @@ static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_
 #define PS5_ARR_N 16u
 #define PS5_FINE_N PS3_EXTRA
 #define PS5_ROLL 503u                                   /* the bass line's roll (SAVE + WANDER; 2026-12-21): 0, the first line, in slots from before */
+#define PS5_OCT 504u                                    /* OCT- / OCT+ (2026-12-23): sw_octv + 3, 1 .. 4; 0 in slots from before: no octave */
 _Static_assert(PS5_ARR + PS5_ARR_N <= PS_MORE, "a v5 slot's settings, eighths and arrays");
 /* each setting's place in a v5 slot: its ID. FIXED: only ever append (a new setting's ID, at the end), never reorder or
  * remove. A setting retired keeps its place (written as 0, read as nothing, or through pr_knob_id's old IDs) */
@@ -251,6 +252,7 @@ static void pr_pack_base(uint8_t *s)                    /* all but the knobs: as
     s[0] = PS5_TAG; s[2] = ENG_TYPES;
     s[3] = sw_trim ? (uint8_t)(128 + sw_trim) : 0u;     /* the synth's level (DICE's): 0 none, else 128 + half dB (a v3 slot's spare byte) */
     s[PS5_ROLL] = bs_roll;                              /* (an older build: a spare byte, not read) */
+    s[PS5_OCT] = (uint8_t)(sw_octv + 3);                /* (likewise) */
     for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
@@ -387,6 +389,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     sw_init();
     if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
     if (v5) bs_roll = s[PS5_ROLL];                      /* (a v5 or v6 slot from before: 0, the first line) */
+    if (v5 && s[PS5_OCT] >= 1u && s[PS5_OCT] <= 4u) sw_octv = (int8_t)((int)s[PS5_OCT] - 3);   /* (sw_init: 0) */
     if (v5) {
         uint32_t nf = s[PS5_FINE_N] > sizeof PR5_FINE ? sizeof PR5_FINE : s[PS5_FINE_N], fat = v6 ? PS6_FINE_AT : PS5_FINE_AT;
         n = s[1] > sizeof PR5_ORDER ? sizeof PR5_ORDER : s[1];   /* (a slot from a build with fewer: the rest power-on) */
