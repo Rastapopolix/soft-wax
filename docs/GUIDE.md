@@ -996,6 +996,11 @@ received. A FADERS link wins over a fixed CC.
 
 **MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
 
+**What a CC moves:** when a CC (a FADERS link, MIDI LEARN's or the fixed ones) moves a setting that isn't on the page
+showing, the corners show that setting's page for a moment: its four dials, the one moved marked, its whole name at
+the foot. Then the page you were on comes back. So with a faderbank such as a 16n you see what each fader sets as you
+move it. FADERS keeps its own corners (IN shows the CC that came in).
+
 ### MIDI out
 
 <p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1"></p>
