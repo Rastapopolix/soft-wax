@@ -109,7 +109,7 @@ static const char *const KEY_TITLE[11] = {"OP1: THROW", "OP2: HOLD", "OP3: REVER
     "OP6: SPIRAL", "PIT: FILTER", "GLO: SPACE", "MONO: DARK", "POLY: DRUMS", "LAST: BRAKE"};
 static const char *const KEY_HELP[11] = {
     "The next stab goes into the echoes at full send. With SAVE held: DICE, new line times.",
-    "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: one line each.",
+    "Tap: all four lines loop what they have. Tap again: let go. Held, KNOB 1-4: a turn holds a line or lets it go.",
     "All four lines play backwards. Again: forwards. With SAVE held: DICE, a new synth sound.",
     "Held, SELECT: every held line's SPEED (none held: catches all four). KNOB 1-4: one line's. A tap: all back to 0.",
     "The echoes die away in a second or two; held lines let go. With SAVE held: INIT, the power-on sound.",

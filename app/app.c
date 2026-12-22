@@ -786,6 +786,8 @@ static uint32_t ln_wants(uint32_t l) { return (ln_want() >> l) & 1u; }   /* line
 static uint32_t ln_waits(uint32_t l) { return hq_pend && ((hq_want >> l) & 1u) != ln_hold[l]; }   /* (its change waiting for the beat) */
 enum { HK_UP, HK_CAUGHT, HK_LET, HK_KNOBS };
 static uint32_t hold_key;                               /* OP2 (HOLD): up, or down and what it did */
+static uint32_t hk_turned, hk_turn_ms[4];               /* KNOB 1-4 turned since OP2 went down (a bit each), and last when */
+#define HK_REST_MS 330u                                 /* a knob still this long: its next click is a new turn */
 static uint32_t sp_ms;                                  /* OP4 (SPEED) went down then */
 static uint32_t hk_ms, hk_time;                         /* OP2 went down then; it has opened TIME since */
 static void ln_hold_apply(uint32_t w)                   /* (the audio loop's too: on the beat, straight to the delay) */
@@ -2493,7 +2495,7 @@ static void app_frame(uint32_t m)
             else if (mv == MV_HOLD) {
                 if (ln_want()) hold_key = HK_LET;
                 else { ln_hold_to(15u); hold_key = HK_CAUGHT; }
-                hk_ms = fm1_ms; hk_time = 0;
+                hk_ms = fm1_ms; hk_time = hk_turned = 0;
             }
             else sw_rev = !sw_rev;
         } else if ((down & bit) && (sw_page == PG_BSTEPS || (bt_arm && sw_groove))) {   /* a bass note */
@@ -2642,11 +2644,14 @@ static void app_frame(uint32_t m)
                 if (i == 0u && k < K_COUNT) { v = (int32_t)knob[k] + st; knob[k] = (uint8_t)(v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v); }
                 continue;
             }
-            if (i < 4u && hold_key) {                   /* HOLD held: line A-D on its own, right held, left let go */
-                uint32_t w = hold_key == HK_CAUGHT && st > 0 && !hk_time ? 0u : ln_want();   /* (right, at once: this one alone; once
-                                                         * TIME has opened, all four shown HELD: none let go, Theo 2026-12-22. Left: all but this one) */
+            if (i < 4u && hold_key) {                   /* HOLD held: a turn, either way, flips line A-D: held, or let go (Theo
+                                                         * 2026-12-22). Its clicks are one turn till the knob rests. From nothing
+                                                         * held, a turn at once: right, this line alone; left, all but this one */
+                const uint32_t same = (hk_turned >> i) & 1u && fm1_ms - hk_turn_ms[i] < HK_REST_MS;
+                hk_turned |= 1u << i; hk_turn_ms[i] = fm1_ms;
+                if (hold_key == HK_CAUGHT && !hk_time) ln_hold_to(st > 0 ? 1u << i : 15u & ~(1u << i));
+                else if (!same) ln_hold_to(ln_want() ^ 1u << i);
                 hold_key = HK_KNOBS;
-                ln_hold_to(st > 0 ? w | 1u << i : w & ~(1u << i));
                 knob[K_LINE] = (uint8_t)i;                      /* (LINE on it: let go, KNOB 2 is its SPEED) */
                 hk_to_time();
                 sw_turned = 0;

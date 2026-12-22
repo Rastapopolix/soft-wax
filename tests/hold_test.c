@@ -465,8 +465,15 @@ int main(void)
         hold_down(); frames(40); hold_up(); CHECK(ln_held() == 15u, "HOLD kept down, let go: the lines stay held (%u)", ln_held());
         hold_down(); hold_up(); CHECK(!ln_held(), "a tap lets all go");
         hold_down(); turn(3, 1); hold_up(); CHECK(ln_held() == 4u, "from nothing, KNOB 3 right at once: C alone (%u)", ln_held());
-        hold_down(); hold_up(); hold_down(); frames(40); turn(3, 1); CHECK(ln_held() == 15u, "from nothing, TIME open, KNOB 3 right: all still held (%u)", ln_held());
-        turn(3, -1); CHECK(ln_held() == 11u, "then left: C let go (%u)", ln_held()); turn(3, 1); hold_up(); CHECK(ln_held() == 15u, "right: C back (%u)", ln_held());
+        hold_down(); hold_up(); hold_down(); frames(40); turn(3, 1); CHECK(ln_held() == 11u, "from nothing, TIME open, KNOB 3 right: C let go (%u)", ln_held());
+        turn(3, 1); turn(3, 2); frames(5); turn(3, 1); CHECK(ln_held() == 11u, "more clicks of the same turn: still once (%u)", ln_held());
+        frames(25); turn(3, 1); CHECK(ln_held() == 15u, "rested, right again: C held (%u)", ln_held());
+        turn(1, -3); CHECK(ln_held() == 14u, "KNOB 1 left: A let go (%u)", ln_held());
+        frames(25); turn(1, -1); hold_up(); CHECK(ln_held() == 15u, "left again: A held (%u)", ln_held());
+        hold_down(); turn(2, 1); hold_up(); CHECK(ln_held() == 13u, "all held already, KNOB 2 right at once: B let go (%u)", ln_held());
+        hold_down(); turn(2, 1); hold_up(); CHECK(ln_held() == 15u, "HOLD pressed anew: a new turn, B held (%u)", ln_held());
+        hold_down(); hold_up(); hold_down(); turn(3, 3); turn(3, 2); hold_up(); CHECK(ln_held() == 4u, "from nothing, a quick turn of many clicks: C alone (%u)", ln_held());
+        hold_down(); hold_up(); hold_down(); hold_up();
         key_down(MV_SPEED); turn(2, 2); key_up(MV_SPEED);
         key_down(MV_SPEED); frames(40); key_up(MV_SPEED); CHECK(ln_st(1) == 7, "SPEED kept down, let go: the speeds stay (%d)", ln_st(1));
         key_down(MV_SPEED); key_up(MV_SPEED); CHECK(!ln_st(1), "SPEED tapped: back to 0 (%d)", ln_st(1));

@@ -305,9 +305,10 @@ Each line can be held on its own, while the others go on taking new sound.
 
 - **Tap HOLD:** with nothing held, all four lines are caught at once. With anything held, all are let go as the key
   comes up. (Kept down for half a second or more, it lets nothing go.)
-- **Keep HOLD down and turn KNOB 1-4:** turning right holds that line (A-D), turning left lets it go. If nothing was
-  held, turning right straight away holds that line alone, and turning left holds all but that line. Once TIME has opened
-  (half a second) and shows all four HELD, turning right lets nothing go.
+- **Keep HOLD down and turn KNOB 1-4:** a turn either way flips that line (A-D): a held one is let go, a live one is
+  held. All the clicks of one turn count once; let the knob rest a moment (a third of a second) and the next turn flips it
+  back. If nothing was held, the first turn straight away (within half a second) picks instead: right holds that line
+  alone, left holds all but that line.
 - **Keep HOLD down a moment** (half a second, or turn a knob with it): the TIME page opens, wherever you were, so
   you see the four lines and which are held. While HOLD is down the corners read **A** to **D**, each **HELD** or
   **LIVE**; with PLAY on, a line waiting for the beat shows **WAIT** (blinking), and its HOLD blinks in the list until
