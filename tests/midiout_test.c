@@ -64,7 +64,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK;   /* SKANK: the groove's stabs (power-on: HAND) */
     usb.config = 1;                                     /* (a computer there: MIDI out has somewhere to go) */
 
-    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_LV_BASS] == 7 && knob[K_MP_BASS] == MP_SW && knob[K_MP_BCH] == 1 && knob[K_MP_PAD] == MP_SW && knob[K_MP_PCH] == 2 && knob[K_MD_DRUMS] == MP_SW && knob[K_MD_LANES] == ML_GM + 9, "power-on: all Soft Wax's, channels 1, 2 and 3, GM CH 10, CC 7");
+    ok(!knob[K_MO_CLOCK] && knob[K_MO_CHORDS] == MO_OFF && knob[K_MO_CH] == 0 && knob[K_LV_BASS] == LN_AUTO && knob[K_MP_BASS] == MP_SW && knob[K_MP_BCH] == 1 && knob[K_MP_PAD] == MP_SW && knob[K_MP_PCH] == 2 && knob[K_MD_DRUMS] == MP_SW && knob[K_MD_LANES] == ML_GM + 9, "power-on: all Soft Wax's, channels 1, 2 and 3, GM CH 10, level CC AUTO");
     ok(pb_at(7, PG_MIDIOUT) == 4u, "MIDI OUT: GLO's fourth page");
     knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 20; knob[K_BS_LEVEL] = 12; knob[K_BS_DENS] = 20;
     sw_groove = 1; sw_restart = 1; run(4); key(3);
@@ -241,10 +241,19 @@ int main(void)
         uh.on = 0; uh.run = 0; uh.out_mps = 0; knob[K_MO_CHORDS] = MO_OFF; run(0.3f);
     }
 
+    {   /* AUTO (LANE3's notes, LEVEL's CCs) by the device's USB name */
+        char v[16];
+        ok(mo_kind_of("ANALOG RYTM MKII") == 1u && mo_kind_of("ANALOG RYTM") == 1u && mo_kind_of("DIGITAKT II") == 2u && mo_kind_of("DIGITAKT") == 2u &&
+           mo_kind_of("DIGITONE") == 3u && mo_kind_of("DIGITONE II") == 3u && !mo_kind_of("MONOMACHINE") && !mo_kind_of("DOREMIDI MTU-10"), "AUTO knows a Rytm, a Digitakt, a Digitone by name; no other");
+        knob[K_LN_KNT] = LN_AUTO; knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = LN_AUTO; frame(); frame();
+        sw_val_text(K_LN_KNT, v); ok(!strcmp(v, "AUTO 60"), "no device it knows: AUTO 60, as the lanes always sent");
+        sw_val_text(K_LV_PAD, v); ok(!strcmp(v, "AUTO 7"), "and AUTO 7, as LEVEL CC always was");
+        ok(mo_auto_nt == 60u && mo_auto_cc[0] == 7u && mo_auto_cc[2] == 7u, "the audio's: 60, 7");
+    }
     {   /* LANE 2, LANE 3, LEVEL (2026-12-23): OWN lanes on their own channels and notes; each part its own level CC */
         char v[16]; uint32_t i, at2, hit[4] = {0, 0, 0, 0}, wrong = 0, ccb = 0, ccd = 0, ccx = 0;
         ok(pb_at(7, PG_LANE2) == 7u && pb_at(7, PG_LANE3) == 8u && pb_at(7, PG_LEVELS) == 9u && pb_at(7, PG_ABOUT) == 10u, "GLO: LANE2, LANE3, LEVEL after LANE, ABOUT last");
-        ok(K_MAX[K_LN_KCH] == 15u && K_MAX[K_LN_KNT] == 127u && !K_ID[K_LN_KCH] && !K_ID[K_LN_KNT] && !K_ID[K_LV_PAD] && sw_no_macro(K_LV_DRUM), "the device's: in no preset, no macro");
+        ok(K_MAX[K_LN_KCH] == 15u && K_MAX[K_LN_KNT] == LN_AUTO && K_MAX[K_LV_PAD] == LN_AUTO && !K_ID[K_LN_KCH] && !K_ID[K_LN_KNT] && !K_ID[K_LV_PAD] && sw_no_macro(K_LV_DRUM), "the device's: in no preset, no macro");
         sw_groove = 0; run(0.2f);
         if (!knob[K_DR_BANK]) knob[K_DR_BANK] = 1;
         knob[K_MD_DRUMS] = MP_MIDI; knob[K_MD_LANES] = ML_OWN; frame(); sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "OWN"), "DRUM LANES OWN");

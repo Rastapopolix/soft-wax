@@ -269,6 +269,12 @@ enum { ML_GM, ML_LANES = 16, ML_OWN = 29, ML_N = 30 };   /* (OWN: LANE 2's chann
 static uint8_t sw_dev_hash[4];                          /* DEV 1 .. 4: a hash of the device each had (presets.c keeps it; sw_devs) */
 static uint32_t mp_dev(uint32_t v) { return v == MP_SW ? 0u : (v - 1u) % 5u; }   /* a part's device: 0 ALL, 1 .. 4 */
 static int mp_out(uint32_t v) { return v != MP_SW; }  /* its MIDI goes out */
+/* AUTO (LANE3's notes, LEVEL's CCs; 2026-12-23): from the device a part goes to, by its USB name, worked out each frame
+ * (mo_auto_frame) for the audio: a drum machine that plays a track as it is on 36 (RYTM) or 60 (DIGITAKT, and any
+ * other), a track's level on CC 95 (RYTM, DIGITAKT, DIGITONE) or MIDI's volume, 7. ALL to more than one device, or a
+ * device behind an adapter (its name is the adapter's): the general ones, 60 and 7 */
+#define LN_AUTO 128u                                    /* LANE3, LEVEL: AUTO */
+static volatile uint8_t mo_auto_nt = 60u, mo_auto_cc[3] = {7u, 7u, 7u};
 static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
@@ -461,8 +467,8 @@ static uint8_t K_MAX[K_COUNT] = {
     MP_N - 1, 15, MP_N - 1, 15,
     MP_N - 1, ML_N - 1, PX_MODES - 1, 0,
     15, 15, 15, 15,
-    127, 127, 127, 127,
-    127, 127, 127, 0,
+    LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,
+    LN_AUTO, LN_AUTO, LN_AUTO, 0,
     PR_SLOTS + 10u - 1u, 2, 1, 1};                    /* (LOAD: at rest 1, turned right 2, left 0: COMPARE) */                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10,
@@ -507,8 +513,8 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     MP_SW, 1, MP_SW, 2,
     MP_SW, ML_GM + 9, PX_CUT, 0,
     0, 1, 2, 3,                                         /* (LANE 2: 1 .. 4) */
-    60, 60, 60, 60,                                     /* (LANE 3: 60 each, as the lanes always sent) */
-    7, 7, 7, 0,                                         /* (LEVEL: CC 7, as LEVEL CC always was) */
+    LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,                 /* (LANE 3: AUTO, 60 but for a RYTM, as the lanes always sent) */
+    LN_AUTO, LN_AUTO, LN_AUTO, 0,                       /* (LEVEL: AUTO, 7 but for a track's 95) */
     0, 1, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
@@ -1434,9 +1440,15 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
     case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
     case K_MO_CH: case K_MP_BCH: case K_MP_PCH: fmt_int(v, (int32_t)k + 1); return;
-    case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM: if (!k) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
+    case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM:
+        if (!k) n = "OFF";
+        else if (k >= LN_AUTO) { str_cpy(v, "AUTO ", 6); fmt_int(v + 5, (int32_t)mo_auto_cc[i - K_LV_BASS]); return; }   /* ("AUTO 95") */
+        else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; }
+        break;
     case K_LN_KCH: case K_LN_SCH: case K_LN_HCH: case K_LN_PCH: fmt_int(v, (int32_t)k + 1); return;
-    case K_LN_KNT: case K_LN_SNT: case K_LN_HNT: case K_LN_PNT: fmt_int(v, (int32_t)k); return;   /* (the note's number: makers name octaves differently) */
+    case K_LN_KNT: case K_LN_SNT: case K_LN_HNT: case K_LN_PNT:
+        if (k >= LN_AUTO) { str_cpy(v, "AUTO ", 6); fmt_int(v + 5, (int32_t)mo_auto_nt); return; }   /* ("AUTO 36") */
+        fmt_int(v, (int32_t)k); return;   /* (the note's number: makers name octaves differently) */
     case K_MP_BASS: case K_MP_PAD: case K_MD_DRUMS:
         if (k == MP_SW) n = "LOCAL"; else if (k == MP_MIDI) n = "ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
     case K_MD_LANES:
@@ -2238,6 +2250,41 @@ static uint32_t sw_sim(void)
     return 1;
 }
 
+static uint32_t mo_kind_of(const char *nm)              /* AUTO: 1 RYTM, 2 DIGITAKT, 3 DIGITONE by a USB name; 0 any other */
+{
+    static const char *const K[3] = {"RYTM", "DIGITAKT", "DIGITONE"};
+    uint32_t k, i, j;
+    for (k = 0; k < 3u; k++)
+        for (i = 0; nm[i]; i++) {
+            for (j = 0; K[k][j] && nm[i + j] == K[k][j]; j++) ;
+            if (!K[k][j]) return k + 1u;
+        }
+    return 0;
+}
+static uint32_t mo_kind(uint32_t mp)                    /* the kind of device a part goes to; ALL: the one there, if one */
+{
+    uint32_t kind = 0;
+#if MELODEE_USB_HOST
+    uint32_t dev = mp_dev(mp), p, s, n = 0;
+    if (!uh.on || !mp_out(mp)) return 0;
+    for (p = dev ? dev - 1u : 0u; p < (dev ? dev : 4u); p++) {
+        s = uh_port_slot(p);
+        if (s >= UH_DEVS || !uh_d[s].name[0]) continue;
+        n++; kind = mo_kind_of(uh_d[s].name);
+    }
+    if (n != 1u) kind = 0;
+#else
+    (void)mp;
+#endif
+    return kind;
+}
+static void mo_auto_frame(void)                         /* each frame: AUTO's note and CCs, for the audio */
+{
+    static const uint8_t PART[3] = {K_MP_BASS, K_MP_PAD, K_MD_DRUMS};
+    uint32_t p;
+    mo_auto_nt = (uint8_t)(mo_kind(sw_kv[K_MD_DRUMS]) == 1u ? 36u : 60u);
+    for (p = 0; p < 3u; p++) mo_auto_cc[p] = (uint8_t)(mo_kind(sw_kv[PART[p]]) ? 95u : 7u);
+}
 static void app_frame(uint32_t m)
 {
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
@@ -2251,6 +2298,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
     if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
     pr_frame();
+    mo_auto_frame();
     {   /* REC: arms recording into the LOOP (its LED lit): PATTERN goes to LOOP and PLAY starts; again: disarmed.
          * SAVE held + REC: TAP, the tempo */
         if ((press >> SW_BTN_TAP) & 1u) {
@@ -3156,7 +3204,7 @@ static void mo_drum_lane(uint32_t k, uint32_t *ch, uint32_t *note)   /* LANES: G
     if (l < ML_LANES) { *ch = l & 15u; *note = k == DR_KICK ? 36u : k == DR_SNARE ? MO_SN[E.drums.sn % SN_TYPES] : k == DR_HATS ? 42u : MO_PC[E.drums.pc % PC_TYPES]; }
     else {                                              /* n-n+3: four in a row; OWN: LANE 2's; each on LANE 3's note */
         *ch = (l >= ML_OWN ? sw_kv[K_LN_KCH + k] : l - ML_LANES + k) & 15u;
-        *note = sw_kv[K_LN_KNT + k] & 127u;
+        *note = sw_kv[K_LN_KNT + k] >= LN_AUTO ? mo_auto_nt : sw_kv[K_LN_KNT + k] & 127u;
     }
 }
 static void sw_drum(uint32_t k, float vel)              /* a drum: Soft Wax's (LANES: DRUMS OUT SOFT WAX or BOTH), out (MIDI, BOTH) */
@@ -3211,7 +3259,7 @@ static void mo_levels(void)
 {
     uint32_t p, l;
     for (p = 0; p < 3u; p++) {
-        uint32_t cc = sw_kv[K_LV_BASS + p];             /* (LEVEL: each part's own CC) */
+        uint32_t cc = sw_kv[K_LV_BASS + p] >= LN_AUTO ? mo_auto_cc[p] : sw_kv[K_LV_BASS + p];   /* (LEVEL: each part's own CC) */
         uint32_t pv = p == 0u ? sw_kv[K_MP_BASS] : p == 1u ? sw_kv[K_MP_PAD] : sw_kv[K_MD_DRUMS];
         uint32_t lv = p == 0u ? sw_kv[K_BS_LEVEL] : p == 1u ? sw_kv[K_PD_LEVEL] : sw_kv[K_MX_DRUM];
         uint32_t top = p == 2u ? 16u : 20u, val = (lv >= top ? top : lv) * 127u / top;
