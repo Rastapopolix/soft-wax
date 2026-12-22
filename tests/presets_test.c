@@ -242,7 +242,7 @@ int main(int argc, char **argv)
              ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_PCH] == 13 && knob[K_MD_LANES] == ML_LANES + 4 && sw_dev_hash[1] == 0xA7, "PARTS, LANES, the devices: in the header after a save"));
         /* LANE 2, LANE 3, PAD and DRUM LEVEL CC: the second sector (PR_MORE), records one after another */
         memset(C->nor + PR_MORE, 0xFF, 0x1000);            /* (erased, as a new chip's) */
-        BOOT(ok(knob[K_LV_PAD] == 95 && knob[K_LV_DRUM] == 95 && knob[K_LN_KNT] == 60, "no record yet: PAD and DRUM CC take the BASS CC kept (MIDI OUT's one LEVEL CC)");
+        BOOT(ok(knob[K_LV_PAD] == 95 && knob[K_LV_DRUM] == 95 && knob[K_LN_KNT] == LN_AUTO, "no record yet: PAD and DRUM CC take the BASS CC kept (MIDI OUT's one LEVEL CC)");
              ok(C->nor[PR_MORE] == 0xFFu, "nothing written for it");
              knob[K_LN_KCH] = 4; knob[K_LN_KNT] = 36; knob[K_LV_PAD] = 7; frames(30);
              ok(C->nor[PR_MORE] == 0xFFu, "a change, not yet rested: nothing");

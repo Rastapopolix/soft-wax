@@ -545,7 +545,7 @@ static void pr_migrate(const uint8_t *im)
     if (im[PR_MO]) knob[K_MO_CLOCK] = (uint8_t)((im[PR_MO] - 1u) & 1u);
     if (im[PR_MO + 2u]) knob[K_MO_CH] = (uint8_t)((im[PR_MO + 2u] - 1u) & 15u);
     knob[K_MO_CHORDS] = (uint8_t)(notes >= 1u ? MO_ALL : MO_OFF);
-    knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = 7;
+    knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = 7;   /* (an image from before PARTS: its LEVEL CC 7, as it was) */
     knob[K_MP_BASS] = (uint8_t)(notes >= 2u ? MP_BOTH : MP_SW); knob[K_MP_BCH] = (uint8_t)bch;
     knob[K_MD_DRUMS] = (uint8_t)(notes >= 3u ? MP_BOTH : MP_SW); knob[K_MD_LANES] = ML_GM + 9u;
     knob[K_MP_PAD] = (uint8_t)(notes >= 4u ? MP_BOTH : MP_SW); knob[K_MP_PCH] = (uint8_t)((knob[K_MO_CH] + 1u) & 15u);
