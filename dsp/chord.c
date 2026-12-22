@@ -3,10 +3,13 @@
 #include "chord.h"
 
 /* COMB's lines, one a voice (FILTER TYPE COMB): in the pool (written before read: cleared as a voice starts fresh) */
-#define CB_LEN 512u                                       /* (CUTOFF from 86 Hz up at 44.1 kHz) */
-static float cb_buf[VOICES][CB_LEN] SW_POOL, cb_z[VOICES] SW_POOL;
+#define CB_LEN 256u                                       /* (CUTOFF from 172 Hz up at 44.1 kHz; 16-bit as the echoes' lines, 1/CB_S a
+                                                         * step, +-8 at most: 5 KB, not 20, Theo 2026-12-23: the arena is the echoes') */
+#define CB_S 4096.0f
+static int16_t cb_buf[VOICES][CB_LEN] SW_POOL;
+static float cb_z[VOICES] SW_POOL;
 static uint32_t cb_w[VOICES] SW_POOL;
-static void chord_comb_clear(int k) { for (uint32_t i = 0; i < CB_LEN; i++) cb_buf[k][i] = 0.0f; cb_z[k] = 0.0f; cb_w[k] = 0; }
+static void chord_comb_clear(int k) { for (uint32_t i = 0; i < CB_LEN; i++) cb_buf[k][i] = 0; cb_z[k] = 0.0f; cb_w[k] = 0; }
 
 static const int8_t INTERVALS[CH_TYPES][CHORD_MAX + 1] = {     /* first: the count */
     [CH_M7]      = {4, 0, 3, 7, 10},
@@ -438,7 +441,8 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
         float fc = clampf(p->cutoff * fm_exp2f(oct), 20.0f, 16000.0f);
         float g = fm_tanf(PI * fc / SR);
         float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
-        float *cb = cb_buf[vi], cz = cb_z[vi], cd = clampf(SR / fc, 2.0f, (float)(CB_LEN - 2));   /* COMB: its line, the pitch CUTOFF's */
+        int16_t *cb = cb_buf[vi];
+        float cz = cb_z[vi], cd = clampf(SR / fc, 2.0f, (float)(CB_LEN - 2));   /* COMB: its line, the pitch CUTOFF's */
         uint32_t cw = cb_w[vi] & (CB_LEN - 1u);
         const float cg = 0.35f + 0.6f * clampf(p->reso, 0.0f, 1.0f);   /* (RESO: the feedback, 0.35 .. 0.95) */
         float f = v->freq * pitch_lfo, dt1 = f / SR, dt2 = f * detune / SR, dts = 0.5f * f / SR;
@@ -560,10 +564,10 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
                 float rp = (float)cw - cd;
                 if (rp < 0.0f) rp += (float)CB_LEN;
                 uint32_t i0 = (uint32_t)rp, i1 = (i0 + 1u) & (CB_LEN - 1u);
-                float dl = cb[i0] + (rp - (float)i0) * (cb[i1] - cb[i0]);
+                float dl = ((float)cb[i0] + (rp - (float)i0) * (float)(cb[i1] - cb[i0])) * (1.0f / CB_S);
                 cz += 0.6f * (dl - cz);
                 float y = x + cg * cz;
-                cb[cw] = y; cw = (cw + 1u) & (CB_LEN - 1u);
+                cb[cw] = (int16_t)clampf(y * CB_S, -32767.0f, 32767.0f); cw = (cw + 1u) & (CB_LEN - 1u);
                 x = y * (1.0f - 0.7f * cg);
             } else
             /* TPT state-variable filter: low pass (twice for 24 dB), band pass or high pass (12 dB) */

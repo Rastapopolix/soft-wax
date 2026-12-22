@@ -75,7 +75,7 @@ int main(void)
     {   static Delay d; static int16_t pool[44100]; static float inL[BLOCK], inR[BLOCK], oL[BLOCK], oR[BLOCK];
         static Rng r = {0x1234u};
         delay_init(&d, pool, 44100);
-        ok(dcb_g == 0.0f && dcb_w == 0u && dcb[0][7] == 0.0f, "delay_init: the comb's line cleared (the pool isn't)");
+        ok(dcb_g == 0.0f && dcb_w == 0u && dcb[0][7] == 0, "delay_init: the comb's line cleared (the pool isn't)");
         d.p = E.delay.p; d.p.fmode = DF_COMB; d.p.cutoff = 441.0f; d.p.reso = 0.8f; d.p.character = DC_DIGITAL; for (int l = 0; l < 4; l++) d.p.l[l].fb = 0.0f;
         double pk = 0;
         for (int b = 0, i = 0; b < (N * 2 + 16384) / BLOCK; b++) {
