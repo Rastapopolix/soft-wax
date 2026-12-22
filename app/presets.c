@@ -676,7 +676,7 @@ static int pr_put_slot(uint32_t slot, const uint8_t *packed)   /* the sector wit
     return pr_write(im);
 }
 static uint8_t cmp_a[PR_SLOT_LEN] SW_POOL, cmp_b[PR_SLOT_LEN] SW_POOL;   /* COMPARE: as loaded or saved; yours meanwhile */
-static uint8_t cmp_have, cmp_on, px_wait, px_have;
+static uint8_t cmp_have, cmp_on, px_wait, px_have, px_cur = 0xFF;   /* (px_cur: the slot or sound last loaded or saved; 0xFF none) */
 static uint8_t px_s[PR_SLOT_LEN] SW_POOL;               /* (BAR, GLIDE, MIX: the slot read when LOAD was turned, not on the line) */
 static int pr_save(uint32_t slot)
 {
@@ -691,11 +691,12 @@ static int pr_save(uint32_t slot)
         pr_pack(pr_pend_s);
         pr_pend = (int32_t)slot;
         pr_used |= 1u << slot;
+        memcpy(cmp_a, pr_pend_s, PR_SLOT_LEN); cmp_have = 1; cmp_on = 0; px_cur = (uint8_t)slot;   /* (COMPARE: the saved sound now) */
         return 2;
     }
     pr_pend = -1;
     if (!pr_put_slot(slot, 0)) return 0;
-    pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;          /* (COMPARE: this is the saved sound now) */
+    pr_pack(cmp_a); cmp_have = 1; cmp_on = 0; px_cur = (uint8_t)slot;   /* (COMPARE: this is the saved sound now) */
     pr_used |= 1u << slot;
     return 1;
 }
@@ -796,14 +797,23 @@ static void pr_sysex(void)                               /* main loop (pr_frame)
 static uint32_t px_slot, px_bar;
 static void px_take(uint32_t slot)                      /* the load itself (a built-in sound; an empty slot: INIT) */
 {
+    un_load_keep();                                     /* (UNDO: the sound before it; an empty slot's INIT keeps its own) */
     if (slot >= PR_SLOTS) { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
     else if (pr_used >> slot & 1u) {
         if (px_have) { pr_take_slot(slot, px_s); pr_msg = PM_LOADED; }   /* (read already: no flash on the bar line) */
         else pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
     } else { un_init(); pr_msg = PM_INIT; }
     px_have = 0;
+    px_cur = pr_msg == PM_NOLOAD ? px_cur : pr_msg == PM_INIT ? 0xFF : (uint8_t)slot;
+    sw_apply();                                         /* (settled first: VOICE's four come from the new engine's own) */
     pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;
     pr_msg_ms = fm1_ms;
+}
+static const char *pr_slot_state(uint32_t k)            /* PRESET's value: the one last loaded or saved, as it was, or changed since */
+{
+    if (k != px_cur || !cmp_have || px_wait) return "";
+    pr_pack(px_s);                                      /* (px_s: free while no load waits) */
+    return memcmp(px_s, cmp_a, PR_SLOT_LEN) ? " EDITED" : " LOADED";
 }
 static void px_glide(uint32_t ms) { memcpy(gl_from, sw_kf, sizeof gl_from); gl_ms = fm1_ms; gl_len = ms ? ms : 1u; gl_on = 1; }
 static uint32_t px_left(void)                           /* samples to the next bar line */
@@ -836,7 +846,10 @@ static void pr_frame(void)
     static uint8_t mode_kept = 0xFF;
     static uint32_t turn_ms;                            /* (one turn's detents, up to 0.25 s apart, count once) */
     uint32_t now = fm1_ms, slot = knob[K_PR_SLOT], own = slot < PR_SLOTS;   /* (else a built-in sound: sounds.c) */
-    if (pr_wait) { pr_wait = 0; (void)pr_load(slot); }  /* POWER ON: LAST */
+    if (pr_wait) {                                      /* POWER ON: LAST (COMPARE and PRESET's LOADED have it) */
+        pr_wait = 0;
+        if (pr_load(slot)) { sw_apply(); pr_pack(cmp_a); cmp_have = 1; px_cur = (uint8_t)slot; }
+    }
     pr_pend_frame();
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
@@ -864,6 +877,7 @@ static void pr_frame(void)
             pr_keys(key);
             if (!cmp_on) { pr_pack(cmp_b); pr_unpack(cmp_a, key); cmp_on = 1; pr_msg = PM_SAVEDV; }
             else { pr_unpack(cmp_b, key); cmp_on = 0; pr_msg = PM_EDITED; }
+            sw_apply();                                 /* (VOICE's four from the engine's own, at once) */
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         }

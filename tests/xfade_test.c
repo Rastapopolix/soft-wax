@@ -107,6 +107,34 @@ int main(void)
     sw_val_text(K_PR_LOAD, v); ok(knob[K_CUTOFF] == 20u && !strcmp(v, "SAVED") && knob[K_PR_LOAD] == 1u, "COMPARE: the sound as saved");
     knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms);
     sw_val_text(K_PR_LOAD, v); ok(knob[K_CUTOFF] == 44u && !strcmp(v, "EDITED"), "again: yours");
+    {   /* COMPARE across engines (audit 2026-12-23): VOICE's four as the preset has them, not the last engine's */
+        uint8_t was[4]; int same = 1;
+        knob[K_PR_MODE] = PX_CUT; load(1); app_frame(fm1_ms); memcpy(was, knob + K_V1, 4);
+        knob[K_V1 + 2] = (uint8_t)(was[2] ? was[2] - 1u : 1u); app_frame(fm1_ms);
+        knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms); app_frame(fm1_ms);
+        for (int j = 0; j < 4; j++) same &= knob[K_V1 + j] == was[j];
+        ok(same && knob[K_ENGINE] == ENG_FM, "COMPARE after a load to another engine: its VOICE as saved");
+        knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms);
+        load(0); app_frame(fm1_ms);
+    }
+
+    /* UNDO takes a load back (audit 2026-12-23: a load over unsaved work was for good), REDO brings it again; PRESET
+     * shows the one loaded, LOADED or EDITED since */
+    sw_groove = 0; run(0.2f); knob[K_PR_MODE] = PX_CUT;
+    knob[K_CUTOFF] = 33; app_frame(fm1_ms);
+    load(1); ok(knob[K_CUTOFF] == 40u, "(2 loaded over an edit)");
+    knob[K_PR_SLOT] = 1; app_frame(fm1_ms); sw_val_text(K_PR_SLOT, v); ok(!strcmp(v, "2 LOADED"), "PRESET: 2 LOADED");
+    knob[K_PR_SLOT] = 0; app_frame(fm1_ms); sw_val_text(K_PR_SLOT, v); ok(!strcmp(v, "1"), "another slot: its number alone");
+    knob[K_PR_SLOT] = 1; knob[K_ECHO_TONE] = 30; app_frame(fm1_ms); sw_val_text(K_PR_SLOT, v); ok(!strcmp(v, "2 EDITED"), "turned since: 2 EDITED");
+    knob[K_ECHO_TONE] = 22; un_swap(); app_frame(fm1_ms);
+    ok(knob[K_CUTOFF] == 33u, "UNDO: the sound before the load, its edit with it");
+    un_swap(); app_frame(fm1_ms); ok(knob[K_CUTOFF] == 40u, "REDO: the load again");
+    sw_groove = 1; sw_restart = 1; run(0.3f);
+    knob[K_CUTOFF] = 25; app_frame(fm1_ms); ok(pr_save(1) == 2, "(saved while playing: written on stop)");
+    knob[K_CUTOFF] = 12; app_frame(fm1_ms);
+    knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms); ok(knob[K_CUTOFF] == 25u, "COMPARE after a save while playing: that save");
+    knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms);
+    sw_groove = 0; run(2.0f);
 
     /* PRESET LOAD kept at power-off: the log (once PLAY has rested 1.5 s: no flash write while it runs), then a
      * save's header */
