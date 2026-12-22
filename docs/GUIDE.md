@@ -266,7 +266,7 @@ have none.
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | STAB LEVEL | The chord stabs, their echoes and reverb with them. 16: as Soft Wax has always been; 0: silent; 20: about +4 dB. FINE turns it in eighths. |
-| 2 | DRUM LEVEL | The whole kit, its sends into the echoes with it, under MIX's four levels. 16: as ever. |
+| 2 | DRUM LEVEL | The whole kit, its sends into the echoes with it, under MIX's four levels. 16: as at power-on. |
 | 3 | BASS LEVEL | The bass, off to loud. 0: off. |
 | 4 | PAD LEVEL | The pad, the chord held under the stabs. 0: off. FINE for small steps. |
 
@@ -718,7 +718,7 @@ How the bass sounds, whichever line plays. The arcs show here too.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle as before, deeper to the right. |
+| 1 | BASS ACCENT | How much softer the other notes are than each bar's one: none at the left, the power-on middle, deeper to the right. |
 | 2 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 3 | BASS OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | BASS TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
@@ -734,7 +734,7 @@ BASS PLACE for 2 seconds, so you see the place you're changing, then turns on.
 
 Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS
 FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all,
-and BASS LEVEL, TONE, SLIDE and ACCENT shape it as before.
+and BASS LEVEL, TONE, SLIDE and ACCENT shape it as they do the made line.
 
 **Copying a bar on.** Build one bar, then turn BASS PHRASE up (on BASS): the new bars start as copies. 1 BAR to 2 BARS
 copies bar 1 into bar 2; 2 BARS to 4 BARS copies bars 1 and 2 into 3 and 4. Then change only what should differ. A bar
@@ -858,7 +858,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
-| 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). On an `EMPTY` slot: INIT, every setting as at power-on (`INIT`), the quick way to start clean. UNDO (SAVE + OCT-) brings back what you had. Turned **left**: COMPARE, the sound as you loaded or last saved it (`SAVED`); left again, yours back (`EDITED`). While PLAY runs, PRESET LOAD (GLO: LANES) sets when it comes in: `AT BAR` while it waits. |
+| 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). On an `EMPTY` slot: INIT, every setting as at power-on (`INIT`), the quick way to start clean. UNDO (SAVE + OCT-) brings back what you had. Turned **left**: COMPARE, the sound as you loaded or last saved it (`SAVED`); left again, yours back (`EDITED`). While PLAY runs, PRESET LOAD (GLO: LANE) sets when it comes in: `AT BAR` while it waits. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
 

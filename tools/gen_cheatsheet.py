@@ -22,7 +22,7 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
 SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
         ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
-        ("SEQ", "USB HOST on / off: gear follows"), ("PLAY", "BRAKE: the echoes wind down in a beat"), ("HOLD DRUMS BASS", "at once, not on the beat or bar")]
+        ("SEQ", "USB HOST on / off: gear follows"), ("PLAY", "BRAKE: the echoes wind down in a beat"), ("HOLD, a mute", "at once, not on the beat or bar")]
 ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DECAY · FM FB"), ("ORGAN", "8' · 4' · 2 2/3' · PERC"),
            ("PHASE", "WAVE · BEND · B DECAY · DETUNE"), ("RESON", "MATERIAL · BRIGHT · RING · STRIKE"),
            ("WAVE", "TABLE · POSITION · MOTION · DETUNE")]
@@ -32,7 +32,7 @@ HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob"
         ("Macro key + HOLD", "keep the moves")]
 OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the keys: PLAY, or MIXER (eleven mutes)"), ("PRESETS", "ENGINE, from any page"),
          ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
-         ("SAVE tapped", "PRESETS page; again: back"), ("OCT- OCT+", "tapped: an octave down / up")]
+         ("SAVE tapped", "PRESETS page; again: back"), ("LOAD turned left", "COMPARE: as saved, then yours"), ("OCT- OCT+", "tapped: an octave down / up")]
 
 
 def dump():

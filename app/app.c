@@ -368,7 +368,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE",
     "STAB LEVEL", "DRUM LEVEL", "BASS LEVEL", "PAD LEVEL",
-    "LINE", "TIME", "SYNC", "REVERSE",
+    "LINE", "TIME", "SYNC", "HOLD/REV",                 /* (HOLD/REV: it holds, burns and bounces too; its key name stays REVERSE) */
     "LINE A", "LINE B", "LINE C", "LINE D",
     "ECHO SEND", "ROUTE", "ECHO TYPE", "CHARACTER",
     "ENGINE", "CHORD", "SPREAD", "INVERSION",
@@ -1454,7 +1454,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_BS_LEN: if (k >= 20u) n = "LEGATO"; break;
     case K_BS_OCT: n = k == 0u ? "-1" : k == 2u ? "+1" : "0"; break;
     case K_BS_FOLLOW: n = k == BS_PEDAL ? "PEDAL" : k == BS_BAR ? "BAR" : "ROOT"; break;
-    case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
+    case K_BS_PEDAL: { static const char *const PN[13] = {"KEY", "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"}   /* (spelt as KEY spells them) */; n = PN[k > 12u ? 12u : k]; } break;        /* (0: the root alone; then %) */
     case K_BS_MODE: n = fm1_ms - bt_ask_ms < 1500u ? "CLEAR?" : fm1_ms - bt_cleared_ms < 1500u ? "CLEARED" : k == BM_STEPS ? "STEPS" : k > BM_STEPS ? "CLEAR" : "GEN"; break;
     case K_PD_NOTES: fmt_int(v, (int32_t)k + 1); str_cpy(v + str_len(v), k ? " NOTES" : " NOTE", 7); return;
     case K_BT_STEP: fmt_int(v, (int32_t)(k / 32u) + 1); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(k % 32u / 2u) + 1);
