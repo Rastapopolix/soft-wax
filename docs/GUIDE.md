@@ -998,7 +998,7 @@ received. A FADERS link wins over a fixed CC.
 
 ### MIDI out
 
-<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1, LEVEL CC 7"></p>
+<p align="center"><img src="img/screen-midiout.png" width="240" alt="MIDI: CLOCK OUT ON, CHORDS OUT ALL, CHORD CH 1"></p>
 
 MIDI out lets Soft Wax lead: a DAW, gear the computer passes MIDI on to, or up to four devices on a hub (with
 [USB HOST](#usb-host) on), follow its tempo and play its parts. The stabs stay Soft Wax's, played into its echoes; the
@@ -1012,9 +1012,9 @@ Wax's own sound. It goes out over USB only: the FM-1's TRS jack is an input. Eve
 | 1 | CLOCK OUT | **ON**: MIDI clock (24 a quarter note) at Soft Wax's tempo, to every device, all the time, so the other side keeps in step even when stopped. PLAY sends Start on the bar's first beat, and stopping sends Stop. While Soft Wax follows a clock it sends none of its own. |
 | 2 | CHORDS OUT | **OFF**; **ALL** (the computer, or every device); or one device. Each stab's notes (from the keys, the groove, the loop, ANSWER's repeats and MIDI in) as notes; Soft Wax plays them as well. |
 | 3 | CHORD CH | The stabs' channel, 1-16. |
-| 4 | LEVEL CC | **OFF**, or the CC that MIXER's BASS, PAD and DRUMS levels send to a part that goes out (7 at power-on, MIDI's volume; **95** is an Elektron machine's track level). Sent when the level moves and when a part is first sent out, so the device starts where the mixer is. |
+| 4 | | (Empty. LEVEL CC was here; each part has its own now, on LEVEL below.) |
 
-**PART** (GLO a fifth time) and **LANE** (a sixth):
+**PART** (GLO a fifth time), **LANE** (a sixth), **LANE2**, **LANE3** and **LEVEL** (the seventh to ninth):
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -1023,8 +1023,11 @@ Wax's own sound. It goes out over USB only: the FM-1's TRS jack is an input. Eve
 | PART 3 | PAD OUT | The pad, the same. The pad's held chord goes out as notes: a note when the chord moves to it, held while the next chord keeps it, off when the chord leaves it; OCTAVE, PITCH and PAD NOTES included. With MIDI alone, or PAD LEVEL at OFF, Soft Wax's pad is silent and still follows the chords; it lets go two bars after the last stab. |
 | PART 4 | PAD CH | The pad's channel (3 at power-on). |
 | LANE 1 | DRUMS OUT | The drums, the same. |
-| LANE 2 | DRUM LANES | **GM n**: every drum on channel n with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM 10 at power-on). **n-n+3** (1-4 to 13-16): a lane each, on note 60: kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel (set an Analog Rytm's BD, SD, CH and a percussion track to four channels in a row). |
+| LANE 2 | DRUM LANES | **GM n**: every drum on channel n with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM 10 at power-on). **n-n+3** (1-4 to 13-16): a lane each, kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel. **OWN**: each lane on the channel LANE2 gives it. In n-n+3 and OWN each lane plays the note LANE3 gives it (60 at power-on). |
 | LANE 3 | PRESET LOAD | How a preset comes in while PLAY runs (the device's, kept at power-off; changed while PLAY runs, it is stored once PLAY has stopped for 1.5 s, as a save is, so the sound never stalls): **CUT** at once (the power-on way); **BAR** on the next bar line; **GLIDE** on the bar line, the dials sliding from where they were over that bar (lists such as ENGINE or PATTERN jump); **MIX** on the bar line like a DJ's blend: the stabs, bass and pad fade out over the bar's last beat and stop there, the new ones start, and the old drums play on under the new for two bars, fading out. The echoes and the reverb carry on through. Stopped, every way loads at once (GLIDE over 2 s). |
+| LANE2 1-4 | KICK CH, SNARE CH, HATS CH, PERC CH | Each lane's channel with DRUM LANES on **OWN** (1, 2, 3, 4 at power-on). Two lanes can share a channel, with different notes: hats and percussion on one track of a drum machine, say. |
+| LANE3 1-4 | KICK NOTE, SNARE NOTE, HATS NOTE, PERC NOTE | Each lane's note, 0-127, with DRUM LANES on n-n+3 or OWN (60 at power-on, as the lanes always sent). Drum machines differ: an Analog Rytm plays a track at its own pitch on **36** (60 is two octaves up), a Digitakt on **60**. |
+| LEVEL 1-3 | BASS CC, PAD CC, DRUM CC | **OFF**, or the CC that MIXER's BASS, PAD and DRUMS level sends to that part when it goes out: the bass on BASS CH, the pad on PAD CH, the drums on each lane's channel (GM: the one). Sent when the level moves and when a part is first sent out, so the device starts where the mixer is. **7** at power-on (MIDI's volume: a Monomachine's level); Elektron's Digitone, Digitakt and Analog Rytm take a track's level on **95**. Before these, one LEVEL CC on MIDI served all three: each starts as it was. |
 
 A device shows by its name (**RYTM**, **DIGITONE**, **USB MIDI**) while it is plugged in, else as **DEV 1** to **DEV
 4**. A device keeps its number: it gets the one it had, even after power-off and in another port of the hub. Every

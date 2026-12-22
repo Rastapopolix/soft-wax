@@ -22,14 +22,15 @@ int main(void)
     frames(200);                                        /* (the power-on over) */
     for (uint32_t b = 0; b < PB_COUNT; b++) {
         uint32_t n = 0;
-        while (n < 7u && PB_LIST[b][n] != 0xFF) n++;
+        while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
         fm1_in.buttons |= 1u << PB_ID[b]; fm1_in.pressed |= 1u << PB_ID[b]; frames(30);   /* held: its list */
         fm1_in.enc_steps[0] -= 8; frames(4);            /* (to its first page) */
         for (uint32_t k = 0; k < n; k++) {
             char what[96];
             if (k) { fm1_in.enc_steps[0] += 1; frames(4); }
-            int same = REC.k_tab_n == n && REC.k_tab_on == k && sw_page == PB_LIST[b][k];
-            for (uint32_t t = 0; t < n && same; t++) same = !strcmp(REC.k_tabs[t], PAGE_NAME[PB_LIST[b][t]]);
+            uint32_t top = n <= 7u || k < 3u ? 0u : k + 4u > n ? n - 7u : k - 3u, w = n < 7u ? n : 7u;   /* (past seven: the seven round it) */
+            int same = REC.k_tab_n == w && REC.k_tab_on == k - top && sw_page == PB_LIST[b][k];
+            for (uint32_t t = 0; t < w && same; t++) same = !strcmp(REC.k_tabs[t], PAGE_NAME[PB_LIST[b][top + t]]);
             snprintf(what, sizeof what, "%s held: the foot its pages, %s lit", PAGE_NAME[PB_LIST[b][0]], PAGE_NAME[PB_LIST[b][k]]);
             ok(same, what);
             if (!same) printf("  foot: %u tabs, %u lit: %s %s\n", REC.k_tab_n, REC.k_tab_on, REC.k_tabs[0], REC.k_tab_n > 1 ? REC.k_tabs[1] : "");
