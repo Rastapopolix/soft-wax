@@ -571,7 +571,7 @@ static void pr_boot(void)
     {   uint32_t b = im[14] == 0xFFu ? 0u : im[14];     /* (the look; PRESET LOAD: bits 3, 4, 0 in an image from before it) */
         sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : 0u; knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
     }
-    pr_start = im[12] != 0; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;
+    pr_start = im[12] > 2u ? 1u : im[12]; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;   /* (2: RESUME; an older build reads it as LAST) */
     int16_t rec[14];                                    /* PARTS' log records: the last value of each (-1: none) */
     uint32_t old = !im[PR_MP] || im[PR_MP] == 0xFFu;    /* (an image from before PARTS: NOTES and BASS CH, pr_migrate) */
     for (i = 0; i < 14u; i++) rec[i] = -1;
@@ -586,6 +586,7 @@ static void pr_boot(void)
         if (v >= 0x40u && v < 0x70u && !old) continue; /* (an older build's MIDI OUT, over a header that has PARTS) */
         if (v < PR_SLOTS) pr_last = (uint8_t)v;
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
+        else if (v == 0x12u) pr_start = 2u;             /* POWER ON RESUME (older builds: not read) */
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
         else if ((v & 0xFCu) == 0x14u) knob[K_PR_MODE] = (uint8_t)(v & 3u);   /* PRESET LOAD (older builds: not read) */
@@ -623,7 +624,7 @@ static void pr_boot(void)
         fd_tgt[i] = (uint8_t)(k < K_COUNT ? k : 0u);
     }
     knob[K_PR_SLOT] = pr_last; knob[K_PR_START] = pr_start;
-    pr_wait = pr_start && (pr_used >> pr_last & 1u);    /* loaded at the first frame (the engine is not up yet) */
+    pr_wait = pr_start && (pr_used >> pr_last & 1u);    /* loaded at the first frame (the engine is not up yet; RESUME: then its copy) */
     if (pr_log_n >= PR_LOG_N / 2u) {                    /* the log half full: both copies again, it cleared */
         pr_seal(im);
         (void)pr_write(im);
@@ -702,50 +703,105 @@ static int pr_save(uint32_t slot)
     return 1;
 }
 /* ---- the second sector (2026-12-23): LANE 2, LANE 3 and PAD and DRUM LEVEL CC, the device's, with no room left in
- * PR_MAIN's header. PR_MORE (0xF8000, free in Tessera Synth and in Soft Wax; Reel's presets there too) holds 16 B records
- * one after another, programmed without an erase; the last whole one counts. Full (240): erased and begun again, only
- * while stopped (the sound stops for the erase). A record: 0x5D, PR2_K's ten values, four 0, a check byte. None yet:
- * the PAD and DRUM CCs take the BASS CC the header kept (MIDI OUT's one LEVEL CC before) */
+ * PR_MAIN's header; and POWER ON RESUME's copy of the sound you were working on. PR_MORE (0xF8000, free in Tessera Synth
+ * and in Soft Wax; Reel's presets there too):
+ *      0  64 records of 16 B, one after another, programmed without an erase; the last whole one of each kind counts.
+ *         0x5D: PR2_K's ten values. 0x5E: RESUME's copy w is whole, its CRC-32 (pr_crc). A check byte last
+ *   1024  RESUME's copies, five of 512 B (a slot, pr_pack), one after another
+ *   3584  erased (the last 256 as PR_MAIN's)
+ * Either part full: erased and begun again with what is now (the lanes, and the sound if RESUME). Written only while
+ * stopped and rested (an erase, or even a write, stalls the sound). No 0x5D yet: the PAD and DRUM CCs take the BASS CC
+ * the header kept (MIDI OUT's one LEVEL CC before) */
 #define PR2_TAG 0x5Du
-#define PR2_N 240u                                      /* (16 B each in 4096 - 256 B: the sector's last 256 stay erased, as PR_MAIN's) */
+#define PR2_WTAG 0x5Eu
+#define PR2_N 64u                                       /* (the records' 1024 B) */
+#define PR2_W0 1024u
+#define PR2_WN 5u                                       /* (RESUME's copies: 1024 + 5 x 512 = 3584) */
 static const uint8_t PR2_K[10] = {K_LN_KCH, K_LN_SCH, K_LN_HCH, K_LN_PCH, K_LN_KNT, K_LN_SNT, K_LN_HNT, K_LN_PNT, K_LV_PAD, K_LV_DRUM};
 static uint8_t pr2_kept[10];
 static uint32_t pr2_next = PR2_N, pr2_ms;              /* the next free record (PR2_N: full, or not read); when they last changed */
+static uint32_t pr2_wnext = PR2_WN, pr2_wcrc, pr2_wseen, pr2_wms, pr2_wpack_ms;   /* RESUME: the next copy, the kept one's CRC; a change seen, since */
+static uint8_t pr2_wok, pr2_wait;                       /* a whole copy kept (pr2_ws); to take at the first frame */
+static uint8_t pr2_ws[PR_SLOT_LEN] SW_POOL;             /* RESUME's copy: read at power-on, packed to compare and write */
 static uint8_t pr2_check(const uint8_t *r) { uint32_t i, c = 0x5Au; for (i = 0; i < 15u; i++) c = (c * 31u + r[i]) & 255u; return (uint8_t)c; }
 static void pr2_boot(void)
 {
     uint8_t r[16];
-    uint32_t i, j, got = 0;
+    uint32_t i, j, w = PR2_WN, wcrc = 0;
     knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_BASS];   /* (none yet: the one CC they all had) */
-    pr2_next = PR2_N;
+    pr2_next = PR2_N; pr2_wnext = PR2_WN; pr2_wok = 0;
     if (flash_ok)
         for (i = 0; i < PR2_N; i++) {
             if (st_read(PR_MORE + 16u * i, r, 16)) break;
             if (r[0] == 0xFFu) { pr2_next = i; break; }     /* (erased: the end) */
-            if (r[0] != PR2_TAG || r[15] != pr2_check(r)) continue;   /* (torn: the one before counts) */
-            for (j = 0; j < 10u; j++) knob[PR2_K[j]] = (uint8_t)(r[1 + j] > K_MAX[PR2_K[j]] ? K_MAX[PR2_K[j]] : r[1 + j]);
-            got = 1;
+            if (r[15] != pr2_check(r)) continue;            /* (torn: the one before counts) */
+            if (r[0] == PR2_TAG)
+                for (j = 0; j < 10u; j++) knob[PR2_K[j]] = (uint8_t)(r[1 + j] > K_MAX[PR2_K[j]] ? K_MAX[PR2_K[j]] : r[1 + j]);
+            else if (r[0] == PR2_WTAG && r[1] < PR2_WN) { w = r[1]; wcrc = pr_r32(r + 2); }
         }
+    if (pr2_next < PR2_N) pr2_wnext = w < PR2_WN ? w + 1u : 0u;   /* (a whole sector read: the copies go on after the last) */
+    if (w < PR2_WN && !st_read(PR_MORE + PR2_W0 + PR_SLOT_LEN * w, pr2_ws, PR_SLOT_LEN) && pr_crc(pr2_ws, PR_SLOT_LEN) == wcrc && pr_tag_ok(pr2_ws[0])) {
+        pr2_wok = 1; pr2_wcrc = pr2_wseen = wcrc;
+    }
+    pr2_wait = pr2_wok && pr_start == 2u;               /* (RESUME: the copy at the first frame, as LAST's load) */
     for (j = 0; j < 10u; j++) pr2_kept[j] = knob[PR2_K[j]];
-    (void)got;
 }
-static void pr2_frame(int quiet)                        /* each frame: a change rested 1.5 s, stopped, goes in */
+static int pr2_rec(const uint8_t *r15)                  /* a record (its first 15 bytes) into the next place */
 {
     uint8_t r[16];
+    memcpy(r, r15, 15); r[15] = pr2_check(r);
+    if (pr2_next >= PR2_N || pr_prog(PR_MORE + 16u * pr2_next, r, 16)) { pr2_next = PR2_N; return -1; }
+    pr2_next++;
+    return 0;
+}
+static void pr2_lanes_rec(void)
+{
+    uint8_t r[15];
+    uint32_t j;
+    memset(r, 0, sizeof r); r[0] = PR2_TAG;
+    for (j = 0; j < 10u; j++) r[1 + j] = pr2_kept[j] = knob[PR2_K[j]];
+    (void)pr2_rec(r);
+}
+static int pr2_work_rec(void)                           /* pr2_ws (packed now) as the next copy, and its record */
+{
+    uint8_t r[15];
+    uint32_t crc = pr_crc(pr2_ws, PR_SLOT_LEN);
+    if (pr2_wnext >= PR2_WN || pr2_next >= PR2_N) return -1;
+    if (pr_prog(PR_MORE + PR2_W0 + PR_SLOT_LEN * pr2_wnext, pr2_ws, PR_SLOT_LEN)) { pr2_wnext = PR2_WN; return -1; }
+    memset(r, 0, sizeof r); r[0] = PR2_WTAG; r[1] = (uint8_t)pr2_wnext; pr_w32(r + 2, crc);
+    if (pr2_rec(r)) return -1;
+    pr2_wnext++; pr2_wok = 1; pr2_wcrc = pr2_wseen = crc;
+    return 0;
+}
+static void pr2_fresh(void)                             /* erased: what is now, the lanes and (RESUME) the sound */
+{
+    if (pr_erase(PR_MORE)) { pr2_next = PR2_N; return; }
+    pr2_next = 0; pr2_wnext = 0; pr2_wok = 0;
+    pr2_lanes_rec();
+    if (pr_start == 2u) { pr_pack(pr2_ws); (void)pr2_work_rec(); }
+}
+static void pr2_frame(int quiet)                        /* each frame: a change rested 1.5 s (the sound: 10 s), stopped, goes in */
+{
     uint32_t j, diff = 0;
     for (j = 0; j < 10u; j++) diff |= pr2_kept[j] != knob[PR2_K[j]];
-    if (!diff) { pr2_ms = 0; return; }
-    if (!pr2_ms) pr2_ms = fm1_ms ? fm1_ms : 1u;
-    if (!quiet || fm1_ms - pr2_ms < 1500u || !flash_ok) return;
-    for (j = 0; j < 10u; j++) pr2_kept[j] = knob[PR2_K[j]];
-    pr2_ms = 0;
-    if (pr2_next >= PR2_N) { if (pr_erase(PR_MORE)) return; pr2_next = 0; }
-    memset(r, 0, sizeof r);
-    r[0] = PR2_TAG;
-    for (j = 0; j < 10u; j++) r[1 + j] = pr2_kept[j];
-    r[15] = pr2_check(r);
-    if (!pr_prog(PR_MORE + 16u * pr2_next, r, 16)) pr2_next++;
-    else pr2_next = PR2_N;                              /* (failed: erased and begun again next time) */
+    if (!diff) pr2_ms = 0;
+    else if (!pr2_ms) pr2_ms = fm1_ms ? fm1_ms : 1u;
+    if (!quiet || !flash_ok) return;
+    if (diff && fm1_ms - pr2_ms >= 1500u) {
+        pr2_ms = 0;
+        if (pr2_next >= PR2_N) pr2_fresh(); else pr2_lanes_rec();
+        return;
+    }
+    if (pr_start != 2u || fm1_ms - pr2_wpack_ms < 1000u) return;   /* RESUME: the sound packed once a second, kept 10 s after it last changed */
+    pr2_wpack_ms = fm1_ms;
+    pr_pack(pr2_ws);
+    {   uint32_t crc = pr_crc(pr2_ws, PR_SLOT_LEN);
+        if (pr2_wok && crc == pr2_wcrc) { pr2_wms = 0; return; }   /* (as kept) */
+        if (crc != pr2_wseen || !pr2_wms) { pr2_wseen = crc; pr2_wms = fm1_ms ? fm1_ms : 1u; return; }
+        if (fm1_ms - pr2_wms < 10000u) return;
+        pr2_wms = 0;
+        if (pr2_wnext >= PR2_WN || pr2_next >= PR2_N) pr2_fresh(); else (void)pr2_work_rec();
+    }
 }
 static void pr_pend_frame(void)                         /* each frame: a save waiting goes in 1.5 s after a stop */
 {
@@ -897,6 +953,11 @@ static void pr_frame(void)
     if (pr_wait) {                                      /* POWER ON: LAST (COMPARE and PRESET's LOADED have it) */
         pr_wait = 0;
         if (pr_load(slot)) { sw_apply(); pr_pack(cmp_a); cmp_have = 1; px_cur = (uint8_t)slot; }
+    }
+    if (pr2_wait) {                                     /* POWER ON: RESUME, the sound as it was (after the slot: COMPARE has it) */
+        uint16_t key[K_FD_SLOT];
+        pr2_wait = 0;
+        pr_keys(key); pr_unpack(pr2_ws, key); sw_apply();   /* (PRESET: EDITED, against the slot) */
     }
     pr_pend_frame();
     pr_sysex();

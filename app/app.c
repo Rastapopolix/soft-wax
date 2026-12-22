@@ -469,7 +469,7 @@ static uint8_t K_MAX[K_COUNT] = {
     15, 15, 15, 15,
     LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,
     LN_AUTO, LN_AUTO, LN_AUTO, 0,
-    PR_SLOTS + 10u - 1u, 2, 1, 1};                    /* (LOAD: at rest 1, turned right 2, left 0: COMPARE) */                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
+    PR_SLOTS + 10u - 1u, 2, 1, 2};  /* (POWER ON: INIT, LAST, RESUME) */                    /* (LOAD: at rest 1, turned right 2, left 0: COMPARE) */                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10,
     16, 16, 0, 0,
@@ -1474,7 +1474,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
         break;
     }
-    case K_PR_START: n = k ? "LAST" : "INIT"; break;
+    case K_PR_START: n = k == 2u ? "RESUME" : k ? "LAST" : "INIT"; break;
     case K_LP_BARS: n = LP_BARS_NAME[k % 3u]; break;
     case K_LP_QUANT: n = LP_Q_NAME[k % 3u]; break;
     case K_LP_CLEAR: if (fm1_ms - lp_ask_ms < 1500u) n = "SURE?"; else if (!lp_count()) n = "EMPTY";

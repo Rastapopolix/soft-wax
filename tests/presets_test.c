@@ -256,6 +256,26 @@ int main(int argc, char **argv)
         BOOT(ok(knob[K_LN_PNT] == 99 && knob[K_LN_KCH] == 4, "after the erase: the last kept"));
         C->nor[PR_MORE + 16u * 0u + 15u] ^= 1u;              /* (the first record torn) */
         BOOT(ok(knob[K_LN_PNT] == 99, "a torn record: passed over"));
+        /* POWER ON RESUME: the sound you were working on, kept in the second sector 10 s after it last changed, stopped */
+        BOOT(knob[K_PR_START] = 2; frames(10); ok(pr_start == 2u, "POWER ON: RESUME");
+             { char v[16]; sw_val_text(K_PR_START, v); ok(!strcmp(v, "RESUME"), "it reads RESUME"); }
+             ui_load(1); frames(5); knob[K_TEMPO] = 41; frames(300);
+             { uint32_t w0 = pr2_wnext; frames(200); ok(pr2_wnext == w0, "changed under 10 s ago: not yet");
+               sw_groove = 1; frames(900); ok(pr2_wnext == w0, "PLAY running: never (no glitch)");
+               sw_groove = 0; frames(900); ok(pr2_wok && pr2_wnext == w0 + 1u, "stopped, 10 s still: a copy");
+               frames(900); ok(pr2_wnext == w0 + 1u, "nothing changed: no more"); });
+        BOOT(ok(knob[K_TEMPO] == 41 && pr_start == 2u, "power-on: the sound as it was, unsaved changes and all");
+             ok(!strcmp(pr_slot_state(knob[K_PR_SLOT]), " EDITED"), "PRESET: EDITED (the slot as saved, for COMPARE)");
+             ui_load(1); ok(knob[K_TEMPO] != 41, "the slot itself untouched");
+             { uint32_t e0 = C->erases, n;
+               for (n = 0; n < 6u; n++) { knob[K_TEMPO] = (uint8_t)(50u + n); frames(1500); }
+               ok(C->erases == e0 + 1u, "five copies, then one erase, begun again"); }
+             frames(10));
+        BOOT(ok(knob[K_TEMPO] == 55 && knob[K_LN_PNT] == 99, "after the erase: the last sound, the lanes too");
+             { uint32_t w = pr2_wnext - 1u; C->nor[PR_MORE + PR2_W0 + PR_SLOT_LEN * w + 100u] ^= 0x20u; });   /* (the copy torn) */
+        BOOT(ok(knob[K_TEMPO] != 55 && pr_start == 2u, "a torn copy: the last preset instead");
+             knob[K_PR_START] = 1; knob[K_TEMPO] = 33; frames(1500));
+        BOOT(ok(knob[K_TEMPO] != 33 && pr_start == 1u, "LAST: the slot as saved, as before"));
         {   /* an image from before PARTS: NOTES +PAD and BASS CH 10 in the header, nothing at 120 .. 127 */
             uint8_t *im = C->nor + PR_MAIN;
             memset(im + PR_MP, 0, 8); im[PR_MO + 1u] = 4u + 1u; im[PR_MO + 2u] = 2u + 1u; im[PR_MO + 3u] = 9u + 1u;
