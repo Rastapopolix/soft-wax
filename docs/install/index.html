@@ -78,17 +78,25 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   </div>
 </div>
 
+<section aria-labelledby="rel">
+  <h2 id="rel"><span>01</span>THE RELEASE</h2>
+  <p>The current release of Soft Wax, tested on the FM-1. Install this one unless you want to try what is new.</p>
+  <button class="btn" id="rel-go" disabled>INSTALL SOFT WAX</button>
+  <p class="build" id="rel-build">Looking for the release...</p>
+</section>
+
 <section aria-labelledby="dev">
-  <h2 id="dev"><span>01</span>THE NEWEST BUILD</h2>
-  <p>The newest build from <code>main</code>, replaced at every change. It is a test build, not a release.</p>
-  <button class="btn" id="go" disabled>INSTALL SOFT WAX</button>
+  <h2 id="dev"><span>02</span>THE NEWEST BUILD</h2>
+  <p>The newest build from <code>main</code>, replaced at every change: what the next release will have, not yet tested
+    on the FM-1.</p>
+  <button class="btn" id="go" disabled>INSTALL THE NEWEST BUILD</button>
   <p class="build" id="build">Looking for the build...</p>
 </section>
 
 <section aria-labelledby="file">
-  <h2 id="file"><span>02</span>A FILE FROM THIS COMPUTER</h2>
-  <p>A <code>softwax.fwsc</code> you downloaded, for example from the
-    <a href="https://github.com/Rastapopolix/soft-wax/releases/tag/dev">dev release</a>. The browser checks it here and sends it
+  <h2 id="file"><span>03</span>A FILE FROM THIS COMPUTER</h2>
+  <p>A <code>.fwsc</code> you downloaded, for example from the
+    <a href="https://github.com/Rastapopolix/soft-wax/releases">releases</a>. The browser checks it here and sends it
     nowhere else.</p>
   <p><input id="local" type="file" accept=".fwsc" aria-label="Soft Wax package (.fwsc)"></p>
   <button class="btn" id="local-go" disabled>INSTALL THIS FILE</button>
@@ -99,7 +107,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <details><summary>DETAILS</summary><pre id="log"></pre></details>
 
 <section aria-labelledby="presets" style="margin-top:40px">
-  <h2 id="presets"><span>03</span>YOUR PRESETS</h2>
+  <h2 id="presets"><span>04</span>YOUR PRESETS</h2>
   <p>The FM-1 keeps all seven presets and the FADERS links in one place, so a power cut during a save can lose them all.
     Keep a copy here: <b>BACK UP</b> saves them as a <code>.syx</code> file, and <b>RESTORE</b> puts a file back, all of it,
     over what the FM-1 has now. The FM-1 checks the file first and writes nothing if it isn't whole. Installing a new build
@@ -111,7 +119,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </section>
 
 <section aria-labelledby="help" style="margin-top:40px">
-  <h2 id="help"><span>04</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span>05</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -135,8 +143,8 @@ const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
 const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; cut(pct); };
-let dev = null, local = null, writing = false;
-const lock = (on) => { writing = on; $("go").disabled = on || !dev; $("local-go").disabled = on || !local; $("local").disabled = on; };
+let rel = null, dev = null, local = null, writing = false;
+const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; $("go").disabled = on || !dev; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -212,6 +220,22 @@ function check(raw) {
   return logicalImage(raw);
 }
 
+/* the release: release/softwax.fwsc beside this site (CI puts the latest GitHub release there, with release.json) */
+(async () => {
+  try {
+    const r = await fetch("../release/softwax.fwsc", { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    rel = check(new Uint8Array(await r.arrayBuffer()));
+    let name = "The release";
+    try { const b = await (await fetch("../release/release.json", { cache: "no-cache" })).json(); if (b.version) name = `Soft Wax ${b.version}` + (b.date ? ` · ${b.date}` : ""); } catch (_) {}
+    $("rel-build").textContent = name;
+  } catch (e) {
+    $("rel-build").textContent = "No release yet: install the newest build below.";
+    log(`release: ${e.message}`);
+  }
+  lock(false);
+})();
+
 /* the newest build: softwax.fwsc beside this site (CI puts it there with build.json at every merge to main) */
 (async () => {
   try {
@@ -222,7 +246,7 @@ function check(raw) {
     try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; info = ` · ${b.commit.slice(0, 7)} · ${b.builtAt}`; } catch (_) {}
     $("build").textContent = `${name}${info}`;
   } catch (e) {
-    $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 02.';
+    $("build").innerHTML = 'The build isn\'t on this site yet: after a change it can take a few minutes. Reload the page, or download <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">softwax.fwsc</a> and pick it under 03.';
     log(`newest build: ${e.message}`);
   }
   lock(false);
@@ -284,6 +308,7 @@ async function flash(image) {
   if (!done) bar(null);
   lock(false);
 }
+$("rel-go").addEventListener("click", () => rel && flash(rel));
 $("go").addEventListener("click", () => dev && flash(dev));
 
 const sayP = (t) => { $("pr-status").textContent = t; };
