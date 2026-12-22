@@ -14,7 +14,7 @@ KNOBS_BY_HAND = {                                       # pages whose knobs are 
     "PERFORM": ["MACRO KEY", "WHICH KNOB", "SETTING", "DEPTH"],
     "ABOUT": ["< MARK · MANUAL >", "", "", ""],
 }
-BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the lines loop; held + KNOB 1-4: one line"),
+BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the lines loop; held + KNOB 1-4: one on or off"),
          ("3", "REVERSE", "the lines backwards"), ("4", "SPEED", "held + SELECT: all lines; + KNOB 1-4: one; tap: back"),
          ("5", "PURGE", "the echoes die away, holds let go"),
          ("6-9", "MACROS", "SPIRAL FILTER SPACE DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
