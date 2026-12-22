@@ -8,9 +8,10 @@
 #include <sys/mman.h>
 extern void *memcpy(void *, const void *, unsigned);
 static uint8_t nor[0x100000];
+static uint32_t progs, erases;                          /* (flash writes: none while PLAY runs, Theo 2026-12-22) */
 uint32_t sim_room = 0x40000u;
-int sim_erase(uint32_t off) { for (uint32_t i = 0; i < 4096u; i++) nor[off + i] = 0xFF; return 0; }
-int sim_prog(uint32_t off, const uint8_t *p, uint32_t n) { while (n--) nor[off++] &= *p++; return 0; }
+int sim_erase(uint32_t off) { erases++; for (uint32_t i = 0; i < 4096u; i++) nor[off + i] = 0xFF; return 0; }
+int sim_prog(uint32_t off, const uint8_t *p, uint32_t n) { progs++; while (n--) nor[off++] &= *p++; return 0; }
 int sim_read(uint32_t off, uint8_t *p, uint32_t n) { memcpy(p, nor + off, n); return 0; }
 void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
 static int fails, checks;
@@ -55,12 +56,14 @@ int main(void)
 
     /* BAR: waits for the bar line */
     knob[K_PR_MODE] = PX_BAR; to_mid_bar();
-    {   uint32_t at = sw_bars;
-        load(1); sw_val_text(K_PR_LOAD, v);
+    {   uint32_t at = sw_bars, w0;
+        load(1); sw_val_text(K_PR_LOAD, v); w0 = progs + erases;
         ok(knob[K_ENGINE] == ENG_VA && !strcmp(v, "AT BAR"), "BAR: not yet, AT BAR");
         while (knob[K_ENGINE] != ENG_FM && sw_bars < at + 3u) block();
         ok(sw_bars == at && sw_step == 15u && px_left() < 1000u, "BAR: in on the bar line (the frame before it)");
         sw_val_text(K_PR_LOAD, v); ok(!strcmp(v, "LOADED"), "then LOADED");
+        ok(progs + erases == w0, "the bar line: no flash written (POWER ON LAST's slot waits for a stop)");
+        ok(pr_last_due && pr_last == 1u, "(its slot noted, to be logged)");
     }
     knob[K_PR_MODE] = PX_CUT; load(0); run(0.3f);
 
@@ -105,8 +108,16 @@ int main(void)
     knob[K_PR_LOAD] = 0; fm1_ms += 300; app_frame(fm1_ms);
     sw_val_text(K_PR_LOAD, v); ok(knob[K_CUTOFF] == 44u && !strcmp(v, "EDITED"), "again: yours");
 
-    /* PRESET LOAD kept at power-off: the log, then a save's header */
-    knob[K_PR_MODE] = PX_GLIDE; app_frame(fm1_ms += 17);
+    /* PRESET LOAD kept at power-off: the log (once PLAY has rested 1.5 s: no flash write while it runs), then a
+     * save's header */
+    sw_groove = 1; sw_restart = 1; run(0.5f);
+    {   uint32_t w0 = progs + erases;
+        for (uint32_t m = 0; m < 8u; m++) { knob[K_PR_MODE] = (uint8_t)(m & 3u); run(0.1f); }
+        knob[K_PR_MODE] = PX_GLIDE; run(2.0f);
+        ok(progs + erases == w0 && pr_mode_due, "turned while playing: nothing written yet");
+        sw_groove = 0; run(1.0f); ok(progs + erases == w0, "stopped 1 s: still waiting");
+        run(1.0f); ok(progs + erases > w0 && !pr_mode_due && !pr_last_due, "stopped 1.5 s: written");
+    }
     knob[K_PR_MODE] = PX_CUT; app_boot_storage(); ok(knob[K_PR_MODE] == PX_GLIDE, "kept (the log)");
     knob[K_PR_MODE] = PX_BAR; app_frame(fm1_ms += 17); ok(pr_save(2) == 1, "(saved)");
     knob[K_PR_MODE] = PX_CUT; app_boot_storage(); ok(knob[K_PR_MODE] == PX_BAR, "kept (the header)");
