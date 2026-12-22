@@ -145,7 +145,7 @@ jobs:
 
   pages:
     needs: [build, sim]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'   # (dispatch: release.yml, after a release)
     runs-on: ubuntu-22.04
     concurrency: pages
     permissions:
@@ -198,6 +198,23 @@ jobs:
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" site/softwax.fwsc
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
+      # The latest release (release.yml), beside the newest build: the install page offers it first. None yet: nothing
+      - name: The latest release
+        if: steps.newest.outputs.go == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -z "$tag" ]; then echo "no release yet"; exit 0; fi
+          mkdir -p rel site/release
+          gh release download "$tag" --pattern 'softwax-*.fwsc' --dir rel
+          f=$(ls rel/softwax-*.fwsc | grep -v -- '-1core' | head -1)
+          [ -n "$f" ] || { echo "no package on $tag"; exit 0; }
+          cp "$f" site/release/softwax.fwsc
+          printf '{"version":"%s","file":"%s","date":"%s"}\n' "${tag#v}" "$(basename "$f")" "$(gh api "repos/$GH_REPO/releases/latest" --jq .published_at | cut -c1-10)" > site/release/release.json
+          cat site/release/release.json
       - if: steps.newest.outputs.go == '1'
         uses: actions/upload-pages-artifact@v3
         with:

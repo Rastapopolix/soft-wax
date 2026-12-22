@@ -24,12 +24,13 @@ Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, 
 four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
 marks into its grooves.
 
-This guide is for **v0.1-dev**, the test build. Soft Wax is young, and it changes often. Save a sound you like as a
-[preset](#presets): settings you haven't saved are gone when you switch off.
+This guide is for **Soft Wax 1.0**, the first release, and the newer builds after it. Save a sound you like as a
+[preset](#presets), or set POWER ON to RESUME: otherwise settings you haven't saved are gone when you switch off.
 
-**Which build you have:** test builds are numbered, one up at every change. The number is in the corner of the
-power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label, for example `BUILD 51`. The install page shows the
-newest one's. Give the number when you report something.
+**Which build you have:** every build is numbered, one up at every change. The number is in the corner of the
+power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label: `1.0 BUILD 230` for the
+release, say, or `BUILD 231` for a newer test build. The install page shows both. Give the number when you report
+something.
 
 > **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
 > page. The five black keys on the left (OP1 to OP5) are THROW, HOLD, REVERSE, SPEED and PURGE. Tap SAVE to keep the sound.
@@ -49,8 +50,9 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 1. Connect the FM-1 to your computer by USB and switch it on.
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
-3. Press **INSTALL SOFT WAX**. It installs the newest build, which is replaced every time a change goes in. To install
-   a file you downloaded (for example [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc)),
+3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. **The newest build**
+   below it has what the next release will bring, replaced every time a change goes in and not yet tested on the
+   FM-1. To install a file you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases)),
    pick it under **A file from this computer**. Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) takes the same file as a local file.
 4. The FM-1 restarts into Soft Wax. A record is drawn in one brush stroke, then the main screen comes. You can play
