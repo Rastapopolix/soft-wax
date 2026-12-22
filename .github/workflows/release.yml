@@ -7,7 +7,9 @@ name: Release
 # pre-release), so it becomes the repository's latest release and the Firmware Hub and other lists take it; a
 # -suffix one is a pre-release. Then the site is rebuilt, and the install page offers the release first.
 #
-# A pull request that changes this file runs it as a dry run: the same build, kept as an artifact, nothing published.
+# The tag can also come from GitHub's "Draft a new release" page (tag vX.Y on main, Publish): the release made there
+# gets the files and the notes. A pull request that changes this file runs it as a dry run: the same build, kept as an
+# artifact, nothing published.
 on:
   push:
     tags: ['v[0-9]*']
@@ -130,7 +132,13 @@ jobs:
           [ -f "$notes" ] || { printf 'Soft Wax %s (build %s).\n' "$V" "$NUMBER" > /tmp/notes.md; notes=/tmp/notes.md; }
           flags="--verify-tag --latest"
           [ "$PRE" = 1 ] && flags="--verify-tag --prerelease --latest=false"
-          gh release create "$GITHUB_REF_NAME" out/* --title "Soft Wax $V" --notes-file "$notes" $flags
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then   # (made on GitHub's page with the tag: its files and notes)
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+            if [ "$PRE" = 1 ]; then gh release edit "$GITHUB_REF_NAME" --title "Soft Wax $V" --notes-file "$notes" --prerelease --draft=false
+            else gh release edit "$GITHUB_REF_NAME" --title "Soft Wax $V" --notes-file "$notes" --prerelease=false --latest --draft=false; fi
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --title "Soft Wax $V" --notes-file "$notes" $flags
+          fi
       - name: The site again, with the release on the install page
         if: steps.v.outputs.publish == '1'
         env:

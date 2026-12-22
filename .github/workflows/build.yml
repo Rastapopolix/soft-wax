@@ -206,8 +206,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -e
+          # (no release yet: the API answers 404, and gh may still print its message; only a v tag counts)
           tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
-          if [ -z "$tag" ]; then echo "no release yet"; exit 0; fi
+          case "$tag" in v[0-9]*) ;; *) echo "no release yet"; exit 0 ;; esac
           mkdir -p rel site/release
           gh release download "$tag" --pattern 'softwax-*.fwsc' --dir rel
           f=$(ls rel/softwax-*.fwsc | grep -v -- '-1core' | head -1)
