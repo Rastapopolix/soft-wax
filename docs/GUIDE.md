@@ -229,7 +229,7 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
     ringing, notes start quickly. CHORD, SCALE, KEY, the delay and its colour, the loop and your presets stay. Each
     roll comes out about as loud as the power-on sound: Soft Wax sets the synth's level to match, and a preset you
     save keeps it. INIT goes back to the usual level.
-- **UNDO:** hold SAVE and press OCT-. It takes back the last INIT, DICE, CLEAR of the loop, CLEAR of the bass steps, new bass line, or
+- **UNDO:** hold SAVE and press OCT-. It takes back the last preset load, INIT, DICE, CLEAR of the loop, CLEAR of the bass steps, new bass line, or
   macro move kept with HOLD, whichever came last, even after more playing. After INIT or DICE, the sound comes back as a
   preset load would bring it (held lines are let go) and the loop stays as it is now; after a CLEAR, the loop or the
   steps come back and the sound stays as it is; after a kept macro, its four settings go back to where they were. Press it again to
@@ -857,7 +857,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). |
+| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). The one you last loaded or saved reads `LOADED`, or `EDITED` once you've changed anything since. |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). On an `EMPTY` slot: INIT, every setting as at power-on (`INIT`), the quick way to start clean. UNDO (SAVE + OCT-) brings back what you had. Turned **left**: COMPARE, the sound as you loaded or last saved it (`SAVED`); left again, yours back (`EDITED`). While PLAY runs, PRESET LOAD (GLO: LANE) sets when it comes in: `AT BAR` while it waits. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. |
@@ -1024,7 +1024,7 @@ Wax's own sound. It goes out over USB only: the FM-1's TRS jack is an input. Eve
 | PART 4 | PAD CH | The pad's channel (3 at power-on). |
 | LANE 1 | DRUMS OUT | The drums, the same. |
 | LANE 2 | DRUM LANES | **GM n**: every drum on channel n with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM 10 at power-on). **n-n+3** (1-4 to 13-16): a lane each, on note 60: kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel (set an Analog Rytm's BD, SD, CH and a percussion track to four channels in a row). |
-| LANE 3 | PRESET LOAD | How a preset comes in while PLAY runs (the device's, kept at power-off; changed while PLAY runs, it is stored once PLAY has stopped for 1.5 s, as a save is, so the sound never stalls): **CUT** at once (power-on, as ever); **BAR** on the next bar line; **GLIDE** on the bar line, the dials sliding from where they were over that bar (lists such as ENGINE or PATTERN jump); **MIX** on the bar line like a DJ's blend: the stabs, bass and pad fade out over the bar's last beat and stop there, the new ones start, and the old drums play on under the new for two bars, fading out. The echoes and the reverb carry on through. Stopped, every way loads at once (GLIDE over 2 s). |
+| LANE 3 | PRESET LOAD | How a preset comes in while PLAY runs (the device's, kept at power-off; changed while PLAY runs, it is stored once PLAY has stopped for 1.5 s, as a save is, so the sound never stalls): **CUT** at once (the power-on way); **BAR** on the next bar line; **GLIDE** on the bar line, the dials sliding from where they were over that bar (lists such as ENGINE or PATTERN jump); **MIX** on the bar line like a DJ's blend: the stabs, bass and pad fade out over the bar's last beat and stop there, the new ones start, and the old drums play on under the new for two bars, fading out. The echoes and the reverb carry on through. Stopped, every way loads at once (GLIDE over 2 s). |
 
 A device shows by its name (**RYTM**, **DIGITONE**, **USB MIDI**) while it is plugged in, else as **DEV 1** to **DEV
 4**. A device keeps its number: it gets the one it had, even after power-off and in another port of the hub. Every

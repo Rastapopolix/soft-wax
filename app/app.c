@@ -1344,6 +1344,7 @@ static uint8_t fr_seen[16], fr_at;
 static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's turn, below) */
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
+static const char *pr_slot_state(uint32_t k);           /* (presets.c: " LOADED" or " EDITED" for the one loaded, else "") */
 enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
@@ -1421,7 +1422,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
         break;
     case K_PR_MODE: n = PX_NAME[k < PX_MODES ? k : 0u]; break;
-    case K_PR_SLOT: if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1); return;   /* (used or empty: on the label) */
+    case K_PR_SLOT:                                     /* (used or empty: on the label); the one loaded: LOADED, or EDITED since */
+        if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1);
+        str_cpy(v + str_len(v), pr_slot_state(k), 8);
+        return;
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
         if (i == K_PR_LOAD) n = m == PM_ATBAR ? "AT BAR" : m == PM_SAVEDV ? "SAVED" : m == PM_EDITED ? "EDITED" : m == PM_LOADED ? "LOADED" : m == PM_INIT ? "INIT" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
@@ -2087,11 +2091,12 @@ static void sw_init(void)
     sw_init_ms = fm1_ms; sw_turned = 0;
 }
 static void un_init(void);                              /* (an empty slot loaded: INIT) */
+static void un_load_keep(void);                         /* (a load: the sound before it, for UNDO) */
 #include "presets.c"
 /* ---- UNDO (hold SAVE, press OCT-): back to before the last INIT or the loop's CLEAR; again: forward again (one step,
  * swapped each press). INIT's undo brings the sound back as a preset load would (held lines let go), the loop as it is
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
-enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP, UN_ROLL };
+enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP, UN_ROLL, UN_LOAD };
 static uint8_t un_kind;                                 /* what the buffer undoes */
 static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
@@ -2109,9 +2114,11 @@ static void un_loop_in(const uint8_t *b)
     for (i = 0; i < 3u; i++) lp_vmask[i] = pr_r16(b + 4u * LP_MAX + 2u * i);
     lp_live = 0; lp_skip = 0xFFu;
 }
+static void un_load_keep(void) { pr_pack(un_buf); un_kind = UN_LOAD; un_redo = 0; }   /* (a load, undoable: the audit, Theo 2026-12-23) */
 static void un_init(void)                               /* INIT, undoable */
 {
     pr_pack(un_buf); un_kind = UN_INIT; un_redo = 0;
+    px_cur = 0xFF;
     sw_init();
     ev_put(EV_PAD_OFF, 0);
 }
@@ -2143,12 +2150,12 @@ static void un_swap(void)                               /* UNDO, or REDO after o
 {
     uint8_t *now = cv_work();                           /* (the canvas: free between two drawings, as for a save) */
     un_ms = fm1_ms;
-    if (un_kind == UN_INIT) {
+    if (un_kind == UN_INIT || un_kind == UN_LOAD) {     /* (INIT keeps the loop as it is now; a load brings its own back) */
         uint16_t key[K_FD_SLOT];
         pr_keys(key);
-        pr_pack(now); un_loop_out(now + PR_SLOT_LEN);   /* (the loop now: kept) */
+        pr_pack(now); un_loop_out(now + PR_SLOT_LEN);
         pr_unpack(un_buf, key);
-        un_loop_in(now + PR_SLOT_LEN);
+        if (un_kind == UN_INIT) un_loop_in(now + PR_SLOT_LEN);
         memcpy(un_buf, now, PR_SLOT_LEN);
     } else if (un_kind == UN_CLEAR) {
         un_loop_out(now); un_loop_in(un_buf); memcpy(un_buf, now, UN_LOOP);
