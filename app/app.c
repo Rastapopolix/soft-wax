@@ -880,6 +880,7 @@ static void sw_brake(void)                              /* the BRAKE: the record
 static int sw_live(void) { return !sw_groove || knob[K_PATTERN] == PAT_HAND; }   /* keys and MIDI notes stab (stopped, or HAND) */
 static uint32_t sw_rev;
 static volatile uint8_t sw_cc_knob[K_COUNT];            /* the audio's CCs for the main loop: value + 1 */
+static uint32_t sw_cc_turned;                           /* sw_turned as a CC last set it: the corners show that setting's page (a faderbank, Theo 2026-12-23) */
 /* FADERS: each slot links a CC (any channel; 0xFF none) to a setting. Power-on: the 16n's CCs 32-47 on sixteen
  * settings. MIDI LEARN: hold SAVE, move a controller: its CC goes to the setting last turned (else the page's first) */
 static volatile uint8_t fd_cc[FD_SLOTS] = {32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
@@ -1790,6 +1791,8 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 {
     uint32_t pg = sw_page, k0 = pg * 4u, tk = sw_turned ? sw_turned - 1u : 0xFFFFFFFFu, j;   /* (none: no knob's; 99 was KIT's PERC) */
     if (tk == K_CHORD || tk == K_ENGINE) { if (tk / 4u != pg) k0 = tk & ~3u; }
+    else if (sw_turned && sw_turned == sw_cc_turned && tk < K_PR_SLOT && tk / 4u != pg && pg != PG_FADERS && pg < PAGE_PERFORM)
+        k0 = tk & ~3u;                                  /* (moved by a CC, on another page: that page's four, it marked, its name at the foot) */
     for (j = 0; j < 4u; j++) {
         uint32_t k = k0 + j;
         char v[16];
@@ -2794,7 +2797,7 @@ static void app_frame(uint32_t m)
         sw_cc_knob[i] = 0;
         knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u); knob_f[i] = 0;
         if (i >= K_SCALE && i <= K_STACK) knob[K_CHORD] = CH_SCALE;
-        sw_turned = i + 1u; sw_turned_ms = fm1_ms;
+        sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned;
     }
     if (sw_cc_hold) { ln_hold_to(sw_cc_hold == 2u ? 15u : 0u); sw_cc_hold = 0; }
     for (i = 0; i < 4u; i++)
