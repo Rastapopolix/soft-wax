@@ -627,16 +627,31 @@ static void pr_boot(void)
 }
 static uint8_t pr_pend_s[PR_SLOT_LEN];                 /* a save made while playing (pr_save, below) */
 static int32_t pr_pend = -1;                            /* the slot waiting, or -1 */
-static int pr_load(uint32_t slot)
+static uint8_t pr_last_due, pr_mode_due;               /* POWER ON LAST's slot, PRESET LOAD: to the log once PLAY rests */
+static uint32_t pr_playing(void);
+static const uint8_t *pr_slot_at(uint32_t slot)         /* a slot's bytes (the image read into the canvas), or 0 */
 {
     uint8_t *im = cv_work();
-    uint16_t key[K_FD_SLOT];
     const uint8_t *s = im + PR_SLOT0 + slot * PR_SLOT_LEN;
-    if (slot < PR_SLOTS && pr_pend == (int32_t)slot) s = pr_pend_s;   /* (saved while playing, not yet written) */
-    else if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || !pr_tag_ok(s[0])) return 0;
+    if (slot < PR_SLOTS && pr_pend == (int32_t)slot) return pr_pend_s;   /* (saved while playing, not yet written) */
+    if (slot >= PR_SLOTS || !pr_at || !pr_read(pr_at, im) || !pr_tag_ok(s[0])) return 0;
+    return s;
+}
+static void pr_take_slot(uint32_t slot, const uint8_t *s)
+{
+    uint16_t key[K_FD_SLOT];
     pr_keys(key);
     pr_unpack(s, key);
-    if (slot != pr_last) { pr_last = (uint8_t)slot; pr_note(slot); }
+    if (slot != pr_last) {                              /* (playing: logged once PLAY rests; a flash write stalls the sound) */
+        pr_last = (uint8_t)slot;
+        if (pr_playing()) pr_last_due = 1; else pr_note(slot);
+    }
+}
+static int pr_load(uint32_t slot)
+{
+    const uint8_t *s = pr_slot_at(slot);
+    if (!s) return 0;
+    pr_take_slot(slot, s);
     return 1;
 }
 /* SAVE while the music plays: the erase stops the sound for 0.05 - 0.3 s (the flash can't be read meanwhile), so the
@@ -658,7 +673,8 @@ static int pr_put_slot(uint32_t slot, const uint8_t *packed)   /* the sector wit
     return pr_write(im);
 }
 static uint8_t cmp_a[PR_SLOT_LEN] SW_POOL, cmp_b[PR_SLOT_LEN] SW_POOL;   /* COMPARE: as loaded or saved; yours meanwhile */
-static uint8_t cmp_have, cmp_on, px_wait;
+static uint8_t cmp_have, cmp_on, px_wait, px_have;
+static uint8_t px_s[PR_SLOT_LEN] SW_POOL;               /* (BAR, GLIDE, MIX: the slot read when LOAD was turned, not on the line) */
 static int pr_save(uint32_t slot)
 {
     if (slot >= PR_SLOTS || !flash_ok) return 0;
@@ -688,6 +704,10 @@ static void pr_pend_frame(void)                         /* each frame: a save wa
         uint32_t slot = (uint32_t)pr_pend;
         pr_pend = -1;
         if (!pr_put_slot(slot, pr_pend_s)) { pr_msg = PM_FAILED; pr_msg_ms = fm1_ms; }
+    }
+    if (fm1_ms - pr_quiet_ms >= 1500u) {               /* (the log's waiting bytes, Theo 2026-12-22: a glitch each while playing) */
+        if (pr_last_due) { pr_last_due = 0; pr_note(pr_last); }
+        if (pr_mode_due) { pr_mode_due = 0; pr_note(0x14u | (knob[K_PR_MODE] & 3u)); }
     }
 }
 
@@ -774,8 +794,11 @@ static uint32_t px_slot, px_bar;
 static void px_take(uint32_t slot)                      /* the load itself (a built-in sound; an empty slot: INIT) */
 {
     if (slot >= PR_SLOTS) { snd_load(slot - PR_SLOTS); pr_msg = PM_LOADED; }
-    else if (pr_used >> slot & 1u) pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
-    else { un_init(); pr_msg = PM_INIT; }
+    else if (pr_used >> slot & 1u) {
+        if (px_have) { pr_take_slot(slot, px_s); pr_msg = PM_LOADED; }   /* (read already: no flash on the bar line) */
+        else pr_msg = pr_load(slot) ? PM_LOADED : PM_NOLOAD;
+    } else { un_init(); pr_msg = PM_INIT; }
+    px_have = 0;
     pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;
     pr_msg_ms = fm1_ms;
 }
@@ -815,7 +838,7 @@ static void pr_frame(void)
     pr_sysex();
     if (slot != pr_shown) { pr_shown = slot; pr_msg = 0; }
     if (mode_kept == 0xFF) mode_kept = knob[K_PR_MODE];
-    else if (knob[K_PR_MODE] != mode_kept) { mode_kept = knob[K_PR_MODE]; pr_note(0x14u | mode_kept); }
+    else if (knob[K_PR_MODE] != mode_kept) { mode_kept = knob[K_PR_MODE]; pr_mode_due = 1; }   /* (logged once PLAY rests 1.5 s) */
     if (knob[K_PR_LOAD] != 1u) {                       /* right: LOAD; left: COMPARE */
         uint32_t again = now - turn_ms < 250u, right = knob[K_PR_LOAD] > 1u;
         knob[K_PR_LOAD] = 1; turn_ms = now;
@@ -825,7 +848,12 @@ static void pr_frame(void)
             if (mode == PX_CUT || !sw_groove) {
                 if (mode == PX_GLIDE) px_glide(2000u);
                 px_take(slot);
-            } else { px_wait = 1; px_slot = slot; px_bar = sw_bars + 1u; pr_msg = PM_ATBAR; }
+            } else {                                    /* (read now, while turning: the line only unpacks it) */
+                const uint8_t *ps = slot < PR_SLOTS && (pr_used >> slot & 1u) ? pr_slot_at(slot) : 0;
+                px_have = 0;
+                if (ps) { memcpy(px_s, ps, PR_SLOT_LEN); px_have = 1; }
+                px_wait = 1; px_slot = slot; px_bar = sw_bars + 1u; pr_msg = PM_ATBAR;
+            }
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
         } else if (cmp_have && !px_wait) {              /* COMPARE: the sound as loaded or saved, then yours again */
