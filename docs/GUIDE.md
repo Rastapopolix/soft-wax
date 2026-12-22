@@ -1018,12 +1018,12 @@ Wax's own sound. It goes out over USB only: the FM-1's TRS jack is an input. Eve
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| PART 1 | BASS OUT | **SOFT WAX** (power-on: its own sound only); **MIDI** to ALL or one device, Soft Wax's bass silent; or **+** a device (**+ALL**, **+DIGITONE**): MIDI and Soft Wax's sound both. |
+| PART 1 | BASS OUT | **LOCAL** (power-on: Soft Wax's own sound only); MIDI to **ALL** or one device (**DEV 1**, or its name once connected), Soft Wax's bass silent; or **+** a device (**+ALL**, **+DIGITONE**): MIDI and Soft Wax's sound both. A name longer than seven letters shows in small type. |
 | PART 2 | BASS CH | The bass's channel (2 at power-on). |
 | PART 3 | PAD OUT | The pad, the same. The pad's held chord goes out as notes: a note when the chord moves to it, held while the next chord keeps it, off when the chord leaves it; OCTAVE, PITCH and PAD NOTES included. With MIDI alone, or PAD LEVEL at OFF, Soft Wax's pad is silent and still follows the chords; it lets go two bars after the last stab. |
 | PART 4 | PAD CH | The pad's channel (3 at power-on). |
 | LANE 1 | DRUMS OUT | The drums, the same. |
-| LANE 2 | DRUM LANES | **GM CH n**: every drum on one channel with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM CH 10 at power-on). **CH n-n+3**: a lane each, on note 60: kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel (set an Analog Rytm's BD, SD, CH and a percussion track to four channels in a row). |
+| LANE 2 | DRUM LANES | **GM n**: every drum on channel n with General MIDI's notes (kick 36, hats 42, the snare and percussion by their sound; GM 10 at power-on). **n-n+3** (1-4 to 13-16): a lane each, on note 60: kick on n, snare on n + 1, hats on n + 2, percussion on n + 3, for a drum machine whose tracks each have a channel (set an Analog Rytm's BD, SD, CH and a percussion track to four channels in a row). |
 | LANE 3 | PRESET LOAD | How a preset comes in while PLAY runs (the device's, kept at power-off; changed while PLAY runs, it is stored once PLAY has stopped for 1.5 s, as a save is, so the sound never stalls): **CUT** at once (power-on, as ever); **BAR** on the next bar line; **GLIDE** on the bar line, the dials sliding from where they were over that bar (lists such as ENGINE or PATTERN jump); **MIX** on the bar line like a DJ's blend: the stabs, bass and pad fade out over the bar's last beat and stop there, the new ones start, and the old drums play on under the new for two bars, fading out. The echoes and the reverb carry on through. Stopped, every way loads at once (GLIDE over 2 s). |
 
 A device shows by its name (**RYTM**, **DIGITONE**, **USB MIDI**) while it is plugged in, else as **DEV 1** to **DEV

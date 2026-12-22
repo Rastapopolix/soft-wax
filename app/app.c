@@ -1382,7 +1382,7 @@ static void mo_to_text(char *v, uint32_t dev, const char *pre)
 #if MELODEE_USB_HOST
     {
         uint32_t s = uh_port_slot(dev - 1u);
-        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char b[9]; uh_name8(b, uh_d[s].name); if (b[0]) { str_cpy(v + str_len(v), b, 9); v[8] = 0; return; } }
+        if (uh.on && s < UH_DEVS && uh_d[s].name[0]) { char b[9]; uh_name8(b, uh_d[s].name); if (b[0]) { str_cpy(v + str_len(v), b, 9); v[9] = 0; return;   /* (+ and eight letters: the corner's small type) */ } }
     }
 #endif
     str_cpy(v + str_len(v), "DEV ", 5); fmt_int(v + str_len(v), (int32_t)dev);
@@ -1409,10 +1409,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CH: case K_MP_BCH: case K_MP_PCH: fmt_int(v, (int32_t)k + 1); return;
     case K_MO_LCC: if (!k) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_MP_BASS: case K_MP_PAD: case K_MD_DRUMS:
-        if (k == MP_SW) n = "SOFT WAX"; else if (k == MP_MIDI) n = "MIDI ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
+        if (k == MP_SW) n = "LOCAL"; else if (k == MP_MIDI) n = "ALL"; else { mo_to_text(v, mp_dev(k), k >= MP_BOTH ? "+" : ""); return; } break;
     case K_MD_LANES:
-        if (k < ML_LANES) { str_cpy(v, "GM CH ", 7); fmt_int(v + 6, (int32_t)k + 1); }
-        else { str_cpy(v, "CH ", 4); fmt_int(v + 3, (int32_t)(k - ML_LANES) + 1); str_cpy(v + str_len(v), "-", 2); fmt_int(v + str_len(v), (int32_t)(k - ML_LANES) + 4); }
+        if (k < ML_LANES) { str_cpy(v, "GM ", 4); fmt_int(v + 3, (int32_t)k + 1); }    /* (short: "GM 10", "10-13" fit a corner) */
+        else { fmt_int(v, (int32_t)(k - ML_LANES) + 1); str_cpy(v + str_len(v), "-", 2); fmt_int(v + str_len(v), (int32_t)(k - ML_LANES) + 4); }
         return;
     case K_FD_CC: if (k > 127u) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
     case K_FD_TGT: n = sw_knob_short(k < K_FD_SLOT ? k : 0u); break;
@@ -1763,10 +1763,9 @@ static void sw_corner_dials(void)                       /* the page's four knobs
         uint32_t k = k0 + j;
         char v[16];
         str_cpy(REC.k_label[j], sw_knob_short(k), 8);
-        sw_val_text(k, v); v[8] = 0;
-        str_cpy(REC.k_val[j], v, 10);
+        sw_val_text(k, v); v[9] = 0;
+        str_cpy(REC.k_val[j], v, 10);                   /* (past seven letters: drawn small, whole) */
         REC.k_list[j] = (uint8_t)sw_is_list(k);
-        if (REC.k_list[j] && str_len(REC.k_val[j]) > 7u) REC.k_val[j][7] = 0;    /* (boxed: 7 fit) */
         sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
@@ -1933,8 +1932,8 @@ static void sw_draw(void)
             {   /* the setting as it is now, the push in it (Theo: CUT showed 0 %, the push, while the FILTER page said
                  * 800 Hz); the dial: how far the push has gone */
                 char v[16];
-                sw_val_text(k, v); v[8] = 0;
-                str_cpy(REC.k_val[j], v, 9);
+                sw_val_text(k, v); v[9] = 0;
+                str_cpy(REC.k_val[j], v, 10);
             }
             (void)pct;
             REC.k_list[j] = 0;

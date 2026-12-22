@@ -149,7 +149,7 @@ int main(void)
         }
         ok(lanes && (seen & 1u) && (seen & 4u), "CH 10-13: kick on 10, snare 11, hats 12, perc 13, all on note 60");
     }
-    {   char v[16]; sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "CH 10-13"), "LANES shows CH 10-13"); knob[K_MD_LANES] = ML_GM + 9; frame(); sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "GM CH 10"), "and GM CH 10"); }
+    {   char v[16]; sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "10-13"), "LANES shows 10-13 (short: a corner)"); knob[K_MD_LANES] = ML_GM + 9; frame(); sw_val_text(K_MD_LANES, v); ok(!strcmp(v, "GM 10"), "and GM CH 10"); }
     /* LEVEL CC: the mixer's levels to the parts that go out, when they change */
     knob[K_MO_LCC] = 95; run(0.1f);
     {
@@ -228,8 +228,8 @@ int main(void)
         ok(any && bits2, "USB host on, CHORDS OUT DEV 2: its notes for port 2 alone");
         frame(); sw_val_text(K_MO_CHORDS, v); ok(!strcmp(v, "DEV 2"), "shown DEV 2 with no device there");
         knob[K_MP_BASS] = MP_BOTH + 3; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "+DEV 3"), "BASS OUT BOTH to DEV 3: +DEV 3");
-        knob[K_MP_BASS] = MP_MIDI; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "MIDI ALL"), "MIDI ALL");
-        knob[K_MP_BASS] = MP_SW; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "SOFT WAX"), "SOFT WAX");
+        knob[K_MP_BASS] = MP_MIDI; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "ALL"), "MIDI to ALL: ALL");
+        knob[K_MP_BASS] = MP_SW; frame(); sw_val_text(K_MP_BASS, v); ok(!strcmp(v, "LOCAL"), "Soft Wax's own sound: LOCAL");
         /* a device back to the port it had: the hash kept for DEV 2, the device found in port 0 */
         uh_mid[0] = 0x1935000Cu; sw_dev_hash[1] = (uint8_t)sw_dev_h(0x1935000Cu); sw_dev_hash[0] = 0;
         uh_d[0].addr = 1; uh_d[0].lp = 0; sw_devs();
