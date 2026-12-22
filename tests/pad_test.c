@@ -277,7 +277,7 @@ int main(void)
     /* the tables line up: PAD's names, short names, ranges and power-on values where its knobs are, the last where it was */
     ok(streq(K_NAME[K_PD_LEVEL], "PAD LEVEL") && streq(K_NAME[K_PD_TONE], "PAD TONE") && streq(PR_KEY_NAME[K_PD_PITCH], "PAD PITCH"), "PAD's names in place");
     ok(streq(K_SHORT[K_PD_OCT], "POCT") && streq(K_SHORT[K_COUNT - 1], "BOOT") && streq(K_NAME[K_COUNT - 1], "POWER ON") && streq(PR_KEY_NAME[K_COUNT - 1], "POWER ON"), "short names and names end where they should");
-    ok(K_MAX[K_PD_OCT] == 4 && K_MAX[K_PD_TONE] == 20 && K_MAX[K_PR_START] == 1 && K_MAX[K_BS_MOVE] == 20, "ranges in place");
+    ok(K_MAX[K_PD_OCT] == 4 && K_MAX[K_PD_TONE] == 20 && K_MAX[K_PR_START] == 2 && K_MAX[K_BS_MOVE] == 20, "ranges in place");
     ok(streq(PAGE_NAME[PG_PAD], "PAD") && streq(PAGE_NAME[PG_BASS], "BASS") && streq(PAGE_NAME[PG_ABOUT], "ABOUT") && PG_PAD * 4u == K_PD_OCT && PG_MIXER * 4u + 3u == K_PD_LEVEL, "the PAD page where its knobs are (its LEVEL on MIXER)");
     ok(streq(PAGE_NAME[PG_PAD2], "PAD 2") && PG_PAD2 * 4u == K_PD_MOVE && K_PD_RATE == K_PD_MOVE + 1 && K_PD_SWELL == K_PD_MOVE + 2 && K_PD_DUCK == K_PD_MOVE + 3
        && streq(K_NAME[K_PD_MOVE], "PAD MOVE") && streq(PR_KEY_NAME[K_PD_DUCK], "PAD DUCK") && streq(K_SHORT[K_PD_SWELL], "PSWL"), "PAD 2 where its knobs are, named");
