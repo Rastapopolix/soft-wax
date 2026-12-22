@@ -53,7 +53,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
  printf("     LOW CUT: %.5f, OFF: %.5f\n", cut, full);
  ua.play_ready = 0; E.delay.purge = 1; run(1.5f); double idle = run(1.0f);
  ok(idle < full / 20, "the computer not playing (ring not ready): nothing taken");
- char v[16]; knob[K_IN_CUT] = 4; app_frame(fm1_ms += 17); sw_val_text(K_IN_CUT, v); printf("     LOW CUT 4: %s\n", v); ok(v[0] == 0x35 && v[1] == 0x37 && v[2] == 0x48, "LOW CUT reads in Hz");
+ char v[16]; knob[K_IN_CUT] = 4; app_frame(fm1_ms += 17); sw_val_text(K_IN_CUT, v); printf("     LOW CUT 4: %s\n", v); ok(v[0] == 0x35 && v[1] == 0x37 && v[2] == 0x20 && v[3] == 0x48, "LOW CUT reads in Hz (57 HZ)");
  printf("usbin_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;
 }

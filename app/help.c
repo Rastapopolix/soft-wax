@@ -60,7 +60,7 @@ static const char *const HELP_V[ENG_TYPES][4] = {
 static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of that key's four knobs to set.",
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
-static const char HELP_ALGO[] = "THE KEYS' MODE. PLAY: THE BLACK KEYS AS PRINTED. MIXER: MUTES, STAB PAD BASS KICK SNARE HATS PERC LINE A-D. HOLD ONE, KNOB 1: ITS LEVEL";
+static const char HELP_ALGO[] = "THE KEYS' MODE. PERF KEYS: THE BLACK KEYS AS PRINTED. MUTE KEYS: MUTES, STAB PAD BASS KICK SNARE HATS PERC LINE A-D. HOLD ONE, KNOB 1: ITS LEVEL";
 static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
                                 "DICE:\nTHROW: THE TIMES\nREVERSE: SYNTH";   /* (two cards: SELECT turns to the second) */
 
@@ -115,12 +115,12 @@ static const char *const KEY_HELP[11] = {
     "The echoes die away in a second or two; held lines let go. With SAVE held: INIT, the power-on sound.",
     "", "", "", "",                                     /* (the macros: written from their settings, help_key) */
     "Mutes the drums, or brings them back.",
-    "The BRAKE: the record slows to a stop over a beat, PLAY off (as SAVE + PLAY). The bass mute: MIXER, on ALGORITHM."};
+    "The BRAKE: the record slows to a stop over a beat, PLAY off (as SAVE + PLAY). The bass mute: MUTE KEYS, on ALGORITHM."};
 static int help_key(uint32_t j)                         /* black key j (0 .. 10) on the disc */
 {
-    if (km == KM_MIXER) {                               /* MIXER: the key's sound */
+    if (km == KM_MIXER) {                               /* MUTE KEYS: the key's sound */
         static char t[96];
-        str_cpy(REC.h_title, "MIX: ", 6); str_cpy(REC.h_title + 5, MX_NAME[j % 11u], 8);
+        str_cpy(REC.h_title, "MUTE: ", 7); str_cpy(REC.h_title + 6, MX_NAME[j % 11u], 8);
         str_cpy(t, j >= 7u ? "MUTES THE LINE, ITS LOOP RUNNING ON. AGAIN: BACK." : MX_BIT[j % 7u] & MU_NOW ? "MUTES IT AT ONCE. AGAIN: BACK. HELD, KNOB 1: ITS LEVEL." : "MUTES IT ON THE NEXT BAR. AGAIN: BACK. HELD, KNOB 1: ITS LEVEL.", sizeof t);
         help_wrap(t);
         return 1;

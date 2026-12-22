@@ -130,16 +130,16 @@ many notes as the engine's NOTES allows.
 | 5 (D#) | OP5 | **PURGE** | The echoes die away over about two seconds, still repeating as they go, and held lines are let go and fade with them. New stabs echo as usual meanwhile. Press it again while they fade and they're gone at once. With **SAVE** held: INIT (see below). |
 | 6-9 | OP6, PIT, GLO, MONO | **Macros** | SPIRAL, FILTER, SPACE, DARK, in that order. Hold one and turn the knobs ([Performance macros](#performance-macros)). |
 | 10 (D#) | POLY | **DRUMS** | Mutes the drums, or brings them back. While PLAY runs (or a clock is followed), the change comes on the next bar line, the key blinking while it waits; tap again before then and nothing changes. Keep SAVE down to do it at once. Lit while muted. |
-| 11 (F#) | (none, the last) | **BRAKE** | The record slows to a stop over a beat and PLAY stops, as SAVE + PLAY does. Lit while it slows. (To mute the bass: MIXER mode, below.) |
+| 11 (F#) | (none, the last) | **BRAKE** | The record slows to a stop over a beat and PLAY stops, as SAVE + PLAY does. Lit while it slows. (To mute the bass: MUTE KEYS, below.) |
 
-**Mutes** (this one, and MIXER mode's) leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
+**Mutes** (this one, and MUTE KEYS') leave DRUM BANK and BASS LEVEL as they are, so the part comes back exactly as it was. A note already sounding
 rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mute the drums and the bass at once
 ([MIDI](#midi)).
 
-### MIXER mode
+### MUTE KEYS
 
-> **In short:** turn **ALGORITHM** right and the black keys become a mixer: eleven mutes. Turn it left for the keys as
-> printed again.
+> **In short:** turn **ALGORITHM** right for **MUTE KEYS**: the black keys become a mixer, eleven mutes. Turn it
+> left for **PERF KEYS**, the keys as printed, again.
 
 | Key | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -153,9 +153,9 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 - **LINE A-D** are the LINES page's own switches: a muted line's loop runs on.
 - **Hold a key and turn KNOB 1:** that sound's level (STAB on MIXER, PAD and BASS LEVEL, KICK to PERC on the drums'
   MIX page), from any page, without muting it. The lines have no level of their own.
-- The white keys still play chords. The corner shows `KEYS MIX` or `KEYS PLAY` as you turn. OCT+ and a key shows its
+- The white keys still play chords. The corner shows `MUTE KEYS` or `PERF KEYS` as you turn. OCT+ and a key shows its
   card in this mode too.
-- The mode isn't kept: PLAY at power-on. The mutes (but the lines') aren't kept either, as the DRUMS key's.
+- The mode isn't kept: PERF KEYS at power-on. The mutes (but the lines') aren't kept either, as the DRUMS key's.
 
 ## Buttons and knobs
 
@@ -195,7 +195,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | --- | --- |
 | **SELECT** | Steps through the pages of the button you're on (FX's seven, ARP's five ..), stopping at the first and last. It never jumps to another button's pages. With the SPEED key (OP4) held: every held line's speed. |
 | **KNOB 1-4** | The four settings of the page that shows. |
-| **ALGORITHM** | The keys' mode: **PLAY** (the black keys as printed, at power-on) or **MIXER** (they become mutes: see [MIXER mode](#mixer-mode)). |
+| **ALGORITHM** | The keys' mode: **PERF KEYS** (the black keys as printed, at power-on) or **MUTE KEYS** (they become mutes: see [MUTE KEYS](#mute-keys)). |
 | **PRESETS** | ENGINE, from any page. |
 | **MASTER** | Volume. |
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
@@ -283,7 +283,7 @@ All four are kept in a preset.
 
 ### FX: TIME
 
-<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830MS"></p>
+<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830 MS"></p>
 
 The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
 `B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
