@@ -30,7 +30,7 @@ int main(void)
     knob[K_PATTERN] = PAT_LOOP; knob[K_LP_BARS] = 0;
     for (int i = 0; i < 16; i += 3) { lp_root[i] = (uint8_t)(48 + i); lp_len[i] = 1; lp_vel[i] = 100; }
     knob[K_DR_BANK] = 1; knob[K_BS_LEVEL] = 14;
-    for (int i = 0; i < 8 && sw_page != PG_ABOUT; i++) { down(7); up(7); frames(30); }   /* (GLO, to its last page) */
+    for (int i = 0; i < 12 && sw_page != PG_ABOUT; i++) { down(7); up(7); frames(30); }   /* (GLO, to its last page) */
     frames(200); draw(busy);
     int under = 0;                                      /* (the loop and the rest are drawn, under the label) */
     CHECK(REC.big >= 100 && REC.help, "ABOUT grows the label (%d)", REC.big);

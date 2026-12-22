@@ -15,7 +15,7 @@ static int sim_dead(void) { return C->cut && ++C->ops >= C->cut; }
 int sim_erase(uint32_t off)
 {
     int dead = sim_dead();
-    if (off != 0xFB000u) C->bad++;
+    if (off != 0xFB000u && off != 0xF8000u) C->bad++;   /* (PR_MAIN, PR_MORE) */
     for (uint32_t i = 0; i < 4096u; i++) C->nor[off + i] = dead ? (uint8_t)(C->nor[off + i] | rnd()) : 0xFFu;
     C->erases++;
     if (dead) _exit(99);
@@ -24,7 +24,7 @@ int sim_erase(uint32_t off)
 int sim_prog(uint32_t off, const uint8_t *p, uint32_t n)
 {
     int dead = sim_dead();
-    if (off >> 12 != 0xFBu) C->bad++;
+    if (off >> 12 != 0xFBu && off >> 12 != 0xF8u) C->bad++;
     for (uint32_t i = 0; i < (dead ? n / 2u : n); i++) C->nor[off + i] &= p[i];
     if (dead) _exit(99);
     return 0;
@@ -42,6 +42,12 @@ static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("F
     if (!died && !(WIFEXITED(st_) && !WEXITSTATUS(st_))) { fails++; printf("  (the power-on at line %d, status %x)\n", __LINE__, st_); } } while (0)
 static int died;
 static void frames(uint32_t n) { while (n--) app_frame(fm1_ms); }
+static uint32_t fill_more(void)                         /* PR2_N changes, each rested: the erases they took */
+{
+    uint32_t e0 = C->erases, n;
+    for (n = 0; n < PR2_N; n++) { knob[K_LN_PNT] = (uint8_t)(n & 63u); frames(95); }
+    return C->erases - e0;
+}
 static void power_on(void)
 {
     fails = 0; fm1_ms = 1000u;
@@ -222,25 +228,41 @@ int main(int argc, char **argv)
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
-        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_MO_LCC] = 95; frames(120);
+        BOOT(sw_page = PG_MIDIOUT; knob[K_MO_CLOCK] = 1; knob[K_MO_CHORDS] = MO_ALL + 2; knob[K_LV_BASS] = 95; frames(120);
              ok(pr_at && !pr_used, "MIDI OUT changed on an empty chip: kept, no preset made");
              uint32_t n0 = pr_log_n; for (i = 0; i < 16u; i++) { knob[K_MO_CH] = (uint8_t)i; frames(3); } knob[K_MO_CH] = 5; frames(120);
              ok(pr_log_n == n0 + 3u, "CHORD CH turned through sixteen: one record in the log (three bytes)");
              knob[K_MP_BASS] = MP_MIDI + 2; knob[K_MP_BCH] = 9; knob[K_MP_PAD] = MP_BOTH + 1; knob[K_MP_PCH] = 13; knob[K_MD_DRUMS] = MP_MIDI + 3; knob[K_MD_LANES] = ML_LANES + 4;
              sw_dev_hash[1] = 0xA7; frames(120));
-        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL + 2 && knob[K_MO_CH] == 5 && knob[K_MO_LCC] == 95, "MIDI OUT kept at power-off");
+        BOOT(ok(knob[K_MO_CLOCK] == 1 && knob[K_MO_CHORDS] == MO_ALL + 2 && knob[K_MO_CH] == 5 && knob[K_LV_BASS] == 95, "MIDI OUT kept at power-off");
              ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_BCH] == 9 && knob[K_MP_PAD] == MP_BOTH + 1 && knob[K_MP_PCH] == 13 && knob[K_MD_DRUMS] == MP_MIDI + 3 && knob[K_MD_LANES] == ML_LANES + 4, "PARTS and LANES kept (the log)");
              ok(sw_dev_hash[1] == 0xA7 && !sw_dev_hash[0], "DEV 2's device kept");
              ui_save(1); ok(pr_msg == PM_SAVED, "a save"); knob[K_MO_CH] = 6; ui_load(1); ok(knob[K_MO_CH] == 6, "a load leaves MIDI OUT"); frames(120));
-        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_MO_LCC] == 95 && knob[K_MO_CLOCK] == 1, "kept through a save and a load");
+        BOOT(ok(knob[K_MO_CH] == 6 && knob[K_LV_BASS] == 95 && knob[K_MO_CLOCK] == 1, "kept through a save and a load");
              ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_PCH] == 13 && knob[K_MD_LANES] == ML_LANES + 4 && sw_dev_hash[1] == 0xA7, "PARTS, LANES, the devices: in the header after a save"));
+        /* LANE 2, LANE 3, PAD and DRUM LEVEL CC: the second sector (PR_MORE), records one after another */
+        memset(C->nor + PR_MORE, 0xFF, 0x1000);            /* (erased, as a new chip's) */
+        BOOT(ok(knob[K_LV_PAD] == 95 && knob[K_LV_DRUM] == 95 && knob[K_LN_KNT] == 60, "no record yet: PAD and DRUM CC take the BASS CC kept (MIDI OUT's one LEVEL CC)");
+             ok(C->nor[PR_MORE] == 0xFFu, "nothing written for it");
+             knob[K_LN_KCH] = 4; knob[K_LN_KNT] = 36; knob[K_LV_PAD] = 7; frames(30);
+             ok(C->nor[PR_MORE] == 0xFFu, "a change, not yet rested: nothing");
+             sw_groove = 1; frames(150); ok(C->nor[PR_MORE] == 0xFFu, "PLAY running: still nothing (no glitch)");
+             sw_groove = 0; frames(150); ok(C->nor[PR_MORE] == 0x5Du, "stopped, rested 1.5 s: a record");
+             { uint32_t e0 = C->erases; knob[K_LN_SNT] = 37; frames(150); ok(C->nor[PR_MORE + 16u] == 0x5Du && C->erases == e0, "another change: the next record, no erase"); });
+        BOOT(ok(knob[K_LN_KCH] == 4 && knob[K_LN_KNT] == 36 && knob[K_LN_SNT] == 37 && knob[K_LV_PAD] == 7 && knob[K_LV_DRUM] == 95 && knob[K_LV_BASS] == 95, "kept at power-off: LANE 2, LANE 3, each CC");
+             sw_init(); ok(knob[K_LN_KCH] == 4 && knob[K_LV_PAD] == 7, "INIT leaves them");
+             ok(fill_more() == 1u, "the sector full: erased once, begun again");
+             knob[K_LN_PNT] = 99; frames(120));
+        BOOT(ok(knob[K_LN_PNT] == 99 && knob[K_LN_KCH] == 4, "after the erase: the last kept"));
+        C->nor[PR_MORE + 16u * 0u + 15u] ^= 1u;              /* (the first record torn) */
+        BOOT(ok(knob[K_LN_PNT] == 99, "a torn record: passed over"));
         {   /* an image from before PARTS: NOTES +PAD and BASS CH 10 in the header, nothing at 120 .. 127 */
             uint8_t *im = C->nor + PR_MAIN;
             memset(im + PR_MP, 0, 8); im[PR_MO + 1u] = 4u + 1u; im[PR_MO + 2u] = 2u + 1u; im[PR_MO + 3u] = 9u + 1u;
             memset(im + PR_LOG, 0xFF, PR_LOG_N); pr_w32(im + 8, pr_crc(im, PR_LOG));
         }
         BOOT(ok(knob[K_MO_CHORDS] == MO_ALL && knob[K_MP_BASS] == MP_BOTH && knob[K_MD_DRUMS] == MP_BOTH && knob[K_MP_PAD] == MP_BOTH, "an older build's +PAD: everything out to all, Soft Wax's sound too");
-             ok(knob[K_MP_BCH] == 9 && knob[K_MP_PCH] == 3 && knob[K_MD_LANES] == ML_GM + 9 && knob[K_MO_LCC] == 7, "its BASS CH, the pad on CHORD CH + 1, GM CH 10"));
+             ok(knob[K_MP_BCH] == 9 && knob[K_MP_PCH] == 3 && knob[K_MD_LANES] == ML_GM + 9 && knob[K_LV_BASS] == 7, "its BASS CH, the pad on CHORD CH + 1, GM CH 10"));
         {
             uint8_t *im = C->nor + PR_MAIN;
             memset(im + PR_MP, 0, 8); im[PR_MO + 1u] = 1u + 1u; im[PR_MO + 3u] = 1u + 1u;

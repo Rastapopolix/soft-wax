@@ -13,7 +13,7 @@ int main(void)
     printf("{\"build\": \"%s\", \"buttons\": [", SW_BUILD);
     for (b = 0; b < PB_COUNT; b++) {
         printf("%s[", b ? ", " : "");
-        for (j = 0; j < 7u && PB_LIST[b][j] != 0xFF; j++) printf("%s\"%s\"", j ? ", " : "", PAGE_NAME[PB_LIST[b][j]]);
+        for (j = 0; j < PB_MAX && PB_LIST[b][j] != 0xFF; j++) printf("%s\"%s\"", j ? ", " : "", PAGE_NAME[PB_LIST[b][j]]);
         printf("]");
     }
     printf("], \"pages\": {");
