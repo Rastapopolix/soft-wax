@@ -30,7 +30,7 @@ HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob"
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
         ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
         ("Macro key + HOLD", "keep the moves")]
-OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the keys: PLAY, or MIXER (eleven mutes)"), ("PRESETS", "ENGINE, from any page"),
+OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the keys: PERF KEYS, or MUTE KEYS (eleven mutes)"), ("PRESETS", "ENGINE, from any page"),
          ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
          ("SAVE tapped", "PRESETS page; again: back"), ("LOAD turned left", "COMPARE: as saved, then yours"), ("OCT- OCT+", "tapped: an octave down / up")]
 

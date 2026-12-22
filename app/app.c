@@ -1351,16 +1351,17 @@ static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
 static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
 static const char *sw_knob_short(uint32_t i);
-static void sw_hz(char *v, float hz)                    /* 800HZ, 2.3K, 12K: five letters at most */
+static void sw_hz(char *v, float hz)                    /* 800 HZ, 2.3 KHZ, 12 KHZ: seven letters at most (the dial's large type) */
 {
     uint32_t h = (uint32_t)(hz + 0.5f);
-    if (h < 1000u) { fmt_int(v, (int32_t)h); str_cpy(v + str_len(v), "HZ", 3); return; }
+    if (h < 1000u) { fmt_int(v, (int32_t)h); str_cpy(v + str_len(v), " HZ", 4); return; }
     if (h < 10000u) {
         fmt_int(v, (int32_t)(h / 1000u)); str_cpy(v + str_len(v), ".", 2);
         fmt_int(v + str_len(v), (int32_t)(h % 1000u / 100u));
     } else fmt_int(v, (int32_t)(h / 1000u));
-    str_cpy(v + str_len(v), "K", 2);
+    str_cpy(v + str_len(v), " KHZ", 5);
 }
+static void fmt_secs(char *v, float t);
 static void ln_text(uint32_t l, char *v)                /* line l's TIME: 1/8D, A 1:2, 350MS, +7 ST */
 {
     uint32_t m = ln_mode_of(l);
@@ -1370,7 +1371,7 @@ static void ln_text(uint32_t l, char *v)                /* line l's TIME: 1/8D, 
         str_cpy(v + str_len(v), " ST", 4);
         return;
     }
-    if (m == LS_FREE) { fmt_int(v, (int32_t)(ln_ms_of(ln_ms[l]) + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
+    if (m == LS_FREE) { fmt_secs(v, 0.001f * ln_ms_of(ln_ms[l])); return; }
     str_cpy(v, m == LS_A ? RATIO_NAME[ln_ratio[l] % RATIOS] : DIV_NAME[ln_div[l] < DIVS ? ln_div[l] : DIVS - 1u], 8);
     if (ln_fold[l]) { str_cpy(v + str_len(v), "/", 2); fmt_int(v + str_len(v), 1 << ln_fold[l]); }
 }
@@ -1388,9 +1389,13 @@ static void mo_to_text(char *v, uint32_t dev, const char *pre)
 #endif
     str_cpy(v + str_len(v), "DEV ", 5); fmt_int(v + str_len(v), (int32_t)dev);
 }
-static void fmt_secs(char *v, float t)                  /* a time: "540 MS" under a second, then tenths, "2.4 S" */
+static void fmt_secs(char *v, float t)                  /* a time: "1.5 MS" under 10 ms, "540 MS" under a second, then "2.4 S" (every time
+                                                         * shown, one way: the audit, Theo 2026-12-23) */
 {
-    int32_t ms = (int32_t)(t * 1000.0f + 0.5f), d = (ms + 50) / 100;
+    int32_t ms = (int32_t)(t * 1000.0f + 0.5f), d = (ms + 50) / 100, tn = (int32_t)(t * 10000.0f + 0.5f);
+    if (tn > 0 && tn < 100 && tn % 10) {                /* (tenths under 10 ms: the envelopes' first steps no longer read alike) */
+        fmt_int(v, tn / 10); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), tn % 10); str_cpy(v + str_len(v), " MS", 4); return;
+    }
     if (ms < 1000) { fmt_int(v, ms); str_cpy(v + str_len(v), " MS", 4); return; }
     fmt_int(v, d / 10); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), d % 10); str_cpy(v + str_len(v), " S", 3);
 }
@@ -1481,7 +1486,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_PD_GLIDE: if (!k) n = "FAST"; else { fmt_secs(v, pd_glide_s(k)); return; } break;
     case K_PD_SPREAD: if (k == 0u) n = "MONO"; else { fmt_int(v, (int32_t)k); return; } break;
     case K_PD_SWELL: fmt_secs(v, pd_swell_s(k)); return;
-    case K_IN_CUT: if (!k) { n = "OFF"; break; } fmt_int(v, (int32_t)(sw_in_cut_hz(k) + 0.5f)); str_cpy(v + str_len(v), "HZ", 3); return;
+    case K_IN_CUT: if (!k) { n = "OFF"; break; } sw_hz(v, sw_in_cut_hz(k)); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
     case K_KICK: n = KK_NAME[k < KK_TYPES ? k : KK_DUB]; break;
     case K_PERC: n = PC_NAME[k < PC_TYPES ? k : PC_WOOD]; break;
@@ -1489,7 +1494,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (k > 10u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 10); else fmt_int(v, (int32_t)k - 10); return;
     case K_TRANSPOSE: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
     case K_KMODE: n = k ? "NOTES" : "CHORDS"; break;
-    case K_GLIDE: fmt_int(v, (int32_t)(E.chord.p.glide * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return;
+    case K_GLIDE: fmt_secs(v, E.chord.p.glide); return;
     case K_CHOKE: n = k ? "ON" : "OFF"; break;
     case K_LP_SHIFT: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
     case K_TEMPO: fmt_int(v, (int32_t)k + 40); str_cpy(v + str_len(v), " BPM", 5); return;
@@ -1521,34 +1526,37 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_CUTOFF: sw_hz(v, E.chord.p.cutoff); return;
     case K_INVERSION: fmt_int(v, (int32_t)k); return;
     case K_ENV_AMT: {
-        uint32_t c = (uint32_t)(sw_kf[i] * 10.0f + 0.5f);   /* hundredths of an octave */
+        uint32_t c = (uint32_t)(sw_kf[i] * 10.0f + 0.5f);   /* hundredths of an octave: tenths (a knob step), hundredths only with FINE */
         fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
-        if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
-        fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "OCT", 4); return;
+        fmt_int(v + str_len(v), (int32_t)(c % 100u / 10u));
+        if (c % 10u) fmt_int(v + str_len(v), (int32_t)(c % 10u));
+        str_cpy(v + str_len(v), " OCT", 5); return;
     }
     case K_SUSTAIN: if (eng == ENG_RESON) n = "-"; break;
     case K_FATTACK: case K_FDECAY: case K_FRELEASE: {   /* (the filter's envelope runs on every engine) */
-        uint32_t ms = (uint32_t)(sw_time(sw_kf[i]) * 1000.0f + 0.5f);
-        fmt_int(v, (int32_t)ms); str_cpy(v + str_len(v), "MS", 3); return;
+        fmt_secs(v, sw_time(sw_kf[i])); return;
     }
     case K_ATTACK: case K_DECAY: case K_RELEASE: {
         if (eng == ENG_RESON && i != K_ATTACK) { n = "-"; break; }   /* (it rings by itself: RING) */
-        uint32_t ms = (uint32_t)(sw_time(sw_kf[i]) * 1000.0f + 0.5f);
-        fmt_int(v, (int32_t)ms); str_cpy(v + str_len(v), "MS", 3); return;
+        fmt_secs(v, sw_time(sw_kf[i])); return;
     }
     case K_REV_DECAY: fmt_secs(v, E.reverb.p.decay); return;   /* (was whole seconds: several clicks looked the same, Theo 2026-12-20) */
     case K_LFO_RATE: case K_L2_RATE: case K_L3_RATE: {
         if (k > SW_LFO_FREE) { str_cpy(v, LFO_SYNC_NAME[k - SW_LFO_FREE - 1u], 8); return; }
         uint32_t c = (uint32_t)((i == K_L3_RATE ? E.chord.p.lfo3_rate : i == K_L2_RATE ? E.chord.p.lfo2_rate : E.chord.p.lfo_rate) * 100.0f + 0.5f);
-        fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
-        if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
-        fmt_int(v + str_len(v), (int32_t)(c % 100u)); str_cpy(v + str_len(v), "HZ", 3); return;
+        if (c >= 1000u) { c = (c + 5u) / 10u; fmt_int(v, (int32_t)(c / 10u)); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), (int32_t)(c % 10u)); }
+        else {                                          /* (tenths from 10 Hz: "10.2 HZ" keeps the dial's large type) */
+            fmt_int(v, (int32_t)(c / 100u)); str_cpy(v + str_len(v), ".", 2);
+            if (c % 100u < 10u) str_cpy(v + str_len(v), "0", 2);
+            fmt_int(v + str_len(v), (int32_t)(c % 100u));
+        }
+        str_cpy(v + str_len(v), " HZ", 4); return;
     }
     case K_V1: if (eng == ENG_VA) n = WAVE_NAME[k]; else if (eng == ENG_FM) n = FM_RATIO_NAME[k & 7u]; else if (eng == ENG_PHASE) n = PD_NAME[k % PD_TYPES]; else if (eng == ENG_WAVE) n = WT_NAME[k % WT_TABLES];
         else if (eng == ENG_RESON && k % 10u == 0u && !knob_f[K_V1]) n = MAT_NAME[k / 10u & 3u]; break;
     case K_V2: if (eng == ENG_VA) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
     case K_V4: if (eng == ENG_PHASE || eng == ENG_WAVE) { fmt_int(v, (int32_t)(sw_kf[i] + 0.5f)); str_cpy(v + str_len(v), " CT", 4); return; } break;
-    case K_V3: if (eng == ENG_FM || eng == ENG_PHASE) { fmt_int(v, (int32_t)(E.chord.p.idecay * 1000.0f + 0.5f)); str_cpy(v + str_len(v), "MS", 3); return; }
+    case K_V3: if (eng == ENG_FM || eng == ENG_PHASE) { fmt_secs(v, E.chord.p.idecay); return; }
         if (eng == ENG_RESON) { uint32_t t = (uint32_t)(E.chord.p.ring * 10.0f + 0.5f); fmt_int(v, (int32_t)(t / 10u)); str_cpy(v + str_len(v), ".", 2); fmt_int(v + str_len(v), (int32_t)(t % 10u)); str_cpy(v + str_len(v), " S", 3); return; } break;
     default: break;
     }
@@ -1972,7 +1980,7 @@ static void sw_draw(void)
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
     str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
-            km_ms && fm1_ms - km_ms < 1500u ? (km == KM_MIXER ? "KEYS MIX" : "KEYS PLAY") : sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 9);
+            km_ms && fm1_ms - km_ms < 1500u ? (km == KM_MIXER ? "MUTE KEYS" : "PERF KEYS") : sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 10);   /* (10: MUTE KEYS whole; 9 cut KEYS PLAY to KEYS PLA) */
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) REC.corner_inv = 0;

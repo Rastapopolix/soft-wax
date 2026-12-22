@@ -116,8 +116,8 @@ int main(void)
         mu_to(0); knob[K_DR_BANK] = 1; knob[K_DR_DENS] = 20; knob[K_PD_LEVEL] = 10; sw_groove = 1; sw_restart = 1; run(1);
         fm1_in.enc_steps[1] += 1; frame();
         ok(km == KM_MIXER, "ALGORITHM right: MIXER");
-        str_cpy(c, REC.corner[3], sizeof c); ok(strstr(c, "KEYS MIX") != 0, "the corner: KEYS MIX");
-        help_key(3); ok(!strcmp(REC.h_title, "MIX: KICK"), "OCT+ and the fourth key: MIX: KICK's card");
+        str_cpy(c, REC.corner[3], sizeof c); ok(strstr(c, "MUTE KEYS") != 0, "the corner: MUTE KEYS");
+        help_key(3); ok(!strcmp(REC.h_title, "MUTE: KICK"), "OCT+ and the fourth key: MUTE: KICK's card");
         to_step(6); tap(3);                                  /* KICK */
         ok(mu_pend && !(mu_on & MU_KICK), "KICK tapped mid-bar: waits for the bar line");
         to_step(0); run(0.05f); for (int k = 0; k < 4; k++) dr_kn[k] = 0; run(2);
