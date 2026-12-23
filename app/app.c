@@ -317,7 +317,7 @@ enum {
     K_KK_TUNE, K_K2_SPARE1, K_K2_SPARE2, K_K2_SPARE3,    /* KIT 2: KICK TUNE, the kick on KEY's root */
     K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL,           /* MIX: the drums' levels */
     K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND,        /* SENDS: what THROW catches (THROW TO); the drums into the echoes (the kick stays dry) */
-    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a fifth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
+    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a sixth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
     K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_SPARE,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all); (LEVEL CC was the fourth: each part's own on LEVEL now); the device's, not a preset's */
