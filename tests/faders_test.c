@@ -15,7 +15,7 @@ static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("F
 static void frames(int n) { while (n--) { fm1_ms += 17; app_frame(fm1_ms); } }
 static void link(uint32_t slot, uint32_t cc, uint32_t tgt) { fd_cc[slot] = (uint8_t)cc; fd_tgt[slot] = (uint8_t)tgt; fd_shown = 99u; frames(1); }
 static void cc(uint32_t c, uint32_t v) { mf_cc(c, v); frames(1); }
-static void sets(int by) { fm1_in.enc_steps[3] = by; frames(1); fm1_in.enc_steps[3] = 0; frames(1); }
+static void sets(int by) { fm1_in.enc_steps[4] = by; frames(1); fm1_in.enc_steps[4] = 0; frames(1); }
 static int thrown(void) { return E.throw_armed != 0; }
 
 int main(void)
