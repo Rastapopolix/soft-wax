@@ -334,10 +334,10 @@ int main(int argc, char **argv)
          frames(120); turn(3, 1); frames(2); ok(!C->erases, "asked too long ago: asks again"));
     for (i = 0; i < 12u; i++) {                         /* a save and a load, whatever the settings */
         uint32_t s = i % 7u;
-        BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; S[1] = snap(); ui_save((int)s);
+        BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; fd_cc[6] = 90u; fd_tgt[6] = (uint8_t)(FD_SPEED + i % FD_ACTS); S[1] = snap(); ui_save((int)s);
              ok(pr_msg == PM_SAVED && pr_at == 0xFB000u && C->nor[0xFB000u + 128u + 512u * s] == 0x5Fu, "saved, as v6"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
              scramble(i + 100u); ui_load((int)s); ok(pr_msg == PM_LOADED, "loaded"); a = snap(); ok(same(&S[1], &a), "the preset comes back"));
-        BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"));
+        BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"); ok(fd_cc[6] == 90u && fd_tgt[6] == FD_SPEED + i % FD_ACTS, "a link to a key's action kept"));
     }
     for (i = 0; i < 256u; i++) if (C->nor[0xFBF00u + i] != 0xFFu) { ok(0, "the last 256 B stay erased"); break; }
     ok(!C->bad, "no write outside the presets' sector (never the app area: the bootloader checks it)");

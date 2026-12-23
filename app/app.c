@@ -278,6 +278,7 @@ static volatile uint8_t mo_auto_nt = 60u, mo_auto_cc[4] = {7u, 7u, 7u, 7u};
 static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
+#define FD_ACTS 4u                                      /* FADERS' key actions, past the settings (FD_SPEED ..) */
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
 enum {
@@ -461,7 +462,7 @@ static uint8_t K_MAX[K_COUNT] = {
     TH_COUNT - 1, 20, 20, 20,
     16, 16, 15, 10,
     20, 20, 20, 20,
-    FD_SLOTS - 1, 128, K_FD_SLOT - 1, 0,
+    FD_SLOTS - 1, 128, K_FD_SLOT + FD_ACTS - 1, 0,       /* (SETS: the settings, then the key actions) */
     1, MO_TO_N - 1, 15, 0,
     20, 20, 20, 20,
     MP_N - 1, 15, MP_N - 1, 15,
@@ -895,6 +896,14 @@ static volatile uint8_t fd_tgt[FD_SLOTS] = {K_FEEDBACK, K_SEND, K_ECHO_TONE, K_F
     K_ENV_AMT, K_DRIVE, K_GRIT, K_ATTACK, K_RELEASE, K_LFO_DEPTH, K_REVERB, K_CHORUS, K_SWING};
 static volatile uint32_t fd_n, fd_last;                 /* CCs in (a count), the last: CC << 8 | value */
 static uint32_t fd_shown = 99u;
+/* a link's target past the settings: a black key's action (Theo 2026-12-24), so a faderbank can stay on its own CCs.
+ * SPEED: every held line's, as SPEED held + SELECT; the rest as CCs 20-22 (the same order), but once, as the CC comes
+ * to 64 or falls below it: a fader on its way up sends many, and each would throw again */
+enum { FD_SPEED = K_FD_SLOT, FD_THROW, FD_HOLD, FD_REVERSE };
+_Static_assert(FD_REVERSE == K_FD_SLOT + FD_ACTS - 1u && FD_REVERSE < 256u, "FADERS' targets fit a byte");
+static const char *const FD_ACT[FD_ACTS] = {"SPEED", "THROW", "HOLD", "REV"};
+static uint32_t fd_high;                                /* the slots whose CC was last at 64 or up (the audio's) */
+static volatile uint8_t sw_cc_speed;                    /* SPEED's CC for the main loop: value + 1 */
 static volatile uint8_t sw_cc_hold, sw_cc_rev, sw_cc_line[4], sw_cc_mute[2];          /* 1 off, 2 on (main loop takes them) */
 static volatile uint32_t sw_sync;                       /* the clock followed: 0 none, 1 USB, 2 TRS */
 
@@ -1378,6 +1387,7 @@ static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
 static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
 static const char *sw_knob_short(uint32_t i);
+static const char *fd_name(uint32_t t);
 static void sw_hz(char *v, float hz)                    /* 800 HZ, 2.3 KHZ, 12 KHZ: seven letters at most (the dial's large type) */
 {
     uint32_t h = (uint32_t)(hz + 0.5f);
@@ -1457,7 +1467,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         else { fmt_int(v, (int32_t)(k - ML_LANES) + 1); str_cpy(v + str_len(v), "-", 2); fmt_int(v + str_len(v), (int32_t)(k - ML_LANES) + 4); }
         return;
     case K_FD_CC: if (k > 127u) n = "OFF"; else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; } break;
-    case K_FD_TGT: n = sw_knob_short(k < K_FD_SLOT ? k : 0u); break;
+    case K_FD_TGT: n = fd_name(k); break;
     case K_FD_IN:
         if (!fd_n) n = "-";
         else { fmt_int(v, (int32_t)(fd_last >> 8)); str_cpy(v + str_len(v), ":", 2); fmt_int(v + str_len(v), (int32_t)(fd_last & 127u)); return; }
@@ -1615,6 +1625,10 @@ static const char *sw_knob_short(uint32_t i)            /* a knob's four letters
     if (i == K_LTIME && ln_mode == LM_SPEED) return "SPD";
     if (i == K_LREV) return "H/R";
     return i >= K_V1 && i <= K_V4 ? V_SHORT[knob[K_ENGINE]][i - K_V1] : K_SHORT[i];
+}
+static const char *fd_name(uint32_t t)                  /* what a FADERS link sets: a setting's letters, or a key's action */
+{
+    return t < K_FD_SLOT ? sw_knob_short(t) : FD_ACT[(t - K_FD_SLOT) % FD_ACTS];
 }
 static void sw_knob_text(uint32_t i, char *v)           /* "FEEDBACK 60%" */
 {
@@ -1784,7 +1798,7 @@ static void sw_big_label(void)
         else {
             fmt_int(REC.b_line[j], fd_cc[k]);
             str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), " ", 2);
-            str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), sw_knob_short(fd_tgt[k] < K_FD_SLOT ? fd_tgt[k] : 0u), 6);
+            str_cpy(REC.b_line[j] + str_len(REC.b_line[j]), fd_name(fd_tgt[k]), 6);
         }
     }
     REC.b_sel = (uint8_t)(at - top);
@@ -2322,7 +2336,7 @@ static void app_frame(uint32_t m)
         if (sl != fd_shown) {
             fd_shown = sl;
             knob[K_FD_CC] = fd_cc[sl] > 127u ? 128u : fd_cc[sl];
-            knob[K_FD_TGT] = fd_tgt[sl] < K_FD_SLOT ? fd_tgt[sl] : 0u;
+            knob[K_FD_TGT] = fd_tgt[sl];
         }
         fd_cc[sl] = knob[K_FD_CC] > 127u ? 0xFF : knob[K_FD_CC];
         fd_tgt[sl] = knob[K_FD_TGT];
@@ -2331,7 +2345,8 @@ static void app_frame(uint32_t m)
             if ((fm1_in.buttons >> SW_BTN_SAVE) & 1u) {
                 uint32_t c = fd_last >> 8, t = sw_turned ? sw_turned - 1u : sw_page < PAGE_PERFORM ? sw_page * 4u : K_CUTOFF;
                 uint32_t k, at = FD_SLOTS;
-                if (t >= K_FD_SLOT) t = K_CUTOFF;
+                if (t == K_FD_TGT) t = knob[K_FD_TGT];      /* (SETS just turned: what it says, so a key's action can be learnt) */
+                else if (t >= K_FD_SLOT) t = K_CUTOFF;
                 for (k = 0; k < FD_SLOTS && at == FD_SLOTS; k++) if (fd_cc[k] == c) at = k;
                 for (k = 0; k < FD_SLOTS && at == FD_SLOTS; k++) if (fd_cc[k] == 0xFF) at = k;
                 if (at == FD_SLOTS) at = sl;
@@ -2804,10 +2819,14 @@ static void app_frame(uint32_t m)
                 } else v += st;
                 v = (v % n + n) % n;
                 knob[k] = (uint8_t)v;
+            } else if (k == K_FD_TGT) {                 /* SETS: round, so the key actions are just left of the first setting; no empty place */
+                const int32_t n = (int32_t)K_MAX[k] + 1;
+                v = (((int32_t)knob[k] + st) % n + n) % n;
+                while (v < (int32_t)K_FD_SLOT && sw_spare((uint32_t)v)) v += st > 0 ? 1 : -1;
+                knob[k] = (uint8_t)v;
             } else {
                 v = (int32_t)knob[k] + st;
                 v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
-                while (k == K_FD_TGT && sw_spare((uint32_t)v) && v + (st > 0 ? 1 : -1) >= 0 && v + (st > 0 ? 1 : -1) <= (int32_t)K_MAX[k]) v += st > 0 ? 1 : -1;   /* (FADERS: no empty place) */
                 knob[k] = (uint8_t)v;
             }
             if (k >= K_SCALE && k <= K_STACK && knob[k] != was) knob[K_CHORD] = CH_SCALE;   /* (else it would do nothing) */
@@ -2854,6 +2873,15 @@ static void app_frame(uint32_t m)
         knob[i] = (uint8_t)(((v - 1u) * K_MAX[i] + 63u) / 127u); knob_f[i] = 0;
         if (i >= K_SCALE && i <= K_STACK) knob[K_CHORD] = CH_SCALE;
         sw_turned = i + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned;
+    }
+    if (sw_cc_speed) {                                  /* FADERS' SPEED: the middle, their own pitch; nothing held (or DIGITAL): nothing */
+        uint32_t v = sw_cc_speed;
+        sw_cc_speed = 0;
+        if (ln_want() && knob[K_CHARACTER] != DC_DIGITAL) {
+            ln_all = (uint8_t)(((v - 1u) * (SPEEDS - 1u) + 63u) / 127u);
+            ln_shown = 99u;
+            sw_turned = K_LTIME + 1u; sw_turned_ms = fm1_ms; sw_cc_turned = sw_turned;   /* (TIME's four for a moment, as any CC) */
+        }
     }
     if (sw_cc_hold) { ln_hold_to(sw_cc_hold == 2u ? 15u : 0u); sw_cc_hold = 0; }
     for (i = 0; i < 4u; i++)
@@ -3774,20 +3802,33 @@ static void mf_pulse(uint32_t t, uint32_t src)
     if (++mf.pc >= 6u) { mf.pc = 0; sw_q8 = 0; sw_step_on(); }
     else sw_q8 = mf.pc * (sw_f16 / 6u);
 }
+static int mf_key(uint32_t c, uint32_t on)              /* the keys' CCs 20-22, and FADERS' links to them; 0: not one */
+{
+    if (c == MC_THROW) { if (on) sw_throw(); }
+    else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(on ? 2u : 1u);
+    else if (c == MC_REVERSE) sw_cc_rev = (uint8_t)(on ? 2u : 1u);
+    else return 0;
+    return 1;
+}
 static void mf_cc(uint32_t c, uint32_t v)
 {
     uint32_t k, hit = 0;
     fd_last = c << 8 | v; fd_n++;
     for (k = 0; k < FD_SLOTS; k++)                      /* FADERS' links first */
-        if (fd_cc[k] == c) { sw_cc_knob[fd_tgt[k]] = (uint8_t)(v + 1u); hit = 1; }
+        if (fd_cc[k] == c) {
+            const uint32_t t = fd_tgt[k], on = v >= 64u, was = (fd_high >> k) & 1u;
+            hit = 1;
+            fd_high = (fd_high & ~(1u << k)) | on << k;
+            if (t < K_FD_SLOT) sw_cc_knob[t] = (uint8_t)(v + 1u);
+            else if (t == FD_SPEED) sw_cc_speed = (uint8_t)(v + 1u);
+            else if (on != was) (void)mf_key(MC_THROW + t - FD_THROW, on);
+        }
     if (hit) return;
     for (k = 0; k < sizeof MIDI_CC_KNOB / sizeof MIDI_CC_KNOB[0]; k++)
         if (MIDI_CC_KNOB[k][0] == c) { sw_cc_knob[MIDI_CC_KNOB[k][1]] = (uint8_t)(v + 1u); return; }
-    if (c == MC_THROW && v >= 64u) sw_throw();
-    else if (c == MC_PURGE && v >= 64u) sw_purge();
-    else if (c == MC_HOLD) sw_cc_hold = (uint8_t)(v >= 64u ? 2u : 1u);
+    if (mf_key(c, v >= 64u)) return;
+    if (c == MC_PURGE && v >= 64u) sw_purge();
     else if (c >= MC_HOLD_A && c < MC_HOLD_A + 4u) sw_cc_line[c - MC_HOLD_A] = (uint8_t)(v >= 64u ? 2u : 1u);
-    else if (c == MC_REVERSE) sw_cc_rev = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == MC_MUTE_DRUMS || c == MC_MUTE_BASS) sw_cc_mute[c - MC_MUTE_DRUMS] = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == 123u) mf_notes_off();
 }

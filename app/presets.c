@@ -11,7 +11,7 @@
  * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
  *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
  *         the theme (1: DAY)
- *     16  FADERS: 32 CCs, 32 setting keys (u16)
+ *     16  FADERS: 32 CCs, 32 setting keys (u16; 0x2000 up: a key's action, PR_ACT)
  *    128  seven slots of 512 B (PS_*)
  *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
  *         of the theme (0x2t), programmed without an erase, so a
@@ -513,10 +513,13 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
+/* a link to a key's action (FD_SPEED ..): past every setting's 13-bit key, so firmware without them (1.0) finds no such
+ * setting and has the link OFF. FIXED: 0x2000 SPEED, 0x2001 THROW, 0x2002 HOLD, 0x2003 REVERSE */
+#define PR_ACT 0x2000u
 static void pr_links(uint8_t *im, const uint16_t *key)  /* the FADERS' links into the image */
 {
     uint32_t i;
-    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, key[fd_tgt[i] < K_FD_SLOT ? fd_tgt[i] : 0u]); }
+    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, fd_tgt[i] < K_FD_SLOT ? key[fd_tgt[i]] : PR_ACT + fd_tgt[i] - K_FD_SLOT); }
 }
 static void pr_note(uint32_t v)                         /* a byte into the log (full: no more till it is cleared) */
 {
@@ -619,7 +622,7 @@ static void pr_boot(void)
     for (i = 0; i < PR_SLOTS; i++) if (pr_tag_ok(im[PR_SLOT0 + i * PR_SLOT_LEN])) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
-        uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
+        uint32_t w = pr_r16(im + 48u + 2u * i), k = w >= PR_ACT && w < PR_ACT + FD_ACTS ? K_FD_SLOT + w - PR_ACT : pr_knob_of(key, w);
         fd_cc[i] = k < K_COUNT && im[16u + i] < 128u ? im[16u + i] : 0xFFu;
         fd_tgt[i] = (uint8_t)(k < K_COUNT ? k : 0u);
     }
