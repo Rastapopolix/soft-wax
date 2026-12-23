@@ -1,0 +1,12 @@
+{
+  "displayname": "Soft Wax",
+  "what": "Dub chords and a four-line delay. One chord voice made for the offbeat stab, and four echo lines that feed into one another, with reverb, chorus and tape. Drums, a bass and a pad play along, a loop holds what you play, and MIDI out drives your drum machines and synths.",
+  "author": "Theo Dainis (Rastapopolix)",
+  "kinds": [
+    "chords"
+  ],
+  "play": "https://rastapopolix.github.io/soft-wax/sim/",
+  "cheat": "https://rastapopolix.github.io/soft-wax/cheatsheet/",
+  "image": "docs/img/hub-card.png",
+  "sounds": "none"
+}
