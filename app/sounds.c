@@ -73,6 +73,7 @@ static void snd_load(uint32_t n)                         /* built-in sound n: IN
     const Sound *s = &SOUNDS[n % SOUNDS_N];
     uint32_t i;
     sw_init();
+    knob[K_KK_TUNE] = 0;                                 /* (each made with the kick as it is) */
     knob[K_ENGINE] = s->eng;
     for (i = 0; i < 4u; i++) vknob[s->eng][i] = s->v[i];
     edrive[s->eng] = s->drive;

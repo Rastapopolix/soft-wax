@@ -89,7 +89,7 @@ static const uint8_t PR5_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
     103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
-    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151};
+    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152};
 _Static_assert(sizeof PR5_ORDER <= PS5_N, "the settings fit a v5 slot");
 /* FIXED as PR5_ORDER: the IDs whose eighths a v5 slot keeps (a new FINE setting: append its ID) */
 static const uint8_t PR5_FINE[] = {
@@ -194,7 +194,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 152 (148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 153 (152: KICK TUNE; 148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 #define MC_ROW(m) ((m) == 3u ? 4u : (m) == 4u ? 3u : (m))   /* a preset's macro m: its row in mc_dest (DARK 4th, DIRT 5th there) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
@@ -220,7 +220,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_LP_BARS] = 69, [K_LP_QUANT] = 70, [K_LP_SHIFT] = 71,
     [K_ST_STEP] = 72,
     [K_DR_BANK] = 77, [K_DR_X] = 78, [K_DR_Y] = 79, [K_DR_DENS] = 80,
-    [K_KICK] = 111, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 112,
+    [K_KICK] = 111, [K_SNARE] = 97, [K_HATS] = 83, [K_PERC] = 112, [K_KK_TUNE] = 152,
     [K_KICK_LVL] = 85, [K_SN_LVL] = 86, [K_HAT_LVL] = 87, [K_PC_LVL] = 88,
     [K_IN_SEND] = 98, [K_IN_REV] = 99, [K_IN_DRY] = 100, [K_IN_CUT] = 101,
     [K_BS_MOVE] = 93, [K_BS_DENS] = 94, [K_BS_PHRASE] = 95, [K_BS_LEVEL] = 96,
@@ -388,6 +388,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     uint32_t i, j, n, acc = 0, bits = 0, v6 = s[0] == PS6_TAG, v5 = s[0] == PS5_TAG || v6, v4 = s[0] == PS4_TAG, v3 = s[0] == PS3_TAG || v4 || v5, v2 = s[0] == PS2_TAG || v3;
     const uint8_t *q;
     sw_init();
+    knob[K_KK_TUNE] = 0;                                /* (a slot from before KICK TUNE: its kick as it was made, not power-on's KEY) */
     if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
     if (v5) bs_roll = s[PS5_ROLL];                      /* (a v5 or v6 slot from before: 0, the first line) */
     if (v5 && s[PS5_OCT] >= 1u && s[PS5_OCT] <= 4u) sw_octv = (int8_t)((int)s[PS5_OCT] - 3);   /* (sw_init: 0) */

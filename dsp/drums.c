@@ -62,7 +62,7 @@ void drums_hit(Drums *d, int k, float vel)
     switch (k) {
     case DR_KICK: {                                       /* a fall in pitch, a click; low-passed or driven */
         const KickKind *q = &KK[d->kk < 0 || d->kk >= KK_TYPES ? KK_DUB : d->kk];
-        v->dp = q->hz * fm_exp2f(p->tune * (1.0f / 12.0f)) / SR;
+        v->dp = (d->kick_hz > 0.0f ? d->kick_hz : q->hz) * fm_exp2f(p->tune * (1.0f / 12.0f)) / SR;
         v->ka = fm_expf(-6.9f / (dec * q->dec * SR));
         v->ph = 0.0f; v->pe = q->drop; v->kp = fm_expf(-1.0f / (q->dt * SR));
         v->ne = q->click; v->kn = fm_expf(-1.0f / (0.002f * SR));

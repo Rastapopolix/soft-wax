@@ -50,6 +50,26 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     for (int t = 0; t < KK_TYPES; t++) ok(pk[t] > 0.25f * pk[KK_DUB] && pk[t] < 2.0f * pk[KK_DUB], "KICK: every sound about as loud");
     knob[K_KICK] = KK_DUB;
  }
+ {  /* KIT 2: KICK TUNE, the kick on KEY's root (Theo 2026-12-24); OFF: each KICK as made */
+    static const uint8_t MIDI[12] = {36, 37, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35};   /* C2 C#2, then D1 .. B1 */
+    char v[16];
+    ok(knob[K_KK_TUNE] == KT_KEY, "KICK TUNE: KEY at power-on");
+    for (int key = 0; key < 12; key++) {
+        knob[K_KEY] = (uint8_t)key; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
+        float want = 440.0f * powf(2.0f, ((float)MIDI[key] - 69.0f) / 12.0f);
+        ok(fabsf(E.drums.kick_hz / want - 1.0f) < 0.002f, "KICK TUNE KEY, key %d: %.2f Hz, wanted %.2f", key, E.drums.kick_hz, want);
+        for (int t = 0; t < KK_TYPES; t++) { static Drums S; drums_init(&S); S.kk = t; S.kick_hz = E.drums.kick_hz; drums_hit(&S, DR_KICK, 1.0f);
+            ok(fabsf(S.v[DR_KICK].dp * SR / want - 1.0f) < 0.002f, "every KICK on it (%s)", KK_NAME[t]); }
+    }
+    knob[K_KEY] = 9; knob[K_KK_TUNE] = KT_KEY + 12; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
+    ok(fabsf(E.drums.kick_hz - 110.0f) < 0.3f, "KEY+12 in A: 110 Hz"); sw_val_text(K_KK_TUNE, v); ok(!strcmp(v, "KEY+12"), "shown KEY+12 (%s)", v);
+    knob[K_KK_TUNE] = KT_KEY - 3; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17); sw_val_text(K_KK_TUNE, v); ok(!strcmp(v, "KEY-3"), "shown KEY-3 (%s)", v);
+    knob[K_KK_TUNE] = KT_KEY; app_frame(fm1_ms += 17); sw_val_text(K_KK_TUNE, v); ok(!strcmp(v, "KEY"), "shown KEY (%s)", v);
+    knob[K_KK_TUNE] = 0; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17); sw_val_text(K_KK_TUNE, v); ok(E.drums.kick_hz == 0.0f && !strcmp(v, "OFF"), "OFF: no pitch of its own");
+    { static Drums S; drums_init(&S); S.kk = KK_DUB; drums_hit(&S, DR_KICK, 1.0f); ok(fabsf(S.v[DR_KICK].dp * SR - 48.0f) < 0.01f, "OFF: DUB at its 48 Hz"); }
+    knob[K_KK_TUNE] = KT_KEY; snd_load(0); ok(!knob[K_KK_TUNE], "a built-in sound: OFF, the kick as it was made");
+    sw_init(); knob[K_PATTERN] = PAT_SKANK; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
+ }
  {  /* PERC: TICK .. TOM, and a SHAKER (noise, short, a soft onset) */
     ok(knob[K_PERC] == PC_WOOD, "PERC: WOOD at power-on");
     static Drums S; drums_init(&S); S.pc = PC_SHAKER; S.p[DR_PERC].decay = 0.12f; drums_hit(&S, DR_PERC, 1.0f);
@@ -104,7 +124,7 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
       ok(n >= 5u, "FILL: not the same change every time (%u kinds in 16)", n); }
     { char v[16]; knob[K_EU_HATS] = 5; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "5/16"), "HATS shows 5/16"); knob[K_EU_HATS] = 0; app_frame(fm1_ms += 17); sw_val_text(K_EU_HATS, v); ok(!strcmp(v, "MAP"), "0: MAP"); }
     knob[K_DR_FILL] = 0; knob[K_DR_BANK] = 0; app_frame(fm1_ms += 17);
-    ok(pb_at(4, PG_DVARY) == 5u && pb_at(6, PG_BASS) == 1u && pb_at(6, PG_BSTEPS) == 4u && pb_at(5, PG_MOVE2) == 4u && pb_at(8, PG_STEPS) == 3u && !pb_at(8, PG_BASS), "VARY: ARP's fifth page; the bass on LFO (BASS .. BSTEP), the LFOs on ENV, SEQ the groove and loop");
+    ok(pb_at(4, PG_DVARY) == 6u && pb_at(6, PG_BASS) == 1u && pb_at(6, PG_BSTEPS) == 4u && pb_at(5, PG_MOVE2) == 4u && pb_at(8, PG_STEPS) == 3u && !pb_at(8, PG_BASS), "VARY: ARP's fifth page; the bass on LFO (BASS .. BSTEP), the LFOs on ENV, SEQ the groove and loop");
  }
  printf("drums_test: %d checks, %d failed\n", checks, fails);
  return fails != 0;

@@ -36,6 +36,7 @@ typedef struct {
     DrumVoice v[DR_N];
     float level;                                          /* the kit, 0..1 */
     int sn, kk, pc;                                       /* SNARE's, KICK's and PERC's sounds (SN_*, KK_*, PC_*) */
+    float kick_hz;                                        /* the kick's pitch; 0: each sound's own (KICK TUNE) */
     float send[DR_N];                                     /* into the echoes, 0..1 */
     float ms_sn, ms_ht;                                   /* an LFO on the snare's and hats' sends, +-: engine_side's */
     int throw_armed;                                      /* THROW on the snare: its next hit at full send */
