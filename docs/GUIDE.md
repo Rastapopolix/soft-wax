@@ -1014,7 +1014,18 @@ faders) are on FEEDBACK, ECHO SEND, ECHO CUTOFF, ECHO RESO, ECHO DRIVE, CUTOFF, 
 LFO DEPTH, REVERB, CHORUS and SWING. KNOB 1 picks the slot, KNOB 2 its CC, KNOB 3 the setting. IN shows the last CC
 received. A FADERS link wins over a fixed CC.
 
+KNOB 3's list goes round. Left of the first setting are four of the black keys, so a fader can work them too:
+
+- **SPEED** moves every held line's speed together, as SPEED held and **SELECT** does: each line keeps its interval from
+  the others. The fader's middle is their own pitch, its ends two octaves down and up. With no line held it does
+  nothing, and a line held later starts at its own pitch until the fader moves.
+- **HOLD** and **REVERSE** come on as the fader passes its middle (64) and go off as it comes back below.
+- **THROW** throws once each time the fader passes its middle on the way up.
+
+Firmware 1.0 doesn't know these four: it shows such a link as OFF and keeps the others.
+
 **MIDI LEARN:** turn the knob you want, then hold **SAVE** and move the controller. Its CC now moves that setting.
+On FADERS, turn KNOB 3 first and the CC goes to what it says, one of the four keys included.
 
 **What a CC moves:** when a CC (a FADERS link, MIDI LEARN's or the fixed ones) moves a setting that isn't on the page
 showing, the corners show that setting's page for a moment: its four dials, the one moved marked, its whole name at

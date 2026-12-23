@@ -110,6 +110,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/mixer_test
 	python3 tests/app_host.py tests/ccview_test.c build/ccview_test
 	./build/ccview_test
+	python3 tests/app_host.py tests/faders_test.c build/faders_test
+	./build/faders_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
