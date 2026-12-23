@@ -163,6 +163,13 @@ int main(void)
         at = outs; knob[K_MX_DRUM] = 8; run(0.1f); d = 0;
         for (i = at; i < outs; i++) if (out[i].st == 0xB9u && out[i].d1 == 95u) d = out[i].d2 + 1u;
         ok(d == 64u, "DRUMS at half: 63 on the drums' channel");
+        at = outs; knob[K_LV_CHORD] = 95; knob[K_MX_STAB] = 16; run(0.1f); d = 0;
+        for (i = at; i < outs; i++) if (out[i].st == (0xB0u | (knob[K_MO_CH] & 15u)) && out[i].d1 == 95u) d = out[i].d2 + 1u;
+        ok(knob[K_MO_CHORDS] != MO_OFF && d == 128u, "CHORD CC: STAB LEVEL at 16, 127 on CHORD CH");
+        at = outs; knob[K_MX_STAB] = 8; run(0.1f); d = 0;
+        for (i = at; i < outs; i++) if (out[i].st == (0xB0u | (knob[K_MO_CH] & 15u)) && out[i].d1 == 95u) d = out[i].d2 + 1u;
+        ok(d == 64u, "and at half: 63");
+        knob[K_MX_STAB] = 16; knob[K_LV_CHORD] = 0;
         at = outs; knob[K_MP_BASS] = MP_SW; run(0.1f); knob[K_BS_LEVEL] = 10; run(0.1f); d = 0;
         for (i = at; i < outs; i++) d += out[i].st == 0xB4u;
         ok(d == 0, "a part back to LOCAL: no CC for it");
@@ -245,9 +252,10 @@ int main(void)
         char v[16];
         ok(mo_kind_of("ANALOG RYTM MKII") == 1u && mo_kind_of("ANALOG RYTM") == 1u && mo_kind_of("DIGITAKT II") == 2u && mo_kind_of("DIGITAKT") == 2u &&
            mo_kind_of("DIGITONE") == 3u && mo_kind_of("DIGITONE II") == 3u && !mo_kind_of("MONOMACHINE") && !mo_kind_of("DOREMIDI MTU-10"), "AUTO knows a Rytm, a Digitakt, a Digitone by name; no other");
-        knob[K_LN_KNT] = LN_AUTO; knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = LN_AUTO; frame(); frame();
+        knob[K_LN_KNT] = LN_AUTO; knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_CHORD] = LN_AUTO; frame(); frame();
         sw_val_text(K_LN_KNT, v); ok(!strcmp(v, "AUTO 60"), "no device it knows: AUTO 60, as the lanes always sent");
         sw_val_text(K_LV_PAD, v); ok(!strcmp(v, "AUTO 7"), "and AUTO 7, as LEVEL CC always was");
+        sw_val_text(K_LV_CHORD, v); ok(!strcmp(v, "AUTO 7"), "CHORD CC too");
         ok(mo_auto_nt == 60u && mo_auto_cc[0] == 7u && mo_auto_cc[2] == 7u, "the audio's: 60, 7");
     }
     {   /* LANE 2, LANE 3, LEVEL (2026-12-23): OWN lanes on their own channels and notes; each part its own level CC */

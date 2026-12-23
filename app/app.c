@@ -274,7 +274,7 @@ static int mp_out(uint32_t v) { return v != MP_SW; }  /* its MIDI goes out */
  * other), a track's level on CC 95 (RYTM, DIGITAKT, DIGITONE) or MIDI's volume, 7. ALL to more than one device, or a
  * device behind an adapter (its name is the adapter's): the general ones, 60 and 7 */
 #define LN_AUTO 128u                                    /* LANE3, LEVEL: AUTO */
-static volatile uint8_t mo_auto_nt = 60u, mo_auto_cc[3] = {7u, 7u, 7u};
+static volatile uint8_t mo_auto_nt = 60u, mo_auto_cc[4] = {7u, 7u, 7u, 7u};
 static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
@@ -324,7 +324,7 @@ enum {
     K_MD_DRUMS, K_MD_LANES, K_PR_MODE, K_MD_SPARE2,      /* LANES (GLO): the drums the same, on one channel (GM notes), four in a row or each its own (a lane each); PRESET LOAD (presets.c); the device's */
     K_LN_KCH, K_LN_SCH, K_LN_HCH, K_LN_PCH,              /* LANE 2 (GLO, 2026-12-23): each lane's channel, DRUM LANES OWN's; the device's (presets.c: the second sector) */
     K_LN_KNT, K_LN_SNT, K_LN_HNT, K_LN_PNT,              /* LANE 3: each lane's note, for n-n+3 and OWN (a Rytm-like machine plays its sound as is on 36, a Digitakt-like on 60) */
-    K_LV_BASS, K_LV_PAD, K_LV_DRUM, K_LV_SPARE,          /* LEVEL: each part's level CC (MIDI OUT's one LEVEL CC before: a Monomachine wants 7, a Digitone or Rytm 95) */
+    K_LV_BASS, K_LV_PAD, K_LV_DRUM, K_LV_CHORD,          /* LEVEL: each part's level CC (CHORD: STAB LEVEL on CHORD CH, 1.1) (MIDI OUT's one LEVEL CC before: a Monomachine wants 7, a Digitone or Rytm 95) */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
 };
@@ -376,7 +376,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "DRUMS OUT", "DRUM LANES", "", "",
     "KICK CHANNEL", "SNARE CHANNEL", "HATS CHANNEL", "PERC CHANNEL",
     "KICK NOTE OUT", "SNARE NOTE OUT", "HATS NOTE OUT", "PERC NOTE OUT",
-    "BASS LEVEL CC", "PAD LEVEL CC", "DRUM LEVEL CC", "",
+    "BASS LEVEL CC", "PAD LEVEL CC", "DRUM LEVEL CC", "CHORD LEVEL CC",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static const char *const K_NAME[K_COUNT] = {
     "FEEDBACK", "ECHO CUTOFF", "ECHO RESO", "ECHO DRIVE",
@@ -422,7 +422,7 @@ static const char *const K_NAME[K_COUNT] = {
     "DRUMS OUT", "DRUM LANES", "PRESET LOAD", "",
     "KICK CH", "SNARE CH", "HATS CH", "PERC CH",
     "KICK NOTE", "SNARE NOTE", "HATS NOTE", "PERC NOTE",
-    "BASS CC", "PAD CC", "DRUM CC", "",
+    "BASS CC", "PAD CC", "DRUM CC", "CHORD CC",
     "PRESET", "LOAD", "SAVE", "POWER ON"};
 static uint8_t K_MAX[K_COUNT] = {
     55, 42, 20, 20,
@@ -468,7 +468,7 @@ static uint8_t K_MAX[K_COUNT] = {
     MP_N - 1, ML_N - 1, PX_MODES - 1, 0,
     15, 15, 15, 15,
     LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,
-    LN_AUTO, LN_AUTO, LN_AUTO, 0,
+    LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,
     PR_SLOTS + 10u - 1u, 2, 1, 2};  /* (POWER ON: INIT, LAST, RESUME) */                    /* (LOAD: at rest 1, turned right 2, left 0: COMPARE) */                    /* (SLOT: the seven, then the built-in A .. J: sounds.c) */
 static uint8_t knob[K_COUNT] = {                        /* the power-on sound: the PC's "dark basic" scene (09) */
     30, 22, 8, 10,
@@ -514,7 +514,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     MP_SW, ML_GM + 9, PX_CUT, 0,
     0, 1, 2, 3,                                         /* (LANE 2: 1 .. 4) */
     LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,                 /* (LANE 3: AUTO, 60 but for a RYTM, as the lanes always sent) */
-    LN_AUTO, LN_AUTO, LN_AUTO, 0,                       /* (LEVEL: AUTO, 7 but for a track's 95) */
+    LN_AUTO, LN_AUTO, LN_AUTO, LN_AUTO,                 /* (LEVEL: AUTO, 7 but for a track's 95) */
     0, 1, 0, 1};   /* (SURFACE: no crackle or hiss; WARP and JITTER as the tape stage always had) */
 static uint32_t lp_places(void) { return 16u * LP_BARS[knob[K_LP_BARS] % 3u]; }
 static uint32_t lp_count(void) { uint32_t i, n = 0; for (i = 0; i < LP_MAX; i++) n += lp_root[i] != 0; return n; }
@@ -642,7 +642,7 @@ static int sw_is_list(uint32_t k)
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE: case K_AN_SPACE: case K_AN_VARY:
     case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_PD_RATE: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_PR_MODE: case K_LFO_DEST: case K_L2_DEST: case K_L3_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_L3_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
-    case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_LN_KCH: case K_LN_SCH: case K_LN_HCH: case K_LN_PCH: case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM: case K_MP_BASS: case K_MP_BCH: case K_MP_PAD: case K_MP_PCH: case K_MD_DRUMS: case K_MD_LANES:
+    case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_LN_KCH: case K_LN_SCH: case K_LN_HCH: case K_LN_PCH: case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM: case K_LV_CHORD: case K_MP_BASS: case K_MP_BCH: case K_MP_PAD: case K_MP_PCH: case K_MD_DRUMS: case K_MD_LANES:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
         return 1;
@@ -858,7 +858,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE || k == K_LV_SPARE;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -1440,7 +1440,7 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_MO_CLOCK: n = k ? "ON" : "OFF"; break;
     case K_MO_CHORDS: if (k == MO_OFF) n = "OFF"; else { mo_to_text(v, k - 1u, ""); return; } break;
     case K_MO_CH: case K_MP_BCH: case K_MP_PCH: fmt_int(v, (int32_t)k + 1); return;
-    case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM:
+    case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM: case K_LV_CHORD:
         if (!k) n = "OFF";
         else if (k >= LN_AUTO) { str_cpy(v, "AUTO ", 6); fmt_int(v + 5, (int32_t)mo_auto_cc[i - K_LV_BASS]); return; }   /* ("AUTO 95") */
         else { str_cpy(v, "CC ", 4); fmt_int(v + 3, (int32_t)k); return; }
@@ -2280,10 +2280,10 @@ static uint32_t mo_kind(uint32_t mp)                    /* the kind of device a 
 }
 static void mo_auto_frame(void)                         /* each frame: AUTO's note and CCs, for the audio */
 {
-    static const uint8_t PART[3] = {K_MP_BASS, K_MP_PAD, K_MD_DRUMS};
+    static const uint8_t PART[4] = {K_MP_BASS, K_MP_PAD, K_MD_DRUMS, K_MO_CHORDS};   /* (CHORDS OUT: OFF, ALL, DEV 1-4 as a part's) */
     uint32_t p;
     mo_auto_nt = (uint8_t)(mo_kind(sw_kv[K_MD_DRUMS]) == 1u ? 36u : 60u);
-    for (p = 0; p < 3u; p++) mo_auto_cc[p] = (uint8_t)(mo_kind(sw_kv[PART[p]]) ? 95u : 7u);
+    for (p = 0; p < 4u; p++) mo_auto_cc[p] = (uint8_t)(mo_kind(sw_kv[PART[p]]) ? 95u : 7u);
 }
 static void app_frame(uint32_t m)
 {
@@ -3250,20 +3250,20 @@ static void mo_pad(void)
     }
 }
 /* MIXER's levels as a CC (MIDI OUT: LEVEL CC, 0 OFF) to the parts that go out: BASS LEVEL on BASS CH, PAD LEVEL on PAD
- * CH, DRUMS on each lane's channel (GM: the one). Sent when a level, a part's place or channel, or the CC changes, so a
- * part switched to MIDI starts where the mixer is. 0 .. 20 (16 for DRUMS: MIXER's unity) as 0 .. 127. From the audio
+ * CH, DRUMS on each lane's channel (GM: the one), STAB LEVEL on CHORD CH (1.1). Sent when a level, a part's place or channel, or the CC changes, so a
+ * part switched to MIDI starts where the mixer is. 0 .. 20 (16 for DRUMS and STABS: MIXER's unity) as 0 .. 127. From the audio
  * thread, as every note: the main loop only sets what is wanted */
-static uint8_t mo_lv_sent[3][4];                        /* per part (BASS, PAD, DRUMS): the CC value sent + 1 a channel slot */
-static uint32_t mo_lv_key[3];                           /* the place, channel and CC it was sent for */
+static uint8_t mo_lv_sent[4][4];                        /* per part (BASS, PAD, DRUMS, CHORDS): the CC value sent + 1 a channel slot */
+static uint32_t mo_lv_key[4];                           /* the place, channel and CC it was sent for */
 static void mo_levels(void)
 {
     uint32_t p, l;
-    for (p = 0; p < 3u; p++) {
+    for (p = 0; p < 4u; p++) {
         uint32_t cc = sw_kv[K_LV_BASS + p] >= LN_AUTO ? mo_auto_cc[p] : sw_kv[K_LV_BASS + p];   /* (LEVEL: each part's own CC) */
-        uint32_t pv = p == 0u ? sw_kv[K_MP_BASS] : p == 1u ? sw_kv[K_MP_PAD] : sw_kv[K_MD_DRUMS];
-        uint32_t lv = p == 0u ? sw_kv[K_BS_LEVEL] : p == 1u ? sw_kv[K_PD_LEVEL] : sw_kv[K_MX_DRUM];
-        uint32_t top = p == 2u ? 16u : 20u, val = (lv >= top ? top : lv) * 127u / top;
-        uint32_t ch0 = p == 0u ? sw_kv[K_MP_BCH] : p == 1u ? sw_kv[K_MP_PCH] : sw_kv[K_MD_LANES];
+        uint32_t pv = p == 0u ? sw_kv[K_MP_BASS] : p == 1u ? sw_kv[K_MP_PAD] : p == 2u ? sw_kv[K_MD_DRUMS] : sw_kv[K_MO_CHORDS];   /* (CHORDS OUT: OFF, ALL, DEV n as a part's) */
+        uint32_t lv = p == 0u ? sw_kv[K_BS_LEVEL] : p == 1u ? sw_kv[K_PD_LEVEL] : p == 2u ? sw_kv[K_MX_DRUM] : sw_kv[K_MX_STAB];
+        uint32_t top = p >= 2u ? 16u : 20u, val = (lv >= top ? top : lv) * 127u / top;
+        uint32_t ch0 = p == 0u ? sw_kv[K_MP_BCH] : p == 1u ? sw_kv[K_MP_PCH] : p == 2u ? sw_kv[K_MD_LANES] : sw_kv[K_MO_CH];
         uint32_t lanes = p == 2u && sw_kv[K_MD_LANES] >= ML_LANES ? 4u : 1u;
         uint32_t key = pv | ch0 << 5 | cc << 10 | (p == 2u ? (sw_kv[K_LN_KCH] | sw_kv[K_LN_SCH] << 4 | sw_kv[K_LN_HCH] << 8 | sw_kv[K_LN_PCH] << 12) << 17 : 0u);   /* (OWN: its channels too) */
         if (!cc || !mp_out(pv)) { mo_lv_key[p] = 0xFFFFFFFFu; continue; }

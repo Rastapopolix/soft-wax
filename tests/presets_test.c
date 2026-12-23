@@ -242,20 +242,29 @@ int main(int argc, char **argv)
              ok(knob[K_MP_BASS] == MP_MIDI + 2 && knob[K_MP_PCH] == 13 && knob[K_MD_LANES] == ML_LANES + 4 && sw_dev_hash[1] == 0xA7, "PARTS, LANES, the devices: in the header after a save"));
         /* LANE 2, LANE 3, PAD and DRUM LEVEL CC: the second sector (PR_MORE), records one after another */
         memset(C->nor + PR_MORE, 0xFF, 0x1000);            /* (erased, as a new chip's) */
-        BOOT(ok(knob[K_LV_PAD] == 95 && knob[K_LV_DRUM] == 95 && knob[K_LN_KNT] == LN_AUTO, "no record yet: PAD and DRUM CC take the BASS CC kept (MIDI OUT's one LEVEL CC)");
+        BOOT(ok(knob[K_LV_PAD] == 95 && knob[K_LV_DRUM] == 95 && knob[K_LN_KNT] == LN_AUTO && knob[K_LV_CHORD] == 95, "no record yet: PAD, DRUM and CHORD CC take the BASS CC kept (MIDI OUT's one LEVEL CC)");
              ok(C->nor[PR_MORE] == 0xFFu, "nothing written for it");
-             knob[K_LN_KCH] = 4; knob[K_LN_KNT] = 36; knob[K_LV_PAD] = 7; frames(30);
+             knob[K_LN_KCH] = 4; knob[K_LN_KNT] = 36; knob[K_LV_PAD] = 7; knob[K_LV_CHORD] = 0; frames(30);
              ok(C->nor[PR_MORE] == 0xFFu, "a change, not yet rested: nothing");
              sw_groove = 1; frames(150); ok(C->nor[PR_MORE] == 0xFFu, "PLAY running: still nothing (no glitch)");
              sw_groove = 0; frames(150); ok(C->nor[PR_MORE] == 0x5Du, "stopped, rested 1.5 s: a record");
              { uint32_t e0 = C->erases; knob[K_LN_SNT] = 37; frames(150); ok(C->nor[PR_MORE + 16u] == 0x5Du && C->erases == e0, "another change: the next record, no erase"); });
-        BOOT(ok(knob[K_LN_KCH] == 4 && knob[K_LN_KNT] == 36 && knob[K_LN_SNT] == 37 && knob[K_LV_PAD] == 7 && knob[K_LV_DRUM] == 95 && knob[K_LV_BASS] == 95, "kept at power-off: LANE 2, LANE 3, each CC");
+        BOOT(ok(knob[K_LN_KCH] == 4 && knob[K_LN_KNT] == 36 && knob[K_LN_SNT] == 37 && knob[K_LV_PAD] == 7 && knob[K_LV_DRUM] == 95 && knob[K_LV_BASS] == 95 && knob[K_LV_CHORD] == 0, "kept at power-off: LANE 2, LANE 3, each CC");
              sw_init(); ok(knob[K_LN_KCH] == 4 && knob[K_LV_PAD] == 7, "INIT leaves them");
              ok(fill_more() == 1u, "the sector full: erased once, begun again");
              knob[K_LN_PNT] = 99; frames(120));
         BOOT(ok(knob[K_LN_PNT] == 99 && knob[K_LN_KCH] == 4, "after the erase: the last kept"));
         C->nor[PR_MORE + 16u * 0u + 15u] ^= 1u;              /* (the first record torn) */
         BOOT(ok(knob[K_LN_PNT] == 99, "a torn record: passed over"));
+        {   static uint8_t keep[0x1000]; uint8_t r[16]; uint32_t j;   /* (1.0's record: the ten values, 0 after them) */
+            memcpy(keep, C->nor + PR_MORE, 0x1000); memset(C->nor + PR_MORE, 0xFF, 0x1000); memset(r, 0, sizeof r); r[0] = 0x5Du;
+            for (j = 0; j < 10u; j++) r[1 + j] = 3;
+            r[15] = pr2_check(r); memcpy(C->nor + PR_MORE, r, 16);
+            BOOT(ok(knob[K_LN_KCH] == 3 && knob[K_LV_DRUM] == 3 && knob[K_LV_CHORD] == knob[K_LV_BASS], "1.0's record: read, and CHORD CC as BASS CC (1.1)"));
+            r[11] = 0; r[12] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE, r, 16);
+            BOOT(ok(knob[K_LV_CHORD] == 0, "1.1's: CHORD CC OFF kept as OFF"));
+            memcpy(C->nor + PR_MORE, keep, 0x1000);          /* (the sector as it was, for what follows) */
+        }
         /* POWER ON RESUME: the sound you were working on, kept in the second sector 10 s after it last changed, stopped */
         BOOT(knob[K_PR_START] = 2; frames(10); ok(pr_start == 2u, "POWER ON: RESUME");
              { char v[16]; sw_val_text(K_PR_START, v); ok(!strcmp(v, "RESUME"), "it reads RESUME"); }

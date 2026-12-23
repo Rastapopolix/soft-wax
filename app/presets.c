@@ -545,7 +545,7 @@ static void pr_migrate(const uint8_t *im)
     if (im[PR_MO]) knob[K_MO_CLOCK] = (uint8_t)((im[PR_MO] - 1u) & 1u);
     if (im[PR_MO + 2u]) knob[K_MO_CH] = (uint8_t)((im[PR_MO + 2u] - 1u) & 15u);
     knob[K_MO_CHORDS] = (uint8_t)(notes >= 1u ? MO_ALL : MO_OFF);
-    knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = 7;   /* (an image from before PARTS: its LEVEL CC 7, as it was) */
+    knob[K_LV_BASS] = knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_CHORD] = 7;   /* (an image from before PARTS: its LEVEL CC 7, as it was) */
     knob[K_MP_BASS] = (uint8_t)(notes >= 2u ? MP_BOTH : MP_SW); knob[K_MP_BCH] = (uint8_t)bch;
     knob[K_MD_DRUMS] = (uint8_t)(notes >= 3u ? MP_BOTH : MP_SW); knob[K_MD_LANES] = ML_GM + 9u;
     knob[K_MP_PAD] = (uint8_t)(notes >= 4u ? MP_BOTH : MP_SW); knob[K_MP_PCH] = (uint8_t)((knob[K_MO_CH] + 1u) & 15u);
@@ -706,7 +706,8 @@ static int pr_save(uint32_t slot)
  * PR_MAIN's header; and POWER ON RESUME's copy of the sound you were working on. PR_MORE (0xF8000, free in Tessera Synth
  * and in Soft Wax; Reel's presets there too):
  *      0  64 records of 16 B, one after another, programmed without an erase; the last whole one of each kind counts.
- *         0x5D: PR2_K's ten values. 0x5E: RESUME's copy w is whole, its CRC-32 (pr_crc). A check byte last
+ *         0x5D: PR2_K's ten values, then (1.1) CHORD CC and 1 to say it is there: 1.0's records hold 0 there, and
+ *         1.0 reads the ten alone. 0x5E: RESUME's copy w is whole, its CRC-32 (pr_crc). A check byte last
  *   1024  RESUME's copies, five of 512 B (a slot, pr_pack), one after another
  *   3584  erased (the last 256 as PR_MAIN's)
  * Either part full: erased and begun again with what is now (the lanes, and the sound if RESUME). Written only while
@@ -718,7 +719,7 @@ static int pr_save(uint32_t slot)
 #define PR2_W0 1024u
 #define PR2_WN 5u                                       /* (RESUME's copies: 1024 + 5 x 512 = 3584) */
 static const uint8_t PR2_K[10] = {K_LN_KCH, K_LN_SCH, K_LN_HCH, K_LN_PCH, K_LN_KNT, K_LN_SNT, K_LN_HNT, K_LN_PNT, K_LV_PAD, K_LV_DRUM};
-static uint8_t pr2_kept[10];
+static uint8_t pr2_kept[11];                            /* (PR2_K's, then CHORD CC) */
 static uint32_t pr2_next = PR2_N, pr2_ms;              /* the next free record (PR2_N: full, or not read); when they last changed */
 static uint32_t pr2_wnext = PR2_WN, pr2_wcrc, pr2_wseen, pr2_wms, pr2_wpack_ms;   /* RESUME: the next copy, the kept one's CRC; a change seen, since */
 static uint8_t pr2_wok, pr2_wait;                       /* a whole copy kept (pr2_ws); to take at the first frame */
@@ -728,15 +729,17 @@ static void pr2_boot(void)
 {
     uint8_t r[16];
     uint32_t i, j, w = PR2_WN, wcrc = 0;
-    knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_BASS];   /* (none yet: the one CC they all had) */
+    knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_CHORD] = knob[K_LV_BASS];   /* (none yet: the one CC they all had) */
     pr2_next = PR2_N; pr2_wnext = PR2_WN; pr2_wok = 0;
     if (flash_ok)
         for (i = 0; i < PR2_N; i++) {
             if (st_read(PR_MORE + 16u * i, r, 16)) break;
             if (r[0] == 0xFFu) { pr2_next = i; break; }     /* (erased: the end) */
             if (r[15] != pr2_check(r)) continue;            /* (torn: the one before counts) */
-            if (r[0] == PR2_TAG)
+            if (r[0] == PR2_TAG) {
                 for (j = 0; j < 10u; j++) knob[PR2_K[j]] = (uint8_t)(r[1 + j] > K_MAX[PR2_K[j]] ? K_MAX[PR2_K[j]] : r[1 + j]);
+                knob[K_LV_CHORD] = r[12] == 1u ? (uint8_t)(r[11] > K_MAX[K_LV_CHORD] ? K_MAX[K_LV_CHORD] : r[11]) : knob[K_LV_BASS];   /* (1.0's: as the bass's) */
+            }
             else if (r[0] == PR2_WTAG && r[1] < PR2_WN) { w = r[1]; wcrc = pr_r32(r + 2); }
         }
     if (pr2_next < PR2_N) pr2_wnext = w < PR2_WN ? w + 1u : 0u;   /* (a whole sector read: the copies go on after the last) */
@@ -745,6 +748,7 @@ static void pr2_boot(void)
     }
     pr2_wait = pr2_wok && pr_start == 2u;               /* (RESUME: the copy at the first frame, as LAST's load) */
     for (j = 0; j < 10u; j++) pr2_kept[j] = knob[PR2_K[j]];
+    pr2_kept[10] = knob[K_LV_CHORD];
 }
 static int pr2_rec(const uint8_t *r15)                  /* a record (its first 15 bytes) into the next place */
 {
@@ -760,6 +764,7 @@ static void pr2_lanes_rec(void)
     uint32_t j;
     memset(r, 0, sizeof r); r[0] = PR2_TAG;
     for (j = 0; j < 10u; j++) r[1 + j] = pr2_kept[j] = knob[PR2_K[j]];
+    r[11] = pr2_kept[10] = knob[K_LV_CHORD]; r[12] = 1;
     (void)pr2_rec(r);
 }
 static int pr2_work_rec(void)                           /* pr2_ws (packed now) as the next copy, and its record */
@@ -784,6 +789,7 @@ static void pr2_frame(int quiet)                        /* each frame: a change 
 {
     uint32_t j, diff = 0;
     for (j = 0; j < 10u; j++) diff |= pr2_kept[j] != knob[PR2_K[j]];
+    diff |= pr2_kept[10] != knob[K_LV_CHORD];
     if (!diff) pr2_ms = 0;
     else if (!pr2_ms) pr2_ms = fm1_ms ? fm1_ms : 1u;
     if (!quiet || !flash_ok) return;
