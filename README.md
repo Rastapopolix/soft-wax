@@ -14,6 +14,7 @@ one another. Around them sit a reverb, a chorus and a tape stage.
 **Project page:** [rastapopolix.github.io/soft-wax](https://rastapopolix.github.io/soft-wax/), with the
 [install page](https://rastapopolix.github.io/soft-wax/install/) for the release and the newest build, and the
 [simulator](https://rastapopolix.github.io/soft-wax/sim/): the whole firmware in the browser, to try it without an FM-1.
+**Video:** [the Soft Wax 1.0 tour](https://www.youtube.com/watch?v=oNbP4YoLAOc).
 
 **Status:** Soft Wax 1.0, the first release ([release notes](docs/releases/1.0.md)). It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
 platform, as a separate firmware with its own identity. How to play it: the [manual](https://rastapopolix.github.io/soft-wax/manual/) (made from the [user guide](docs/GUIDE.md) by `tools/gen_manual.py`).
