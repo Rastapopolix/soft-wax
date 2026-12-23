@@ -8,5 +8,6 @@
   "play": "https://rastapopolix.github.io/soft-wax/sim/",
   "cheat": "https://rastapopolix.github.io/soft-wax/cheatsheet/",
   "image": "docs/img/hub-card.png",
-  "sounds": "none"
+  "sounds": "none",
+  "verify": "hub-81dceb1a"
 }
