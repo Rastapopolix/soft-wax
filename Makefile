@@ -112,6 +112,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/ccview_test
 	python3 tests/app_host.py tests/faders_test.c build/faders_test
 	./build/faders_test
+	python3 tests/app_host.py tests/crow_test.c build/crow_test
+	./build/crow_test
 	python3 tools/gen_manual.py --check
 	python3 tools/gen_cheatsheet.py --check
 	python3 tools/gen_mark.py --check
