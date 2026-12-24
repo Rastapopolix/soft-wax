@@ -46,8 +46,8 @@ header.top button:hover, header.top button:focus-visible { background: var(--ink
 /* the tour: a still of ours until it is pressed, then YouTube's player (nothing of YouTube's loads before that) */
 .tour { margin: 0 0 72px; }
 .tour .film { position: relative; display: block; aspect-ratio: 16 / 9; border: 2px solid var(--ink); background: #080808; color: #e8e0cc; text-decoration: none; overflow: hidden; }
-.tour .film img { position: absolute; left: 50%; top: 50%; width: 480px; height: 480px; transform: translate(-50%, -50%); clip-path: circle(46%); }   /* (the record alone, without the screen's corners) */
-.tour .film .play { position: absolute; left: 24px; bottom: 24px; font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid #e8e0cc; background: #080808; color: #e8e0cc; }
+.tour .film img { position: absolute; inset: 0; width: 100%; height: 100%; }   /* (the video's own thumbnail, as on YouTube: not the hero's record again) */
+.tour .film .play { position: absolute; right: 24px; top: 24px; font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid #e8e0cc; background: #080808; color: #e8e0cc; }
 .tour a.film:hover .play, .tour a.film:focus-visible .play { background: #e8e0cc; color: #080808; }
 .tour a.film:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .tour iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -104,8 +104,7 @@ footer .credit img { width: 160px; max-width: 100%; height: auto; image-renderin
   .hero .logo { width: 240px; }
   .hero h1 { font-size: 32px; }
   .tour { margin-bottom: 56px; }
-  .tour .film img { width: 240px; height: 240px; }
-  .tour .film .play { left: 12px; bottom: 12px; }
+  .tour .film .play { right: 6px; top: 6px; font-size: 10px; padding: 4px 6px 3px; border-width: 1px; }   /* (clear of the S of SOFT) */
   .three { grid-template-columns: 1fr; }
   header.top nav { gap: 12px; }
 }
@@ -145,7 +144,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 </div>
 
 <figure class="tour">
-  <a class="film" id="film" href="https://www.youtube.com/watch?v=oNbP4YoLAOc" aria-label="Play the Soft Wax 1.0 tour video"><img class="pix" src="img/screen-record.png" alt="" width="240" height="240"><span class="play">PLAY THE TOUR</span></a>
+  <a class="film" id="film" href="https://www.youtube.com/watch?v=oNbP4YoLAOc" aria-label="Play the Soft Wax 1.0 tour video"><img src="img/tour-thumb.png" alt="" width="1280" height="720"><span class="play">PLAY THE TOUR</span></a>
   <figcaption>The Soft Wax 1.0 tour. Plays here, from YouTube. <a href="https://www.youtube.com/watch?v=oNbP4YoLAOc">Watch it on YouTube</a>.</figcaption>
 </figure>
 
