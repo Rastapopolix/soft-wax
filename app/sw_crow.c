@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Theo Dainis (Soft Wax) */
-/* CROW (1.2): a monome crow on the USB host (the platform's usb_host.c, its CDC slot: UH_CDC), and through crow's ii
+/* CROW (1.1): a monome crow on the USB host (the platform's usb_host.c, its CDC slot: UH_CDC), and through crow's ii
  * Just Friends and W/. crow takes short Lua lines over its USB serial port, each ending in a newline, a USB packet of
  * whole lines run as one chunk; it says ^^stream(n,v) and ^^change(n,s) back (monome/crow, GPL-3.0: lib/caw.c,
  * lua/output.lua, lua/input.lua; Tessera MIDI's crow.c the model). No crow code or tables are used here.

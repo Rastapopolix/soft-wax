@@ -35,6 +35,7 @@ static const char *const HELP[K_COUNT] = {
     /* STEPS */ "Turns the record to a place in the loop. Stopped, the place's stab plays where it rests.", "The note at this place. Far left: none. Stopped: heard when you stop turning.", "How long this place's stab lasts.", "How hard this place's stab plays.",
     /* DRUMS */ "The family of drum patterns, or OFF.", "Moves across the map of patterns.", "Moves up and down the map of patterns.", "How many drum hits play.",
     /* KIT */ "The kick's sound, soft to hard.", "The snare's sound, wood block to snare.", "The hats, from short and high to long and deep.", "The percussion's sound.",
+    /* KIT 2 */ "The kick's pitch: KEY's root, and semitones from there. OFF: as each KICK was made.", "", "", "",
     /* MIX */ "How loud the kick is.", "How loud the snare is.", "How loud the hats are.", "How loud the percussion is.",
     /* SENDS */ "What THROW catches: the next stab, the next stab and snare, or the snare.", "How much of the snare goes into the echoes. The kick stays dry.", "How much of the hats go into the echoes.", "How much of the percussion goes into the echoes.",
     /* VARY */ "The hats spread evenly: how many hits a bar. MAP: the map's.", "The percussion spread evenly: how many hits a bar. MAP: the map's.", "Turns the even hits along the bar.", "Every fourth bar, a change at its end: more, the bigger.",

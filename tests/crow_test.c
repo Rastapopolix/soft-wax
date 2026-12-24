@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax: CROW and CROW 2 (1.2, sw_crow.c; app_host.py; make test). Nothing goes to crow while all eight are OFF.
+ * Soft Wax: CROW and CROW 2 (1.1, sw_crow.c; app_host.py; make test). Nothing goes to crow while all eight are OFF.
  * One set: crow.reset(), each output's and input's set-up and the ii modes, then the events: a pulse on each KICK
  * (any drum, CLOCK ..), the stab's ROOT at 1 V an octave from C3, Just Friends' play_note for each of the stab's notes.
  * An input streams into its FADERS target: a setting, or THROW at 2.5 V. Pulled out and back: the set-up again. */

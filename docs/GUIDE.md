@@ -111,12 +111,13 @@ again. A brake that runs to its end lets held lines go. After it, the next stab,
 
 <p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
 
-**While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
+**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a brush
 stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The record keeps turning behind them.
 
-**Too quick to read?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). Each press steps on:
-**2.5 S**, **8 S**, **STAY**, and round again; the corner names it for a moment. With STAY the page's knobs are on the
-screen all the time. The record comes back by itself while REC is armed, and for a moment when a corner has something to
+**Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
+**8 S**; each press steps on: **STAY**, **2.5 S** (as in 1.0: the record back sooner), and round again; the corner names it for a moment. With STAY the page's knobs are on the
+screen all the time. What only passes by (a black key's four knobs, a setting moved by a MIDI controller from another page) still goes
+after 2.5 seconds. The record comes back by itself while REC is armed, and for a moment when a corner has something to
 say (UNDO, DICE, INIT). It is kept at power-off, as the look is; presets and INIT leave it alone.
 
 <p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
@@ -227,7 +228,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
 | **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes |
-| **ARP** | DRUMS, KIT, MIX, SENDS, VARY: the drums |
+| **ARP** | DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement |
 | **LFO** | BASS, BASS 2, BASS 3, BSTEP: the bass |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT |
@@ -235,7 +236,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([LFO again: BSTEP](#lfo-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Press SEL: PAGE TIME, how long a page stays on the screen (2.5 S, 8 S, STAY). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -312,7 +313,7 @@ All four are kept in a preset.
 
 The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
 `B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
-reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 2.5 seconds
+reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 8 seconds
 after the last turn.
 
 | Knob | Setting | What it does |
@@ -828,6 +829,12 @@ techno). PERC picks its sound: **TICK**, **WOOD** (at power-on), **LOW**, **TOM*
 **WOOD** (a low one), **CLAVE**, **STICK** (a cross-stick), **RIM** (a rimshot; at power-on) or **SNARE** (a tight,
 snappy snare).
 
+**KIT 2**: KICK TUNE, the kick's pitch. **KEY** (at power-on) puts it on SCALE's KEY, so it sits on the tonic while the
+stabs' roots move. The octave is the kick's own, from D (37 Hz) up to C (65 Hz) and C# (69 Hz). **KEY-12** to **KEY+12** are semitones from
+there. **OFF** leaves each KICK at the pitch it was made at, 45 to 52 Hz. The built-in sounds, and presets saved before
+KICK TUNE, load with it OFF, so they sound as they did. It moves only Soft Wax's own kick: the notes sent over MIDI stay
+as LANE3 has them.
+
 **MIX**: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.
 
 ![SENDS: THROW on +SNARE, the snare and percussion into the echoes, while the drums play](img/screen-sends.png)
@@ -1116,7 +1123,7 @@ in with one set, resets crow, which stops its script.
 | CROW 2 3 | JF | What **Just Friends** plays, in its synth mode: **OFF**, the **STAB**'s chord (each note) or the **BASS**. Plucked: each note at its velocity, no note-off, so set JF's TIME and RAMP for the decay. 0 V at C3. |
 | CROW 2 4 | W/ | The same for **W/** synth, in its plucked (AR) mode. |
 
-Kept on the FM-1, not in presets, as the other GLO pages are. Firmware before 1.2 passes these over.
+Kept on the FM-1, not in presets, as the other GLO pages are. Firmware before 1.1 passes these over.
 
 ## Filming it: the simulator and your FM-1
 

@@ -176,6 +176,7 @@ int main(int argc, char **argv)
     for (i = 0; i < 6u; i++)                            /* a v1 slot (before IDs) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 300u);
              for (uint32_t k = 0; k < K_COUNT; k++) if (K_ID[k] > 72u) knob[k] = knob0[k], knob_f[k] = 0;   /* (newer than v1) */
+             knob[K_KK_TUNE] = 0;   /* (before KICK TUNE: OFF) */
              memset((void *)lp_vox, 0, sizeof lp_vox); memset(lp_vmask, 0, sizeof lp_vmask);
              memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap();
@@ -183,6 +184,7 @@ int main(int argc, char **argv)
     for (i = 0; i < 6u; i++)                            /* a v4 slot (2026-12-18 .. v5) loads as it was saved */
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 500u);
              for (uint32_t k = 0, n = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && (++n > PS4_N || K_ID[k] >= 138u)) knob[k] = knob0[k], knob_f[k] = 0;   /* (past its list; PAD 2, newer than v4) */
+             knob[K_KK_TUNE] = 0;   /* (before KICK TUNE: OFF) */
              memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap(); pr_pack4(old); ok(old[0] == PS4_TAG, "a v4 slot made");
              scramble(i + 600u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v4 slot loads"));
@@ -190,6 +192,7 @@ int main(int argc, char **argv)
         BOOT(uint8_t old[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(i + 700u);
              uint32_t n = 0, acc = 0, bits = 0, k; uint8_t *q;
              for (k = 0; k < K_COUNT; k++) if (K_ID[k] && !pr_extra(k) && ++n > PS2_N) knob[k] = knob0[k], knob_f[k] = 0;
+             knob[K_KK_TUNE] = 0;   /* (before KICK TUNE: OFF) */
              for (k = 0; k < PS3_EXTRA_N; k++) knob[PR_EXTRA[k]] = knob0[PR_EXTRA[k]];   /* (a v3 slot's extras: below) */
              memset((void *)bt_note, 0, sizeof bt_note);   /* (no BASS STEPS before v6) */
              Snap a = snap(); pr_pack4(old); memset(old + PS2_KNOB, 0, PS_MORE - PS2_KNOB); old[0] = PS3_TAG;
@@ -202,8 +205,8 @@ int main(int argc, char **argv)
              scramble(i + 800u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v3 slot loads"));
     BOOT(uint8_t s5[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(901u);   /* a v5 slot from a build with fewer settings */
          uint32_t last = pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 1u]); pr_pack5(s5); ok(s5[0] == PS5_TAG, "a v5 slot made");
-         s5[1] = (uint8_t)(sizeof PR5_ORDER - 1u); knob[last] = (uint8_t)(knob0[last] ? 0u : 1u); pr_unpack(s5, kk);
-         ok(knob[last] == knob0[last], "a v5 slot without the newest setting: it loads as at power-on"));
+         s5[1] = (uint8_t)(sizeof PR5_ORDER - 1u); ok(last == K_KK_TUNE, "(the newest setting: KICK TUNE)"); knob[last] = 5u; pr_unpack(s5, kk);
+         ok(knob[last] == 0u, "a v5 slot from before KICK TUNE: OFF, its kick as it was (not power-on's KEY)"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });
     BOOT(frames(40); uint32_t k = 0; for (i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k > 30000u, "power-on: ink on paper");
          turn(1, 1); frames(4); for (k = i = 0; i < 57600u; i++) k += fb[i] == swap16(ux.theme); ok(k < 15000u, "a knob turned: the main screen at once"));
@@ -225,20 +228,24 @@ int main(int argc, char **argv)
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
         BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
-        /* PAGE TIME: SAVE + SEL, 2.5 S, 8 S, STAY; the page's dials up as long, but not over REC or a word; kept as the look */
+        /* PAGE TIME: 8 S at first; SAVE + SEL: STAY, 2.5 S, 8 S; the page's dials up as long, but not over REC or a word; kept as the look */
 #define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
-        BOOT(frames(150); sw_page = PG_DUB; turn(1, 1); frames(125); ok(!sw_ptime && REC.panel_on, "2.5 S: a page up at 2 s"); frames(45); ok(!REC.panel_on, "gone at 2.7 s");
-             PTIME(); ok(sw_ptime == 1u && sw_page == PG_DUB, "SAVE + SEL: 8 S, the page stays the page"); frames(10);
-             ok(!REC.panel_on && !strcmp(REC.corner[3], "8 S") && !strcmp(REC.corner_br2, "PAGE TIME"), "the corner says it");
-             frames(150); turn(1, 1); frames(440); ok(REC.panel_on && REC.knobs_on, "8 S: up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");
-             PTIME(); frames(100); ok(sw_ptime == 2u && !strcmp(PTIME_NAME[2], "STAY"), "STAY"); turn(1, 1); frames(4000); ok(REC.panel_on && REC.k_mark == 1u, "STAY: up after a minute, KNOB 1 marked");
+        BOOT(frames(150); sw_page = PG_DUB; turn(1, 1); frames(440); ok(sw_ptime == 1u && REC.panel_on && REC.knobs_on, "8 S from the start: a page up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");
+             fm1_in.notes = 1u << 13; fm1_in.notes_pressed |= 1u << 13; frames(4); ok(mc_held && REC.panel_on, "a macro key: its four"); fm1_in.notes = 0; frames(170); ok(!REC.panel_on, "let go: gone at 2.7 s, not 8");
+             PTIME(); ok(sw_ptime == 2u && sw_page == PG_DUB, "SAVE + SEL: STAY, the page stays the page"); frames(10);
+             ok(!REC.panel_on && !strcmp(REC.corner[3], "STAY") && !strcmp(REC.corner_br2, "PAGE TIME"), "the corner says it"); frames(100);
+             turn(1, 1); frames(4000); ok(REC.panel_on && REC.k_mark == 1u, "STAY: up after a minute, KNOB 1 marked");
              turn(5, 1); frames(60); ok(REC.panel_on && sw_turned == K_ENGINE + 1u, "PRESETS' knob: its four"); frames(150); ok(REC.panel_on && !sw_turned && !strcmp(REC.k_label[0], sw_knob_short(PG_DUB * 4u)), "then the page's own again");
              dc_ms = fm1_ms; frames(4); ok(REC.panel_on == 0 && !strcmp(REC.corner[3], "DICE"), "a word in the corner: seen"); frames(100); ok(REC.panel_on, "then the page");
              lp_arm = 1; frames(4); ok(!REC.panel_on, "REC armed: the record"); lp_arm = 0; frames(4); ok(REC.panel_on, "and back");
              sw_page = PG_ABOUT; sw_turned = 0; frames(200); ok(!REC.panel_on, "ABOUT: its card"); ok(pr_used == 2u, "the presets untouched"));
         BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl && pr_used == 2u, "STAY kept at power-off (the log)"); frames(150); ok(!REC.panel_on, "power-on: the record till something is turned"); ui_save(1));
-        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl, "and in a save (the header), the look as it was"); PTIME(); ok(!sw_ptime, "2.5 S again"));
-        BOOT(ok(!sw_ptime, "kept"));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl, "and in a save (the header), the look as it was"); PTIME(); ok(!sw_ptime, "2.5 S");
+             frames(100); sw_page = PG_DUB; turn(1, 1); frames(125); ok(REC.panel_on, "2.5 S: up at 2 s"); frames(45); ok(!REC.panel_on, "gone at 2.7 s"));
+        BOOT(ok(!sw_ptime, "2.5 S kept"); ui_save(1));
+        BOOT(ok(!sw_ptime, "2.5 S kept in a save"));
+        { uint8_t *im = C->nor + PR_MAIN; im[14] &= 0x1Fu; pr_w32(im + 8, pr_crc(im, PR_LOG)); }
+        BOOT(ok(sw_ptime == 1u && pr_used == 2u, "1.0's presets (no PAGE TIME in them): 8 S, all there"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
@@ -278,7 +285,7 @@ int main(int argc, char **argv)
             BOOT(ok(knob[K_LN_KCH] == 3 && knob[K_LV_DRUM] == 3 && knob[K_LV_CHORD] == knob[K_LV_BASS], "1.0's record: read, and CHORD CC as BASS CC (1.1)"));
             r[11] = 0; r[12] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE, r, 16);
             BOOT(ok(knob[K_LV_CHORD] == 0, "1.1's: CHORD CC OFF kept as OFF"));
-            memset(C->nor + PR_MORE + 16, 0xFF, 16); memset(r, 0, sizeof r); r[0] = 0x5Cu;   /* (1.2: CROW's eight) */
+            memset(C->nor + PR_MORE + 16, 0xFF, 16); memset(r, 0, sizeof r); r[0] = 0x5Cu;   /* (1.1: CROW's eight) */
             r[1] = CW_KICK; r[2] = CW_N; r[7] = CI_STAB; r[9] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
             BOOT(ok(knob[K_CW_OUT1] == CW_KICK && knob[K_CW_OUT2] == 0 && knob[K_CW_JF] == CI_STAB, "CROW's record: read, one it doesn't know OFF"));
             memcpy(C->nor + PR_MORE, keep, 0x1000);          /* (the sector as it was, for what follows) */

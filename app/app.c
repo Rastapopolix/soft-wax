@@ -21,7 +21,7 @@
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1                 /* the computer into the echoes (USB IN page), and Soft Wax out to it */
 #define UH_NAME8_TEST 1                     /* (usb_host.c uh_name8: the devices' names in 8 letters, as Tessera MIDI shows them) */
-#define UH_CDC 1                            /* (the host: a monome crow too, in a slot of its own: sw_crow.c, 1.2) */
+#define UH_CDC 1                            /* (the host: a monome crow too, in a slot of its own: sw_crow.c, 1.1) */
 #define UH_MULTI 1                          /* (the host: up to four devices on a hub at once, each part to its own: PARTS, LANES) */
 #define MELODEE_USB_HOST 1                  /* SAVE + SEQ: the USB-C port as the host of a USB MIDI device (Soft Wax the clock
                                              * and notes master); never saved: every start talks to a computer first */
@@ -279,6 +279,7 @@ static volatile uint8_t mo_auto_nt = 60u, mo_auto_cc[4] = {7u, 7u, 7u, 7u};
 static int mp_own(uint32_t v) { return v == MP_SW || v >= MP_BOTH; }   /* Soft Wax's own sound plays */
 static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING"};
 #define PR_SLOTS 7u                                     /* PRESETS: the slots (presets.c) */
+#define KT_KEY 13u                                      /* KICK TUNE at KEY's root (0: OFF, the kick as made; 1 .. 25: KEY-12 .. KEY+12) */
 #define FD_ACTS 4u                                      /* FADERS' key actions, past the settings (FD_SPEED ..) */
 enum { CW_OFF, CW_CLOCK, CW_BEAT, CW_BAR, CW_KICK, CW_SNARE, CW_HATS, CW_PERC, CW_STAB, CW_BTRIG, CW_ROOT, CW_BASS, CW_N };   /* CROW: an output's (sw_crow.c) */
 enum { CI_OFF, CI_STAB, CI_BASS, CI_N };                /* CROW 2: what JF and W/ play */
@@ -320,9 +321,10 @@ enum {
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
     K_DR_BANK, K_DR_X, K_DR_Y, K_DR_DENS,                /* DRUMS (ARP's first): an ATLAS map, where on it, how busy */
     K_KICK, K_SNARE, K_HATS, K_PERC,                     /* KIT: KICK, SNARE, PERC: their sounds; HATS from tight (high, short) to deep (low, long) */
+    K_KK_TUNE, K_K2_SPARE1, K_K2_SPARE2, K_K2_SPARE3,    /* KIT 2: KICK TUNE, the kick on KEY's root */
     K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL,           /* MIX: the drums' levels */
     K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND,        /* SENDS: what THROW catches (THROW TO); the drums into the echoes (the kick stays dry) */
-    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a fifth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
+    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a sixth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
     K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_SPARE,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all); (LEVEL CC was the fourth: each part's own on LEVEL now); the device's, not a preset's */
@@ -332,14 +334,14 @@ enum {
     K_LN_KCH, K_LN_SCH, K_LN_HCH, K_LN_PCH,              /* LANE 2 (GLO, 2026-12-23): each lane's channel, DRUM LANES OWN's; the device's (presets.c: the second sector) */
     K_LN_KNT, K_LN_SNT, K_LN_HNT, K_LN_PNT,              /* LANE 3: each lane's note, for n-n+3 and OWN (a Rytm-like machine plays its sound as is on 36, a Digitakt-like on 60) */
     K_LV_BASS, K_LV_PAD, K_LV_DRUM, K_LV_CHORD,          /* LEVEL: each part's level CC (CHORD: STAB LEVEL on CHORD CH, 1.1) (MIDI OUT's one LEVEL CC before: a Monomachine wants 7, a Digitone or Rytm 95) */
-    K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4,          /* CROW (GLO, 1.2: sw_crow.c): crow's four outputs; the device's (presets.c: the second sector) */
+    K_CW_OUT1, K_CW_OUT2, K_CW_OUT3, K_CW_OUT4,          /* CROW (GLO, 1.1: sw_crow.c): crow's four outputs; the device's (presets.c: the second sector) */
     K_CW_IN1, K_CW_IN2, K_CW_JF, K_CW_WS,                /* CROW 2: its two inputs, each as a FADERS link (OFF, then SETS' list); Just Friends and W/ over ii */
     K_PR_SLOT, K_PR_LOAD, K_PR_SAVE, K_PR_START,         /* PRESETS (presets.c). These two pages last: not the sound's */
     K_COUNT
 };
 enum { PX_CUT, PX_BAR, PX_GLIDE, PX_MIX, PX_MODES };     /* PRESET LOAD (LANES): how a preset comes in (presets.c) */
 #define PAGES (K_COUNT / 4)
-static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "PAD 2", "PAD 3", "BASS", "BASS 2", "BASS 3", "BSTEP", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "LFO 3", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI", "SURFACE", "PART", "LANE", "LANE2", "LANE3", "LEVEL", "CROW", "CROW 2", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's tabs in 236 px: MIDI, PART, LANE short; past seven they scroll) */
+static const char *const PAGE_NAME[PAGES + 2] = {"DUB", "MIXER", "TIME", "LINES", "ECHO", "CHORD", "SCALE", "KEYS", "ANSWER", "PAD", "PAD 2", "PAD 3", "BASS", "BASS 2", "BASS 3", "BSTEP", "VOICE", "FILTER", "DIRT", "F.ENV", "SHAPE", "LFO", "LFO 2", "LFO 3", "SPACE", "TAPE", "COLOUR", "GROOVE", "LOOP", "STEPS", "DRUMS", "KIT", "KIT 2", "MIX", "SENDS", "VARY", "USB IN", "FADERS", "MIDI", "SURFACE", "PART", "LANE", "LANE2", "LANE3", "LEVEL", "CROW", "CROW 2", "PRESETS", "PERFORM", "ABOUT"};   /* (GLO's tabs in 236 px: MIDI, PART, LANE short; past seven they scroll) */
 static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they were when v1 slots and FADERS links
                                                      * were keyed by them (pr_keys). Never change one; a new setting adds its name */
     "FEEDBACK", "ECHO TONE", "FB RESO", "FB DRIVE",
@@ -374,6 +376,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "STEP", "ROOT", "LENGTH", "VELOCITY",
     "DRUM BANK", "DRUM X", "DRUM Y", "DENSITY",
     "KICK SOUND", "SNARE", "HATS", "PERC SOUND",
+    "KICK TUNE", "", "", "",
     "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
     "THROW TARGET", "SNARE SEND", "HATS SEND", "PERC SEND",
     "EUCLID HATS", "EUCLID PERC", "EUCLID TURN", "DRUM FILL",
@@ -422,6 +425,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PLACE", "ROOT", "LENGTH", "VELOCITY",                /* (PLACE: "STEPS PLACE" at the foot, not STEPS STEP) */
     "DRUM BANK", "DRUM X", "DRUM Y", "DRUM DENSITY",
     "KICK", "SNARE", "HATS", "PERC",
+    "KICK TUNE", "", "", "",
     "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
     "THROW TO", "SNARE SEND", "HATS SEND", "PERC SEND",
     "EUCLID HATS", "EUCLID PERC", "EUCLID TURN", "DRUM FILL",
@@ -470,6 +474,7 @@ static uint8_t K_MAX[K_COUNT] = {
     LP_MAX - 1, 48, 15, 20,
     3, 20, 20, 20,
     KK_TYPES - 1, SN_TYPES - 1, 20, PC_TYPES - 1,
+    KT_KEY + 12, 0, 0, 0,                               /* (KICK TUNE: OFF, KEY-12 .. KEY+12) */
     20, 20, 20, 20,
     TH_COUNT - 1, 20, 20, 20,
     16, 16, 15, 10,
@@ -518,6 +523,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 0, 1, 16,
     0, 10, 10, 12,
     KK_DUB, SN_RIM, 10, PC_WOOD,
+    KT_KEY, 0, 0, 0,
     18, 12, 7, 9,
     TH_STAB, 0, 0, 0,
     0, 0, 0, 0,
@@ -617,6 +623,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "STEP", "ROOT", "LEN", "VEL",
     "BANK", "X", "Y", "DENS",
     "KICK", "SNR", "HATS", "PERC",
+    "KTUN", "", "", "",
     "K LV", "S LV", "H LV", "P LV",
     "THRW", "SSND", "HSND", "PSND",
     "E HT", "E PC", "TURN", "FILL",
@@ -660,7 +667,7 @@ static int sw_is_list(uint32_t k)
     case K_ROUTE: case K_LINE: case K_LTIME: case K_LSYNC: case K_LREV: case K_LON_A: case K_LON_B: case K_LON_C:
     case K_LON_D: case K_FB_FILTER: case K_CHARACTER:
     case K_CHORD: case K_ENGINE: case K_SPREAD: case K_SCALE: case K_KEY: case K_STACK: case K_KMODE: case K_CHOKE: case K_AN_MODE: case K_AN_SPACE: case K_AN_VARY:
-    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_PD_RATE: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_PR_MODE: case K_LFO_DEST: case K_L2_DEST: case K_L3_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_L3_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
+    case K_DR_BANK: case K_DR_THROW: case K_SNARE: case K_KICK: case K_KK_TUNE: case K_PERC: case K_BS_PHRASE: case K_BS_GRID: case K_BS_OCT: case K_PD_OCT: case K_PD_RATE: case K_BS_FOLLOW: case K_BS_PEDAL: case K_BS_MODE: case K_BT_NOTE: case K_BT_LEN: case K_BT_FEEL: case K_FTYPE: case K_PR_MODE: case K_LFO_DEST: case K_L2_DEST: case K_L3_DEST: case K_LFO_SHAPE: case K_L2_SHAPE: case K_L3_SHAPE: case K_PATTERN: case K_GATE: case K_LP_BARS: case K_LP_QUANT: case K_FD_CC:
     case K_MO_CLOCK: case K_MO_CHORDS: case K_MO_CH: case K_LN_KCH: case K_LN_SCH: case K_LN_HCH: case K_LN_PCH: case K_LV_BASS: case K_LV_PAD: case K_LV_DRUM: case K_LV_CHORD: case K_CW_OUT1: case K_CW_OUT2: case K_CW_OUT3: case K_CW_OUT4: case K_CW_IN1: case K_CW_IN2: case K_CW_JF: case K_CW_WS: case K_MP_BASS: case K_MP_BCH: case K_MP_PAD: case K_MP_PCH: case K_MD_DRUMS: case K_MD_LANES:
     case K_FD_TGT: case K_FD_IN: case K_LP_CLEAR: case K_ST_ROOT: case K_ST_LEN: case K_FD_SLOT:
     case K_PR_SLOT: case K_PR_LOAD: case K_PR_SAVE: case K_PR_START:
@@ -671,7 +678,7 @@ static int sw_is_list(uint32_t k)
 }
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
-_Static_assert(PAGE_PERFORM == 47, "the page buttons' table (PB_LIST) counts forty-eight pages");
+_Static_assert(PAGE_PERFORM == 48, "the page buttons' table (PB_LIST) counts forty-nine pages");
 
 /* ---- performance macros: hold one of the four black keys after the five moves and turn KNOB 1-4; each knob moves
  * its target by up to DEPTH (% of the target's range, - turns it down) from where its page left it. Let go: the move
@@ -877,11 +884,11 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE;
+    return (k >= K_K2_SPARE1 && k <= K_K2_SPARE3) || k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE;
 }
 static int sw_no_macro(uint32_t k)
 {
-    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_PD_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
+    return k == K_CHORD || k == K_ENGINE || k == K_DR_BANK || k == K_DR_THROW || (k >= K_EU_HATS && k <= K_DR_FILL) || k == K_SNARE || k == K_KICK || k == K_KK_TUNE || k == K_PERC || k == K_BS_GRID || k == K_BS_OCT || k == K_PD_OCT || k == K_BS_FOLLOW || k == K_BS_PEDAL || k == K_KMODE || k == K_CHOKE || (k >= K_LINE && k <= K_LON_D) || k == K_TEMPO || k == K_PATTERN ||
            (k >= K_LP_BARS && k <= K_ST_VEL && k != K_LP_SHIFT) || k == K_BS_MODE || (k >= K_BT_STEP && k <= K_BT_FEEL) || k >= K_FD_SLOT || sw_spare(k);   /* (an empty place: no setting) */
 }
 
@@ -927,6 +934,13 @@ static volatile uint32_t sw_sync;                       /* the clock followed: 0
 
 static float sw_time(float v) { return 0.001f * fm_exp2f(0.25f * v); }   /* 1 ms .. 4 s */
 static float sw_k20(uint32_t k) { return 0.05f * sw_kf[k]; }
+/* KICK TUNE: the kick's body in Hz (0: as each KICK was made). KEY's root in the octave from D1 to C#2 (36.7 - 69.3 Hz:
+ * a kick's, whatever the key), then the semitones. KEY, not the stab's root: the kick stays on the tonic */
+static float kk_hz(uint32_t v, uint32_t key)
+{
+    if (!v) return 0.0f;
+    return 36.708f * fm_exp2f((1.0f / 12.0f) * (float)((int32_t)((key % 12u + 10u) % 12u) + (int32_t)v - (int32_t)KT_KEY));
+}
 static const char *const DR_BANK_NAME[4] = {"OFF", "DUB", "REGGAE", "TECHNO"};
 /* BANK as the knob steps through it: OFF, TECHNO, DUB, REGGAE. The value stays the bank (presets keep it), only the order turns */
 static const uint8_t DR_BANK_AT[4] = {0, 2, 3, 1}, DR_BANK_OF[4] = {0, 3, 1, 2};
@@ -1111,6 +1125,7 @@ static void sw_apply(void)
     E.in_rev = 0.05f * sw_kf[K_IN_REV];
     E.in_hp = kv[K_IN_CUT] ? onepole(sw_in_cut_hz(kv[K_IN_CUT]), SR) : 0.0f;
     E.drums.sn = (int)kv[K_SNARE]; E.drums.kk = (int)kv[K_KICK]; E.drums.pc = (int)kv[K_PERC];   /* KIT: SNARE's, KICK's, PERC's sounds */
+    E.drums.kick_hz = kk_hz(kv[K_KK_TUNE], kv[K_KEY]);  /* KIT 2: KICK TUNE */
     {   /* the drums: KIT (each sound's shape: 10 as it was made; down tighter, higher, up deeper, longer) and MIX */
         static const float DEC[DR_N] = {0.42f, 0.18f, 0.053f, 0.12f};   /* decays at 10 (s) */
         for (i = 0; i < DR_N; i++) {
@@ -1217,7 +1232,7 @@ static uint32_t sw_white_mask(void) { uint32_t i, m = 0; for (i = 0; i < 27u; i+
  * a button: the page it last showed. Its LED is lit while one of its pages shows. SAVE, tapped: PRESETS, and back */
 #define PB_COUNT 9u
 enum { PG_DUB, PG_MIXER, PG_TIME, PG_LINES, PG_DELAY, PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_PAD2, PG_PAD3, PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS, PG_VOICE, PG_FILTER, PG_DIRT, PG_FENV, PG_SHAPE, PG_MOVE, PG_MOVE2, PG_MOVE3, PG_SPACE, PG_TAPE, PG_COLOUR,
-       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PARTS, PG_LANES, PG_LANE2, PG_LANE3, PG_LEVELS, PG_CROW, PG_CROW2, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
+       PG_GROOVE, PG_LOOP, PG_STEPS, PG_DRUMS, PG_KIT, PG_KIT2, PG_DMIX, PG_DSEND, PG_DVARY, PG_USBIN, PG_FADERS, PG_MIDIOUT, PG_SURFACE, PG_PARTS, PG_LANES, PG_LANE2, PG_LANE3, PG_LEVELS, PG_CROW, PG_CROW2, PG_PRESETS, PG_PERFORM, PG_ABOUT };     /* (PERFORM, ABOUT: past K_COUNT, no settings of their own) */
 static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDIT HOME SEL ARP ENV LFO GLO SEQ */
 #define PB_MAX 12u                                      /* a button's pages at most (GLO's twelve) */
 static const uint8_t PB_LIST[PB_COUNT][PB_MAX] = {     /* its pages, 0xFF ends (PB_MAX: none). HOME: DUB, the riding page;
@@ -1226,7 +1241,7 @@ static const uint8_t PB_LIST[PB_COUNT][PB_MAX] = {     /* its pages, 0xFF ends (
                                                          * device's; SEQ the groove and the loop (Theo's layout, tidied: each
                                                          * part a button, 2026-12-20) */
     {PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE, PG_SURFACE, 0xFF}, {PG_VOICE, PG_FILTER, PG_DIRT, 0xFF}, {PG_DUB, PG_MIXER, 0xFF},
-    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_PAD2, PG_PAD3, 0xFF}, {PG_DRUMS, PG_KIT, PG_DMIX, PG_DSEND, PG_DVARY, 0xFF}, {PG_SHAPE, PG_FENV, PG_MOVE, PG_MOVE2, PG_MOVE3, 0xFF},
+    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_PAD2, PG_PAD3, 0xFF}, {PG_DRUMS, PG_KIT, PG_KIT2, PG_DMIX, PG_DSEND, PG_DVARY, 0xFF}, {PG_SHAPE, PG_FENV, PG_MOVE, PG_MOVE2, PG_MOVE3, 0xFF},
     {PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_PARTS, PG_LANES, PG_LANE2, PG_LANE3, PG_LEVELS, PG_CROW, PG_CROW2, PG_ABOUT}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
 static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_DRUMS, PG_SHAPE, PG_BASS, PG_PERFORM,
                                     PG_GROOVE};
@@ -1309,7 +1324,7 @@ static uint8_t sw_vinyl;
  * record alone again (a viewer of the 1.0 video gave up reading them, 2026-12-24). STAY: until it is changed back */
 #define PTIMES 3u
 static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
-static uint8_t sw_ptime;
+static uint8_t sw_ptime = 1u;                            /* (8 S: 2.5 was too quick for newcomers, Theo 2026-12-24) */
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
@@ -1564,6 +1579,11 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_IN_CUT: if (!k) { n = "OFF"; break; } sw_hz(v, sw_in_cut_hz(k)); return;
     case K_SNARE: n = SN_NAME[k < SN_TYPES ? k : SN_RIM]; break;
     case K_KICK: n = KK_NAME[k < KK_TYPES ? k : KK_DUB]; break;
+    case K_KK_TUNE:                                     /* OFF, KEY-12 .. KEY .. KEY+12 */
+        if (!k) { n = "OFF"; break; }
+        str_cpy(v, k > KT_KEY ? "KEY+" : "KEY", 5);
+        if (k != KT_KEY) fmt_int(v + str_len(v), (int32_t)k - (int32_t)KT_KEY);
+        return;
     case K_PERC: n = PC_NAME[k < PC_TYPES ? k : PC_WOOD]; break;
     case K_HATS:                                        /* TIGHT .. DEEP, 0 as made */
         if (k > 10u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 10); else fmt_int(v, (int32_t)k - 10); return;
@@ -1914,6 +1934,8 @@ static void sw_draw(void)
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
     static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     static uint32_t seen_page = 0xFFu, seen_list, seen_help;
+    static uint32_t key_ms;                             /* sw_turned_ms as a held key last left it (PAGE TIME, below) */
+    if (mc_held || sp_key || hold_key != HK_UP) key_ms = sw_turned_ms;   /* (every UI frame: a quick tap seen too) */
     uint32_t moved = sw_page != seen_page || pb_list != seen_list || pb_help != seen_help;   /* a page, the list, a card */
     if (now - sw_frame_ms < (moved ? 8u : 33u)) return; /* about 30 frames a second; a move drawn at once (the next UI frame) */
     seen_page = sw_page; seen_list = pb_list; seen_help = pb_help;
@@ -2005,10 +2027,14 @@ static void sw_draw(void)
         }
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
-    if (!REC.panel_on && sw_turned_ms && sw_ptime && (sw_ptime == 2u || now - sw_turned_ms < 8000u) && sw_page != PG_ABOUT && !lp_arm && !sw_word(now)) {
-        const uint32_t t = sw_turned - 1u;              /* PAGE TIME: up longer; the page's own four (not another's, a CC's or */
-        if (sw_turned && t / 4u != sw_page) sw_turned = 0;   /* PRESETS' knob's). REC armed, or a word in the corner: seen */
-        REC.panel_on = 1;
+    {   /* PAGE TIME: up longer, but not over REC armed or a word in the corner. What only passed by (another page's four, by a
+         * CC or PRESETS' knob; a macro key's, SPEED's or HOLD's) goes at 2.5 s as ever; STAY then shows the page's own */
+        const uint32_t other = sw_turned && (sw_turned - 1u) / 4u != sw_page;
+        if (!REC.panel_on && sw_turned_ms && sw_page != PG_ABOUT && !lp_arm && !sw_word(now) &&
+            (sw_ptime == 2u || (sw_ptime && now - sw_turned_ms < 8000u && !other && sw_turned_ms != key_ms))) {
+            if (other) sw_turned = 0;
+            REC.panel_on = 1;
+        }
     }
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
@@ -2093,7 +2119,7 @@ static void sw_draw(void)
     {   /* DRUMS, KIT, MIX: the bar's hits as spokes on the record (only there: the chord's record stays clear) */
         uint32_t bank = knob[K_DR_BANK] & 3u, st;
         DrSet ds;
-        REC.drums_on = (uint8_t)(bank && (sw_page == PG_DRUMS || sw_page == PG_KIT || sw_page == PG_DMIX || sw_page == PG_DSEND || sw_page == PG_DVARY));
+        REC.drums_on = (uint8_t)(bank && (sw_page == PG_DRUMS || sw_page == PG_KIT || sw_page == PG_KIT2 || sw_page == PG_DMIX || sw_page == PG_DSEND || sw_page == PG_DVARY));
         dr_now(&ds); ds.bank = (uint8_t)bank;
         if (REC.drums_on) for (st = 0; st < 16u; st++) REC.dhit[st] = (uint8_t)dr_hits(&ds, st);
         bs_show();                                      /* BASS: the bar's notes as arcs, only there */
@@ -2527,7 +2553,7 @@ static void app_frame(uint32_t m)
         sw_theme();
         sw_look_ms = fm1_ms; sw_ptime_ms = 0;
     }
-    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 2.5 S, 8 S, STAY, and round */
+    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 8 S, STAY, 2.5 S, and round */
         press &= ~(1u << SW_BTN_PTIME);
         sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
         pr_note(0x34u + sw_ptime);
@@ -3897,7 +3923,7 @@ static void mf_cc(uint32_t c, uint32_t v)
     else if (c == MC_MUTE_DRUMS || c == MC_MUTE_BASS) sw_cc_mute[c - MC_MUTE_DRUMS] = (uint8_t)(v >= 64u ? 2u : 1u);
     else if (c == 123u) mf_notes_off();
 }
-#include "sw_crow.c"                                    /* CROW (1.2): crow, Just Friends and W/ (after mf_cc: its inputs are links) */
+#include "sw_crow.c"                                    /* CROW (1.1): crow, Just Friends and W/ (after mf_cc: its inputs are links) */
 static void sw_midi(void)                               /* the events due by this block */
 {
     uint32_t left = 64u;
