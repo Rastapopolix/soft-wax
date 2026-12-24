@@ -12,7 +12,7 @@ The delay has four lines, after the idea of Xaoc Devices' Samarkanda: four indep
 one another. Around them sit a reverb, a chorus and a tape stage.
 
 **Project page:** [rastapopolix.github.io/soft-wax](https://rastapopolix.github.io/soft-wax/), with the
-[install page](https://rastapopolix.github.io/soft-wax/install/) for the release and the newest build, and the
+[install page](https://rastapopolix.github.io/soft-wax/install/) for the release, and the
 [simulator](https://rastapopolix.github.io/soft-wax/sim/): the whole firmware in the browser, to try it without an FM-1.
 **Video:** [the Soft Wax 1.0 tour](https://www.youtube.com/watch?v=oNbP4YoLAOc).
 
