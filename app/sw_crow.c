@@ -30,7 +30,7 @@ static int cw_line(char *b, char *e)                    /* b..e and a newline in
     n = (uint32_t)(e - b);
     if (cw_room() < n) return 0;
     for (i = 0; i < n; i++) cw_q[(cw.qw + i) & (CW_Q - 1u)] = b[i];
-    __sync_synchronize();
+    RING_PUBLISH();                                     /* (the bytes before the count: TIMER5 reads them) */
     cw.qw += n;
     return 1;
 }
