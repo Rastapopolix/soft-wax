@@ -425,7 +425,7 @@ int main(void)
             knob[K_PD_EVOLVE] = 0; knob[K_PD_EPHRASE] = 0; knob[K_PD_GLIDE] = 0; knob[K_PD_SPREAD] = 0; knob[K_PD_PITCH] = 0; pr_unpack(sl, kk); run(0.05f);
             ok(knob[K_PD_EVOLVE] == 13u && knob[K_PD_EPHRASE] == 2u && knob[K_PD_GLIDE] == 17u && knob[K_PD_SPREAD] == 19u && knob[K_PD_PITCH] == PD_INT0 - 1u,
                "a preset keeps EVOLVE, PHRASE, GLIDE, SPREAD and SEMI DN");
-            sl[1] = (uint8_t)(sl[1] - 6u); knob[K_PD_GLIDE] = 3;   /* (LFO 3's four, then GLIDE and SPREAD: the last six) */ knob[K_PD_SPREAD] = 3; pr_unpack(sl, kk); run(0.05f);
+            sl[1] = (uint8_t)(sl[1] - 7u); knob[K_PD_GLIDE] = 3;   /* (KICK TUNE, LFO 3's four, then GLIDE and SPREAD: the last seven) */ knob[K_PD_SPREAD] = 3; pr_unpack(sl, kk); run(0.05f);
             ok(knob[K_PD_GLIDE] == PD_GLIDE0 && knob[K_PD_SPREAD] == PD_SPREAD0 && knob[K_PD_PITCH] == PD_INT0 - 1u, "a slot from before GLIDE and SPREAD: theirs as at power-on");
             sl[1] = (uint8_t)(sl[1] - 3u); knob[K_PD_EVOLVE] = 7; pr_unpack(sl, kk); run(0.05f);
             ok(knob[K_PD_EVOLVE] == 0u && knob[K_PD_EPHRASE] == 1u, "a slot from before PAD 3: EVOLVE off, 8 bars");

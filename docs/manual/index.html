@@ -194,7 +194,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
 <tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes</td></tr>
-<tr><td><b>ARP</b></td><td>DRUMS, KIT, MIX, SENDS, VARY: the drums</td></tr>
+<tr><td><b>ARP</b></td><td>DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement</td></tr>
 <tr><td><b>LFO</b></td><td>BASS, BASS 2, BASS 3, BSTEP: the bass</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT</td></tr>
@@ -485,6 +485,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>3</td><td>DRUM Y</td><td>The map's other direction.</td></tr>
 <tr><td>4</td><td>DRUM DENSITY</td><td>How busy: low, only the strongest hits; high, the ghost notes too. PERC plays where KICK or SNARE nearly hit.</td></tr></table></div>
 <p><b>KIT</b>: KICK, SNARE, HATS, PERC. KICK picks its sound, soft to hard: <b>THUMP</b> (low-passed, felt more than heard), <b>SOFT</b>, <b>DUB</b> (the first kick; at power-on), <b>PUNCH</b>, <b>DRIVEN</b> and <b>HARD</b> (driven hard and long, for dub techno). PERC picks its sound: <b>TICK</b>, <b>WOOD</b> (at power-on), <b>LOW</b>, <b>TOM</b> or <b>SHAKER</b>. HATS goes from tight (left: higher, shorter) to deep (right: lower, longer); 0 is the sound as made. SNARE picks its sound, all short and clicky: <b>BLOCK</b> (a high wood block), <b>WOOD</b> (a low one), <b>CLAVE</b>, <b>STICK</b> (a cross-stick), <b>RIM</b> (a rimshot; at power-on) or <b>SNARE</b> (a tight, snappy snare).</p>
+<p><b>KIT 2</b>: KICK TUNE, the kick's pitch. <b>KEY</b> (at power-on) puts it on SCALE's KEY, so it sits on the tonic while the stabs' roots move. The octave is the kick's own, from D (37 Hz) up to C (65 Hz) and C# (69 Hz). <b>KEY-12</b> to <b>KEY+12</b> are semitones from there. <b>OFF</b> leaves each KICK at the pitch it was made at, 45 to 52 Hz. The built-in sounds, and presets saved before KICK TUNE, load with it OFF, so they sound as they did. It moves only Soft Wax's own kick: the notes sent over MIDI stay as LANE3 has them.</p>
 <p><b>MIX</b>: KICK LEVEL, SNARE LEVEL, HATS LEVEL, PERC LEVEL.</p>
 <p><img class="pix" src="../img/screen-sends.png" alt="SENDS: THROW on +SNARE, the snare and percussion into the echoes, while the drums play"></p>
 <p><b>SENDS</b> puts the drums into the echoes, as a dub engineer sends the rim shot into the tape delay. Each knob sits under its part's level on MIX. The kick has none: it stays dry and keeps the low end clear. All off at power-on.</p>
