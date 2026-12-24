@@ -1237,6 +1237,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
 #define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS (the BASS pages: LFO) */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
+#define SW_BTN_PTIME 3u                                  /* SEL, SAVE held: PAGE TIME */
 #define SW_BTN_OCTUP 1u
 #define sw_oct ((int32_t)sw_octv)                       /* OCT- / OCT+, -2 .. 1 */
 static uint32_t rec_key_at = LP_MAX;                    /* REC: the place the held key was cut at */
@@ -1286,6 +1287,11 @@ static uint8_t sw_day;                                  /* DAY: black on paper; 
 static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214)};
 static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
 static uint8_t sw_vinyl;
+/* PAGE TIME (SAVE + SEL; the device's, as the look): how long a page's four dials stay up after the last turn, before the
+ * record alone again (a viewer of the 1.0 video gave up reading them, 2026-12-24). STAY: until it is changed back */
+#define PTIMES 3u
+static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
+static uint8_t sw_ptime;
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
@@ -1369,6 +1375,7 @@ static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / 
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t dr_hits(const DrSet *s, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
+static uint32_t sw_ptime_ms;                            /* SAVE + SEL pressed at: PAGE TIME shown 1.5 s */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
 static uint32_t sw_turned, sw_turned_ms;                /* the knob last turned + 1, and when */
 static uint32_t sw_frame_ms, sw_frames, sw_draw_ms;
@@ -1870,6 +1877,16 @@ static void sw_corner_dials(void)                       /* the page's four knobs
     }
     REC.knobs_on = 1; REC.k_outline = 1;
 }
+static int sw_word(uint32_t now)                        /* a word in the record's corner for a moment (UNDO, DICE, INIT, the look ..) */
+{
+    const uint32_t at[7] = {un_shown, km_ms, sw_init_ms, dc_ms, bs_roll_ms, sw_look_ms, sw_ptime_ms};
+    uint32_t i;
+    for (i = 0; i < 7u; i++) if (at[i] && now - at[i] < 1500u) return 1;
+#if MELODEE_USB_HOST
+    if (uh_said_ms && now - uh_said_ms < 2000u) return 1;
+#endif
+    return REC.purge != 0;
+}
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -1966,6 +1983,11 @@ static void sw_draw(void)
         }
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
+    if (!REC.panel_on && sw_turned_ms && sw_ptime && (sw_ptime == 2u || now - sw_turned_ms < 8000u) && sw_page != PG_ABOUT && !lp_arm && !sw_word(now)) {
+        const uint32_t t = sw_turned - 1u;              /* PAGE TIME: up longer; the page's own four (not another's, a CC's or */
+        if (sw_turned && t / 4u != sw_page) sw_turned = 0;   /* PRESETS' knob's). REC armed, or a word in the corner: seen */
+        REC.panel_on = 1;
+    }
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
         if (pb_list) sw_list_label(); else if (want) sw_big_label();
@@ -2057,6 +2079,10 @@ static void sw_draw(void)
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, sw_day ? "" : VINYL_NAME[sw_vinyl % VINYLS], 12);
+    }
+    if (sw_ptime_ms && fm1_ms - sw_ptime_ms < 1500u) {  /* PAGE TIME, just picked */
+        str_cpy(REC.corner[3], PTIME_NAME[sw_ptime % PTIMES], 8); REC.corner_inv = 0;
+        str_cpy(REC.corner_br2, "PAGE TIME", 12);
     }
     t = fm1_ms;
     {   /* one turn for both strips (the audio moves pos meanwhile), drawn ahead by 3/4 of the frame's expected time */
@@ -2477,7 +2503,14 @@ static void app_frame(uint32_t m)
         else if (!sw_vinyl) { sw_day = 1; pr_note(0x21u); }
         else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(0x30u | sw_vinyl); }
         sw_theme();
-        sw_look_ms = fm1_ms;
+        sw_look_ms = fm1_ms; sw_ptime_ms = 0;
+    }
+    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 2.5 S, 8 S, STAY, and round */
+        press &= ~(1u << SW_BTN_PTIME);
+        sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
+        pr_note(0x34u + sw_ptime);
+        sw_ptime_ms = fm1_ms; sw_look_ms = 0;
+        sw_turned_ms = sw_turned_ms && sw_ptime ? fm1_ms - 2500u : 0u;   /* (the corner says it now; then the page, if it stays) */
     }
     if (hold_key != HK_UP && !hk_time && fm1_ms - hk_ms >= HK_TIME_MS) hk_to_time();   /* OP2 kept down: TIME (a tap: no) */
     if ((sp_key && fm1_ms - sp_ms >= 200u) || (hold_key != HK_UP && hk_time)) sw_turned_ms = fm1_ms;   /* (kept down: A-D in the corners as long) */
