@@ -10,7 +10,7 @@
  *
  * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
  *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
- *         the theme (1: DAY; bits 1, 2 VINYL; 3, 4 PRESET LOAD; 5, 6 PAGE TIME)
+ *         the theme (1: DAY; bits 1, 2 VINYL; 3, 4 PRESET LOAD; 5, 6 PAGE TIME + 1, 0: not picked yet, 8 S)
  *     16  FADERS: 32 CCs, 32 setting keys (u16; 0x2000 up: a key's action, PR_ACT)
  *    128  seven slots of 512 B (PS_*)
  *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
@@ -503,7 +503,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3 | sw_ptime << 5);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4; PAGE TIME 5, 6: not read by 1.0) */
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3 | (sw_ptime + 1u) << 5);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4; PAGE TIME 5, 6: not read by 1.0) */
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
     im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
     im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
@@ -573,7 +573,7 @@ static void pr_boot(void)
     pr_at = PR_MAIN;
     {   uint32_t b = im[14] == 0xFFu ? 0u : im[14];     /* (the look; PRESET LOAD: bits 3, 4, 0 in an image from before it) */
         sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : 0u; knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
-        sw_ptime = (uint8_t)(((b >> 5) & 3u) % PTIMES);
+        if ((b >> 5) & 3u) sw_ptime = (uint8_t)(((b >> 5) & 3u) - 1u);   /* (0: an image from before it) */
     }
     pr_start = im[12] > 2u ? 1u : im[12]; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;   /* (2: RESUME; an older build reads it as LAST) */
     int16_t rec[14];                                    /* PARTS' log records: the last value of each (-1: none) */

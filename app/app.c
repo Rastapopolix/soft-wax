@@ -1291,7 +1291,7 @@ static uint8_t sw_vinyl;
  * record alone again (a viewer of the 1.0 video gave up reading them, 2026-12-24). STAY: until it is changed back */
 #define PTIMES 3u
 static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
-static uint8_t sw_ptime;
+static uint8_t sw_ptime = 1u;                            /* (8 S: 2.5 was too quick for newcomers, Theo 2026-12-24) */
 static void sw_theme(void)
 {
     ux.bg = sw_day ? SW_PAPER : SW_BLACK;
@@ -1892,6 +1892,8 @@ static void sw_draw(void)
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
     static uint32_t boot_ms, boot_done;                 /* the power-on animation: begun at, over */
     static uint32_t seen_page = 0xFFu, seen_list, seen_help;
+    static uint32_t key_ms;                             /* sw_turned_ms as a held key last left it (PAGE TIME, below) */
+    if (mc_held || sp_key || hold_key != HK_UP) key_ms = sw_turned_ms;   /* (every UI frame: a quick tap seen too) */
     uint32_t moved = sw_page != seen_page || pb_list != seen_list || pb_help != seen_help;   /* a page, the list, a card */
     if (now - sw_frame_ms < (moved ? 8u : 33u)) return; /* about 30 frames a second; a move drawn at once (the next UI frame) */
     seen_page = sw_page; seen_list = pb_list; seen_help = pb_help;
@@ -1983,10 +1985,14 @@ static void sw_draw(void)
         }
     }
     REC.panel_on = (uint8_t)(sw_turned_ms && now - sw_turned_ms < (sw_is_setup(sw_page) && sw_page != PG_TIME ? 6000u : 2500u));
-    if (!REC.panel_on && sw_turned_ms && sw_ptime && (sw_ptime == 2u || now - sw_turned_ms < 8000u) && sw_page != PG_ABOUT && !lp_arm && !sw_word(now)) {
-        const uint32_t t = sw_turned - 1u;              /* PAGE TIME: up longer; the page's own four (not another's, a CC's or */
-        if (sw_turned && t / 4u != sw_page) sw_turned = 0;   /* PRESETS' knob's). REC armed, or a word in the corner: seen */
-        REC.panel_on = 1;
+    {   /* PAGE TIME: up longer, but not over REC armed or a word in the corner. What only passed by (another page's four, by a
+         * CC or PRESETS' knob; a macro key's, SPEED's or HOLD's) goes at 2.5 s as ever; STAY then shows the page's own */
+        const uint32_t other = sw_turned && (sw_turned - 1u) / 4u != sw_page;
+        if (!REC.panel_on && sw_turned_ms && sw_page != PG_ABOUT && !lp_arm && !sw_word(now) &&
+            (sw_ptime == 2u || (sw_ptime && now - sw_turned_ms < 8000u && !other && sw_turned_ms != key_ms))) {
+            if (other) sw_turned = 0;
+            REC.panel_on = 1;
+        }
     }
     {   /* a setup page: the label is grown at once (no animation: Theo 2026-12-17), and back at once */
         uint32_t want = (REC.panel_on && sw_is_setup(sw_page) && !mc_held) || pb_list ? REC_BIG : 0u;
@@ -2505,7 +2511,7 @@ static void app_frame(uint32_t m)
         sw_theme();
         sw_look_ms = fm1_ms; sw_ptime_ms = 0;
     }
-    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 2.5 S, 8 S, STAY, and round */
+    if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 8 S, STAY, 2.5 S, and round */
         press &= ~(1u << SW_BTN_PTIME);
         sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
         pr_note(0x34u + sw_ptime);

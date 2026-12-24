@@ -74,7 +74,7 @@ const words = (e) => { const at = e.web_words(); return new TextDecoder().decode
   e.web_keys(1 << 13); level(e, 0.1); const m = words(e); e.web_keys(0); level(e, 0.1); ok(m.length === 5 && m[0][0] !== "DUB" && words(e)[0][0] === "DUB", `a macro key held: ${m[0][0]}, ${m.slice(1).map((c) => c[0])}`);
   e.web_buttons(1 << 7); level(e, 0.1); e.web_buttons(1 << 7 | 1 << 1); level(e, 0.1); e.web_buttons(1 << 7); level(e, 0.1); e.web_buttons(0); level(e, 0.2);
   const st = storeSectors(new Uint8Array(e.memory.buffer, e.web_nor(), e.web_nor_size()));
-  const sec = st[0xFB000]; ok(sec && (sec[14] >> 5 & 3) === 1, "SAVE + SEL: PAGE TIME 8 S kept");
+  const sec = st[0xFB000]; ok(sec && (sec[14] >> 5 & 3) === 3, "SAVE + SEL: PAGE TIME STAY kept");
 }
 
 // SAVE / LOAD PRESETS (the page's sx): the presets out as the install page's file, into a fresh, empty simulator
