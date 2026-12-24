@@ -50,10 +50,10 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 1. Connect the FM-1 to your computer by USB and switch it on.
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
-3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. **The newest build**
-   below it has what the next release will bring, replaced every time a change goes in and not yet tested on the
-   FM-1. To install a file you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases)),
-   pick it under **A file from this computer**. Tessera's
+3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. To install a file
+   you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases), or the
+   [newest build](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc), replaced every time a change goes in and not yet tested on the FM-1), pick it under **A file
+   from this computer**. Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) takes the same file as a local file.
 4. The FM-1 restarts into Soft Wax. A record is drawn in one brush stroke, then the main screen comes. You can play
    straight away: touch anything and the drawing ends.
