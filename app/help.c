@@ -47,6 +47,11 @@ static const char *const HELP[K_COUNT] = {
     /* LANE 2 */ "The kick's channel, with DRUM LANES on OWN.", "The snare's channel, with DRUM LANES on OWN.", "The hats' channel, with DRUM LANES on OWN.", "The percussion's channel, with DRUM LANES on OWN. Two lanes can share one.",
     /* LANE 3 */ "The kick's note, for n-n+3 and OWN. AUTO: by the drum machine plugged into USB, 36 or 60; 60 for any other.", "The snare's note, for n-n+3 and OWN.", "The hats' note, for n-n+3 and OWN.", "The percussion's note, for n-n+3 and OWN.",
     /* LEVEL */ "BASS LEVEL sent as this CC on BASS CH. AUTO: 95 for a groovebox it knows on USB, else 7.", "PAD LEVEL sent as this CC on PAD CH.", "The drums' level (MIXER) sent as this CC on each lane's channel.", "STAB LEVEL (MIXER) sent as this CC on CHORD CH.",
+    /* CROW */ "What crow's output 1 sends: a CLOCK, BEAT or BAR pulse, a drum's hit, the stab's gate or root, the bass's note or gate.",
+    "What crow's output 2 sends.", "What crow's output 3 sends.", "What crow's output 4 sends.",
+    /* CROW 2 */ "What crow's input 1 moves: OFF, or a setting or key action, as a FADERS link. 0 to 5 V is the whole range.",
+    "What crow's input 2 moves.", "What Just Friends plays over crow's ii: the stab's chord, the bass or the pad.",
+    "What W/ synth plays over crow's ii: the stab's chord, the bass or the pad.",
     /* PRESETS */ "Which preset LOAD and SAVE use: your seven (1-7), or a built-in sound (A-J). The one loaded: LOADED, or EDITED since.", "Right: load it (UNDO takes it back; PRESET LOAD on GLO: LANE: when). An empty one: INIT. Left: COMPARE, the sound as saved, then yours.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, the built-in sound, or RESUME: the sound as you left it, unsaved changes too."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",
