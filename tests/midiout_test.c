@@ -260,7 +260,7 @@ int main(void)
     }
     {   /* LANE 2, LANE 3, LEVEL (2026-12-23): OWN lanes on their own channels and notes; each part its own level CC */
         char v[16]; uint32_t i, at2, hit[4] = {0, 0, 0, 0}, wrong = 0, ccb = 0, ccd = 0, ccx = 0;
-        ok(pb_at(7, PG_LANE2) == 7u && pb_at(7, PG_LANE3) == 8u && pb_at(7, PG_LEVELS) == 9u && pb_at(7, PG_ABOUT) == 10u, "GLO: LANE2, LANE3, LEVEL after LANE, ABOUT last");
+        ok(pb_at(7, PG_LANE2) == 7u && pb_at(7, PG_LANE3) == 8u && pb_at(7, PG_LEVELS) == 9u && pb_at(7, PG_CROW) == 10u && pb_at(7, PG_CROW2) == 11u && pb_at(7, PG_ABOUT) == 12u, "GLO: LANE2, LANE3, LEVEL after LANE, CROW and CROW 2, ABOUT last");
         ok(K_MAX[K_LN_KCH] == 15u && K_MAX[K_LN_KNT] == LN_AUTO && K_MAX[K_LV_PAD] == LN_AUTO && !K_ID[K_LN_KCH] && !K_ID[K_LN_KNT] && !K_ID[K_LV_PAD] && sw_no_macro(K_LV_DRUM), "the device's: in no preset, no macro");
         sw_groove = 0; run(0.2f);
         if (!knob[K_DR_BANK]) knob[K_DR_BANK] = 1;

@@ -50,10 +50,10 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 1. Connect the FM-1 to your computer by USB and switch it on.
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
-3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. **The newest build**
-   below it has what the next release will bring, replaced every time a change goes in and not yet tested on the
-   FM-1. To install a file you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases)),
-   pick it under **A file from this computer**. Tessera's
+3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. To install a file
+   you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases), or the
+   [newest build](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc), replaced every time a change goes in and not yet tested on the FM-1), pick it under **A file
+   from this computer**. Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) takes the same file as a local file.
 4. The FM-1 restarts into Soft Wax. A record is drawn in one brush stroke, then the main screen comes. You can play
    straight away: touch anything and the drawing ends.
@@ -1104,6 +1104,26 @@ device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot rea
 - **Never kept:** every start is a device again, so the computer, the install page and updates always find the FM-1.
 - **No computer meanwhile:** USB IN, Soft Wax Out and USB CLOCK need the computer and are off while the port is a host.
   A computer is a host too: with USB HOST on, don't plug the FM-1 into one.
+
+### crow, Just Friends and W/
+
+With [USB HOST](#usb-host) on, a monome **crow** on the FM-1's USB (directly, or on the powered hub with your other
+devices: it takes one of the four places) joins Soft Wax's groove: its four outputs send pulses and pitch to your
+modular, its two inputs move Soft Wax's settings or press its keys, and through crow's ii bus **Just Friends** and
+**W/** play the stabs or the bass. crow needs nothing loaded: Soft Wax sends its lines as it plays. Everything is OFF
+at power-on, and while it is all OFF nothing goes to crow (its own script plays on). The first one set, or crow plugged
+in with one set, resets crow, which stops its script.
+
+**CROW** (GLO, pressed ten times) and **CROW 2** (eleven):
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| CROW 1-4 | OUT 1-4 | What each of crow's outputs sends. **OFF**; a 10 ms pulse of 5 V at each **CLOCK** sixteenth, **BEAT**, **BAR** line (while PLAY runs), each **KICK**, **SNARE**, **HATS** or **PERC** hit, each **STAB**, each bass note (**B TRIG**); or a pitch at 1 V an octave, 0 V at C3: the stab's **ROOT**, the **BASS** note. The drums, stabs and bass count whether they play from Soft Wax or go out over MIDI (a muted STAB sends no pulse). |
+| CROW 2 1-2 | IN 1, IN 2 | What each of crow's inputs moves: **OFF**, or anything a FADERS link can set (the same list: a setting, or **SPEED**, **THROW**, **HOLD**, **REV**). 0 to 5 V is the setting's whole range; a key action switches on at 2.5 V and off below. crow reads the input 50 times a second. |
+| CROW 2 3 | JF | What **Just Friends** plays, in its synth mode: **OFF**, the **STAB**'s chord (each note) or the **BASS**. Plucked: each note at its velocity, no note-off, so set JF's TIME and RAMP for the decay. 0 V at C3. |
+| CROW 2 4 | W/ | The same for **W/** synth, in its plucked (AR) mode. |
+
+Kept on the FM-1, not in presets, as the other GLO pages are. Firmware before 1.1 passes these over.
 
 ## Filming it: the simulator and your FM-1
 
