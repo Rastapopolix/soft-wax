@@ -54,6 +54,29 @@ ok(ex.web_midi(0x90, 60, 100) === 1, "a MIDI note queued");
 const midi = level(ex, 1);
 ok(midi > -50, `a MIDI note: a chord (${midi.toFixed(1)} dB)`);
 
+// the page's knobs in words, and PAGE TIME (SAVE + SEL) kept in the flash the page keeps
+const words = (e) => { const at = e.web_words(); return new TextDecoder().decode(new Uint8Array(e.memory.buffer, at, e.web_words_len()).slice()).split("\n").map((l) => l.split("\t")); };
+{
+  const e = await boot({});
+  level(e, 0.3); tap(e, e.web_buttons, 1 << 6); level(e, 0.2);          // HOME: DUB (or its next page)
+  const seen = new Set(), bad = [];
+  for (const b of [0, 1, 2, 3, 4, 5, 6, 8, 9]) for (let n = 0; n < 11; n++) {
+    tap(e, e.web_buttons, 1 << b); level(e, 0.1);
+    const w = words(e);
+    if (seen.has(w[0][0])) continue;
+    seen.add(w[0][0]);
+    if (w.length !== 5 && w[0][0] !== "ABOUT" || w.slice(1).some((c) => c.length !== 3 || c[0] && (!c[1] || c[2].length < 8))) bad.push(w[0][0]);
+  }
+  ok(seen.size >= 45 && !bad.length, `every page in words: ${seen.size} (${bad})`);
+  while (words(e)[0][0] !== "DUB") { tap(e, e.web_buttons, 1 << 6); level(e, 0.1); }
+  const v = words(e)[1]; ok(v[0] === "FEEDBACK" && /goes round again/i.test(v[2]), `DUB: ${v.join(" / ")}`);
+  e.web_enc(3, 3); level(e, 0.1); ok(words(e)[1][1] !== v[1], "a knob turned: its value in words");
+  e.web_keys(1 << 13); level(e, 0.1); const m = words(e); e.web_keys(0); level(e, 0.1); ok(m.length === 5 && m[0][0] !== "DUB" && words(e)[0][0] === "DUB", `a macro key held: ${m[0][0]}, ${m.slice(1).map((c) => c[0])}`);
+  e.web_buttons(1 << 7); level(e, 0.1); e.web_buttons(1 << 7 | 1 << 1); level(e, 0.1); e.web_buttons(1 << 7); level(e, 0.1); e.web_buttons(0); level(e, 0.2);
+  const st = storeSectors(new Uint8Array(e.memory.buffer, e.web_nor(), e.web_nor_size()));
+  const sec = st[0xFB000]; ok(sec && (sec[14] >> 5 & 3) === 3, "SAVE + SEL: PAGE TIME STAY kept");
+}
+
 // SAVE / LOAD PRESETS (the page's sx): the presets out as the install page's file, into a fresh, empty simulator
 const HDR = [0xF0, 0x7D, 0x53, 0x57];
 function talk(ex, m, sec = 0.3) {                     // a message in (again until taken), then sec: the messages out

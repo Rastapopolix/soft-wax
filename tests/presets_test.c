@@ -228,6 +228,24 @@ int main(int argc, char **argv)
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
         BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
+        /* PAGE TIME: 8 S at first; SAVE + SEL: STAY, 2.5 S, 8 S; the page's dials up as long, but not over REC or a word; kept as the look */
+#define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
+        BOOT(frames(150); sw_page = PG_DUB; turn(1, 1); frames(440); ok(sw_ptime == 1u && REC.panel_on && REC.knobs_on, "8 S from the start: a page up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");
+             fm1_in.notes = 1u << 13; fm1_in.notes_pressed |= 1u << 13; frames(4); ok(mc_held && REC.panel_on, "a macro key: its four"); fm1_in.notes = 0; frames(170); ok(!REC.panel_on, "let go: gone at 2.7 s, not 8");
+             PTIME(); ok(sw_ptime == 2u && sw_page == PG_DUB, "SAVE + SEL: STAY, the page stays the page"); frames(10);
+             ok(!REC.panel_on && !strcmp(REC.corner[3], "STAY") && !strcmp(REC.corner_br2, "PAGE TIME"), "the corner says it"); frames(100);
+             turn(1, 1); frames(4000); ok(REC.panel_on && REC.k_mark == 1u, "STAY: up after a minute, KNOB 1 marked");
+             turn(5, 1); frames(60); ok(REC.panel_on && sw_turned == K_ENGINE + 1u, "PRESETS' knob: its four"); frames(150); ok(REC.panel_on && !sw_turned && !strcmp(REC.k_label[0], sw_knob_short(PG_DUB * 4u)), "then the page's own again");
+             dc_ms = fm1_ms; frames(4); ok(REC.panel_on == 0 && !strcmp(REC.corner[3], "DICE"), "a word in the corner: seen"); frames(100); ok(REC.panel_on, "then the page");
+             lp_arm = 1; frames(4); ok(!REC.panel_on, "REC armed: the record"); lp_arm = 0; frames(4); ok(REC.panel_on, "and back");
+             sw_page = PG_ABOUT; sw_turned = 0; frames(200); ok(!REC.panel_on, "ABOUT: its card"); ok(pr_used == 2u, "the presets untouched"));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl && pr_used == 2u, "STAY kept at power-off (the log)"); frames(150); ok(!REC.panel_on, "power-on: the record till something is turned"); ui_save(1));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl, "and in a save (the header), the look as it was"); PTIME(); ok(!sw_ptime, "2.5 S");
+             frames(100); sw_page = PG_DUB; turn(1, 1); frames(125); ok(REC.panel_on, "2.5 S: up at 2 s"); frames(45); ok(!REC.panel_on, "gone at 2.7 s"));
+        BOOT(ok(!sw_ptime, "2.5 S kept"); ui_save(1));
+        BOOT(ok(!sw_ptime, "2.5 S kept in a save"));
+        { uint8_t *im = C->nor + PR_MAIN; im[14] &= 0x1Fu; pr_w32(im + 8, pr_crc(im, PR_LOG)); }
+        BOOT(ok(sw_ptime == 1u && pr_used == 2u, "1.0's presets (no PAGE TIME in them): 8 S, all there"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));
@@ -337,10 +355,10 @@ int main(int argc, char **argv)
          frames(120); turn(3, 1); frames(2); ok(!C->erases, "asked too long ago: asks again"));
     for (i = 0; i < 12u; i++) {                         /* a save and a load, whatever the settings */
         uint32_t s = i % 7u;
-        BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; S[1] = snap(); ui_save((int)s);
+        BOOT(scramble(i + 1u); fd_cc[5] = 70u + i; fd_tgt[5] = K_GRIT; fd_cc[6] = 90u; fd_tgt[6] = (uint8_t)(FD_SPEED + i % FD_ACTS); S[1] = snap(); ui_save((int)s);
              ok(pr_msg == PM_SAVED && pr_at == 0xFB000u && C->nor[0xFB000u + 128u + 512u * s] == 0x5Fu, "saved, as v6"); Snap a = snap(); ok(same(&S[1], &a), "a save changes nothing");
              scramble(i + 100u); ui_load((int)s); ok(pr_msg == PM_LOADED, "loaded"); a = snap(); ok(same(&S[1], &a), "the preset comes back"));
-        BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"));
+        BOOT(Snap a = snap(); ok(same(&S[1], &a), "POWER ON LAST: there at power-on"); ok(fd_cc[5] == 70u + i && fd_tgt[5] == K_GRIT, "FADERS kept"); ok(fd_cc[6] == 90u && fd_tgt[6] == FD_SPEED + i % FD_ACTS, "a link to a key's action kept"));
     }
     for (i = 0; i < 256u; i++) if (C->nor[0xFBF00u + i] != 0xFFu) { ok(0, "the last 256 B stay erased"); break; }
     ok(!C->bad, "no write outside the presets' sector (never the app area: the bootloader checks it)");

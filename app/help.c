@@ -40,7 +40,7 @@ static const char *const HELP[K_COUNT] = {
     /* SENDS */ "What THROW catches: the next stab, the next stab and snare, or the snare.", "How much of the snare goes into the echoes. The kick stays dry.", "How much of the hats go into the echoes.", "How much of the percussion goes into the echoes.",
     /* VARY */ "The hats spread evenly: how many hits a bar. MAP: the map's.", "The percussion spread evenly: how many hits a bar. MAP: the map's.", "Turns the even hits along the bar.", "Every fourth bar, a change at its end: more, the bigger.",
     /* USB IN */ "How much of the computer's sound goes into the echoes.", "How much of the computer's sound goes into the reverb.", "How much of the computer's sound you hear as it is.", "Keeps the computer's low end out of the echoes and reverb.",
-    /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.", "The setting this link moves.", "Shows the last MIDI CC that came in.",
+    /* FADERS */ "Which of the 32 links the next two knobs set.", "The MIDI CC this link listens to.", "The setting this link moves, or a key it works: SPEED (all held lines), THROW, HOLD, REVERSE.", "Shows the last MIDI CC that came in.",
     /* MIDI OUT */ "Sends MIDI clock, start and stop, so other gear follows the tempo.", "Where the stabs go as notes: OFF, every device, or one. Soft Wax plays them too.", "The MIDI channel the stabs' notes go out on.", "",
     /* SURFACE */ "Vinyl crackle: dust and pops, while the record turns.", "Tape hiss under everything, softly.", "A slow pitch sway, once a turn of the record.", "A fast pitch shake, as a worn deck.",
     /* PARTS */ "The bass: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the bass notes go out on.", "The pad: Soft Wax's sound, MIDI to a device instead, or both (+).", "The MIDI channel the pad's notes go out on.",
@@ -65,7 +65,7 @@ static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of th
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
 static const char HELP_ALGO[] = "THE KEYS' MODE. PERF KEYS: THE BLACK KEYS AS PRINTED. MUTE KEYS: MUTES, STAB PAD BASS KICK SNARE HATS PERC LINE A-D. HOLD ONE, KNOB 1: ITS LEVEL";
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nSEL: PAGE TIME\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
                                 "DICE:\nTHROW: THE TIMES\nREVERSE: SYNTH";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns

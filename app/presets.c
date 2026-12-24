@@ -10,11 +10,11 @@
  *
  * The image (PR_LEN bytes; the sector's last 256 stay erased: the update loader reads them as an update record):
  *      0  "SWP1", a count of saves, the CRC-32 of 0 .. PR_LOG - 1 (its own field as 0), POWER ON, the last slot,
- *         the theme (1: DAY)
- *     16  FADERS: 32 CCs, 32 setting keys (u16)
+ *         the theme (1: DAY; bits 1, 2 VINYL; 3, 4 PRESET LOAD; 5, 6 PAGE TIME + 1, 0: not picked yet, 8 S)
+ *     16  FADERS: 32 CCs, 32 setting keys (u16; 0x2000 up: a key's action, PR_ACT)
  *    128  seven slots of 512 B (PS_*)
  *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
- *         of the theme (0x2t), programmed without an erase, so a
+ *         of the theme (0x2t) or PAGE TIME (0x34 + t), programmed without an erase, so a
  *         load doesn't cut the sound. The last one counts. A save clears it, a power-on finding it half full too
  *
  * A setting is kept by its KEY, a hash of its name: moving or adding settings doesn't disturb the presets (renaming
@@ -504,7 +504,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4) */
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3 | (sw_ptime + 1u) << 5);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4; PAGE TIME 5, 6: not read by 1.0) */
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
     im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
     im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
@@ -514,10 +514,13 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
+/* a link to a key's action (FD_SPEED ..): past every setting's 13-bit key, so firmware without them (1.0) finds no such
+ * setting and has the link OFF. FIXED: 0x2000 SPEED, 0x2001 THROW, 0x2002 HOLD, 0x2003 REVERSE */
+#define PR_ACT 0x2000u
 static void pr_links(uint8_t *im, const uint16_t *key)  /* the FADERS' links into the image */
 {
     uint32_t i;
-    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, key[fd_tgt[i] < K_FD_SLOT ? fd_tgt[i] : 0u]); }
+    for (i = 0; i < FD_SLOTS; i++) { im[16u + i] = fd_cc[i]; pr_w16(im + 48u + 2u * i, fd_tgt[i] < K_FD_SLOT ? key[fd_tgt[i]] : PR_ACT + fd_tgt[i] - K_FD_SLOT); }
 }
 static void pr_note(uint32_t v)                         /* a byte into the log (full: no more till it is cleared) */
 {
@@ -571,6 +574,7 @@ static void pr_boot(void)
     pr_at = PR_MAIN;
     {   uint32_t b = im[14] == 0xFFu ? 0u : im[14];     /* (the look; PRESET LOAD: bits 3, 4, 0 in an image from before it) */
         sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : 0u; knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
+        if ((b >> 5) & 3u) sw_ptime = (uint8_t)(((b >> 5) & 3u) - 1u);   /* (0: an image from before it) */
     }
     pr_start = im[12] > 2u ? 1u : im[12]; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;   /* (2: RESUME; an older build reads it as LAST) */
     int16_t rec[14];                                    /* PARTS' log records: the last value of each (-1: none) */
@@ -590,6 +594,7 @@ static void pr_boot(void)
         else if (v == 0x12u) pr_start = 2u;             /* POWER ON RESUME (older builds: not read) */
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
         else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
+        else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME (1.0: not read) */
         else if ((v & 0xFCu) == 0x14u) knob[K_PR_MODE] = (uint8_t)(v & 3u);   /* PRESET LOAD (older builds: not read) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
         else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
@@ -620,7 +625,7 @@ static void pr_boot(void)
     for (i = 0; i < PR_SLOTS; i++) if (pr_tag_ok(im[PR_SLOT0 + i * PR_SLOT_LEN])) pr_used |= 1u << i;
     pr_keys(key);
     for (i = 0; i < FD_SLOTS; i++) {
-        uint32_t k = pr_knob_of(key, pr_r16(im + 48u + 2u * i));
+        uint32_t w = pr_r16(im + 48u + 2u * i), k = w >= PR_ACT && w < PR_ACT + FD_ACTS ? K_FD_SLOT + w - PR_ACT : pr_knob_of(key, w);
         fd_cc[i] = k < K_COUNT && im[16u + i] < 128u ? im[16u + i] : 0xFFu;
         fd_tgt[i] = (uint8_t)(k < K_COUNT ? k : 0u);
     }

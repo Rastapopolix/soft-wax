@@ -43,6 +43,16 @@ header.top button:hover, header.top button:focus-visible { background: var(--ink
 .btn.solid:hover { background: var(--bg); color: var(--ink); }
 .note { font-size: 13px; margin-top: 16px; }
 
+/* the tour: a still of ours until it is pressed, then YouTube's player (nothing of YouTube's loads before that) */
+.tour { margin: 0 0 72px; }
+.tour .film { position: relative; display: block; aspect-ratio: 16 / 9; border: 2px solid var(--ink); background: #080808; color: #e8e0cc; text-decoration: none; overflow: hidden; }
+.tour .film img { position: absolute; left: 50%; top: 50%; width: 480px; height: 480px; transform: translate(-50%, -50%); clip-path: circle(46%); }   /* (the record alone, without the screen's corners) */
+.tour .film .play { position: absolute; left: 24px; bottom: 24px; font: 16px/1 var(--px); padding: 9px 12px 7px; border: 2px solid #e8e0cc; background: #080808; color: #e8e0cc; }
+.tour a.film:hover .play, .tour a.film:focus-visible .play { background: #e8e0cc; color: #080808; }
+.tour a.film:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.tour iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tour figcaption { font-size: 13px; margin-top: 12px; }
+
 /* sections: a dotted rule, a small etched number, a heading, then air */
 section { padding: 72px 0; border-top: 2px dotted var(--ink); }
 section h2 { font: 24px/1 var(--px); margin: 0 0 32px; display: flex; gap: 16px; align-items: baseline; }
@@ -93,6 +103,9 @@ footer .credit img { width: 160px; max-width: 100%; height: auto; image-renderin
   .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 72px; }
   .hero .logo { width: 240px; }
   .hero h1 { font-size: 32px; }
+  .tour { margin-bottom: 56px; }
+  .tour .film img { width: 240px; height: 240px; }
+  .tour .film .play { left: 12px; bottom: 12px; }
   .three { grid-template-columns: 1fr; }
   header.top nav { gap: 12px; }
 }
@@ -130,6 +143,11 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     <p class="note">Soft Wax 1.0. Installs from the browser over USB.</p>
   </div>
 </div>
+
+<figure class="tour">
+  <a class="film" id="film" href="https://www.youtube.com/watch?v=oNbP4YoLAOc" aria-label="Play the Soft Wax 1.0 tour video"><img class="pix" src="img/screen-record.png" alt="" width="240" height="240"><span class="play">PLAY THE TOUR</span></a>
+  <figcaption>The Soft Wax 1.0 tour. Plays here, from YouTube. <a href="https://www.youtube.com/watch?v=oNbP4YoLAOc">Watch it on YouTube</a>.</figcaption>
+</figure>
 
 <section aria-labelledby="what">
   <h2 id="what" class="px"><span class="no">01</span>WHAT IT IS</h2>
@@ -265,6 +283,21 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     requestAnimationFrame(tick);
   };
   if (!still) { logo.addEventListener("click", stroke); logo.complete && logo.naturalWidth ? stroke() : logo.addEventListener("load", stroke, { once: true }); }
+
+  /* the tour: the player in the still's place when it is pressed (without this script, or opened in a new tab: YouTube) */
+  const film = document.getElementById("film");
+  film.addEventListener("click", (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const box = document.createElement("div"), f = document.createElement("iframe");
+    box.className = "film";
+    f.src = "https://www.youtube-nocookie.com/embed/" + new URL(film.href).searchParams.get("v") + "?autoplay=1&rel=0";
+    f.title = "Soft Wax 1.0 tour";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    box.append(f); film.replaceWith(box); f.focus();
+  });
 
   /* day and night, as on the FM-1 */
   const sw = document.getElementById("theme");
