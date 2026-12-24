@@ -225,6 +225,20 @@ int main(int argc, char **argv)
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
         BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
+        /* PAGE TIME: SAVE + SEL, 2.5 S, 8 S, STAY; the page's dials up as long, but not over REC or a word; kept as the look */
+#define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
+        BOOT(frames(150); sw_page = PG_DUB; turn(1, 1); frames(125); ok(!sw_ptime && REC.panel_on, "2.5 S: a page up at 2 s"); frames(45); ok(!REC.panel_on, "gone at 2.7 s");
+             PTIME(); ok(sw_ptime == 1u && sw_page == PG_DUB, "SAVE + SEL: 8 S, the page stays the page"); frames(10);
+             ok(!REC.panel_on && !strcmp(REC.corner[3], "8 S") && !strcmp(REC.corner_br2, "PAGE TIME"), "the corner says it");
+             frames(150); turn(1, 1); frames(440); ok(REC.panel_on && REC.knobs_on, "8 S: up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");
+             PTIME(); frames(100); ok(sw_ptime == 2u && !strcmp(PTIME_NAME[2], "STAY"), "STAY"); turn(1, 1); frames(4000); ok(REC.panel_on && REC.k_mark == 1u, "STAY: up after a minute, KNOB 1 marked");
+             turn(5, 1); frames(60); ok(REC.panel_on && sw_turned == K_ENGINE + 1u, "PRESETS' knob: its four"); frames(150); ok(REC.panel_on && !sw_turned && !strcmp(REC.k_label[0], sw_knob_short(PG_DUB * 4u)), "then the page's own again");
+             dc_ms = fm1_ms; frames(4); ok(REC.panel_on == 0 && !strcmp(REC.corner[3], "DICE"), "a word in the corner: seen"); frames(100); ok(REC.panel_on, "then the page");
+             lp_arm = 1; frames(4); ok(!REC.panel_on, "REC armed: the record"); lp_arm = 0; frames(4); ok(REC.panel_on, "and back");
+             sw_page = PG_ABOUT; sw_turned = 0; frames(200); ok(!REC.panel_on, "ABOUT: its card"); ok(pr_used == 2u, "the presets untouched"));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl && pr_used == 2u, "STAY kept at power-off (the log)"); frames(150); ok(!REC.panel_on, "power-on: the record till something is turned"); ui_save(1));
+        BOOT(ok(sw_ptime == 2u && !sw_day && !sw_vinyl, "and in a save (the header), the look as it was"); PTIME(); ok(!sw_ptime, "2.5 S again"));
+        BOOT(ok(!sw_ptime, "kept"));
         /* MIDI OUT: the device's, kept at power-off as the look (a log note once a change has rested 1.5 s) */
         memcpy(C->nor, blank, sizeof blank); C->erases = 0;
         BOOT(frames(150); ok(!C->erases && !pr_at, "an empty chip left on: MIDI OUT writes nothing"));

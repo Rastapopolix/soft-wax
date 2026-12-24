@@ -114,6 +114,11 @@ again. A brake that runs to its end lets held lines go. After it, the next stab,
 **While you turn a knob**, its page shows for 2.5 seconds: the four knobs in the screen's corners, each a brush
 stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The record keeps turning behind them.
 
+**Too quick to read?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). Each press steps on:
+**2.5 S**, **8 S**, **STAY**, and round again; the corner names it for a moment. With STAY the page's knobs are on the
+screen all the time. The record comes back by itself while REC is armed, and for a moment when a corner has something to
+say (UNDO, DICE, INIT). It is kept at power-off, as the look is; presets and INIT leave it alone.
+
 <p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
 
 **Day, night and vinyl:** hold **SAVE** and press **GLO** to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
@@ -230,7 +235,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([LFO again: BSTEP](#lfo-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Press SEL: PAGE TIME, how long a page stays on the screen (2.5 S, 8 S, STAY). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 

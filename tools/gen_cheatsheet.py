@@ -20,7 +20,7 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
          ("6-9", "MACROS", "SPIRAL FILTER SPACE DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
          ("11", "BRAKE", "the record slows and stops")]
 SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
-        ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
+        ("SEL", "PAGE TIME: 2.5 S, 8 S, STAY"), ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
         ("SEQ", "USB HOST on / off: gear follows"), ("PLAY", "BRAKE: the echoes wind down in a beat"), ("HOLD, a mute", "at once, not on the beat or bar")]
 ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DECAY · FM FB"), ("ORGAN", "8' · 4' · 2 2/3' · PERC"),

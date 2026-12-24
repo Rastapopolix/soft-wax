@@ -64,7 +64,7 @@ static const char *const HELP_P[4] = {"Which macro key to set up.", "Which of th
     "The setting that knob moves.", "How far it moves it, and which way."};
 static const char *const HELP_P_NAME[4] = {"KEY", "KNOB", "SETS", "DEPTH"};
 static const char HELP_ALGO[] = "THE KEYS' MODE. PERF KEYS: THE BLACK KEYS AS PRINTED. MUTE KEYS: MUTES, STAB PAD BASS KICK SNARE HATS PERC LINE A-D. HOLD ONE, KNOB 1: ITS LEVEL";
-static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
+static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: THE LOOK\nSEL: PAGE TIME\nMIDI CC: LEARN\nHOLD: INSTANT\nPLAY: BRAKE\nSEQ: USB HOST\n"
                                 "DICE:\nTHROW: THE TIMES\nREVERSE: SYNTH";   /* (two cards: SELECT turns to the second) */
 
 /* a text over the disc's lines, a card of HELP_LINES at a time: card hp_card shown (past the last: the last). Returns
