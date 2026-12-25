@@ -219,11 +219,15 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   a { text-decoration: none; }
 }
 @media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { flex-wrap: wrap; gap: 4px 12px; } }
+/* by day the screens in the DAY look: the firmware swaps its two colours, and so does this filter, dot for dot (not DAY's own
+ * picture, the vinyls, or one that shows NIGHT; nor on the printed page) */
+@media screen { :root:not(.night) img[src*="/screen-"]:not(.as-is, [src*="-day."], [src*="-vinyl"]) { filter: url(#day-look); } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="day-look" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-1 0 0 0 .9412 0 -1 0 0 .9098 0 0 -1 0 .8314 0 0 0 1 0"/></filter></svg>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="softwax-manual.pdf">PDF</a></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="softwax-manual.pdf">PDF</a><button type="button" id="theme">NIGHT</button></nav></header>
 <div class="cols">
 <nav class="toc" aria-label="Contents"><span class="etch">CONTENTS</span><ol>
 @TOC@
