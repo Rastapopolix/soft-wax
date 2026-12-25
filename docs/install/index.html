@@ -60,6 +60,21 @@ li { margin: 4px 0; }
 details { margin-top: 16px; font-size: 13px; }
 summary { font: 16px/1 var(--px); cursor: pointer; }
 pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px dotted var(--ink); padding-left: 12px; }
+/* the B side's own place, in its own look: Tessera's (one ink on black, whatever the page's side), all but its text in the 5 x 7 face */
+.bside { background: #080808; color: #e8e0cc; border: 0; padding: 32px; margin: 40px -32px; --bg: #080808; --ink: #e8e0cc; --dim: #a89f8c; }
+.bside h2 { border-bottom: 2px solid var(--ink); padding-bottom: 12px; justify-content: space-between; }
+.bside h2 .tag { background: var(--ink); color: var(--bg); padding: 2px 4px 0; }
+.bside .row { display: grid; grid-template-columns: 240px 1fr; gap: 32px; align-items: start; margin-top: 24px; }
+.bside .row canvas { width: 240px; height: 240px; }
+.bside p { margin: 0 0 16px; }
+.bside .build { color: var(--dim); margin: 12px 0 0; }
+.bside .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+.bside figure { margin: 0; }
+.bside .shots img { width: 100%; max-width: 240px; height: auto; aspect-ratio: 1; }
+.bside figcaption { font: 16px/1.25 var(--px); color: var(--dim); margin-top: 10px; }
+.bside .btn:disabled { color: var(--dim); }
+@media (max-width: 784px) { .bside { margin: 40px -24px; padding: 32px 24px; } }
+@media (max-width: 640px) { .bside .row { grid-template-columns: 1fr; } .bside .shots { gap: 8px; } }
 footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13px; }
 </style>
 </head>
@@ -71,7 +86,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="hero">
   <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Soft Wax logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
   <div>
-    <span class="etch"><span id="side">SW-382 A</span> · CUT TO ORDER</span>
+    <span class="etch">SW-382 · CUT TO ORDER</span>
     <h1>INSTALL</h1>
     <p class="lede">Connect the FM-1 to this computer by USB and open this page in Chrome or Edge. Soft Wax goes on over
     Tessera (an FM-1 on the official firmware needs Tessera first), and Tessera goes back on at any time.</p>
@@ -79,14 +94,35 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </div>
 
 <section aria-labelledby="rel">
-  <h2 id="rel"><span>01</span>THE RELEASE</h2>
+  <h2 id="rel"><span>01</span>A SIDE: THE RELEASE</h2>
   <p>The current release of Soft Wax, tested on the FM-1. Install this one unless you want to try what is new.</p>
-  <button class="btn" id="rel-go" disabled>INSTALL SOFT WAX</button>
+  <button class="btn" id="rel-go" disabled>INSTALL THE A SIDE</button>
   <p class="build" id="rel-build">Looking for the release...</p>
 </section>
 
-<section aria-labelledby="file">
-  <h2 id="file"><span>02</span>A FILE FROM THIS COMPUTER</h2>
+<section class="bside" aria-labelledby="bside">
+  <h2 id="bside"><span>02 B SIDE</span><span class="tag">SW-382 B</span></h2>
+  <div class="row">
+    <canvas id="bdisc" class="pix" width="120" height="120" role="img" aria-label="A record in large dots, its four grooves cut in one stroke. While installing it is cut round as the install goes."></canvas>
+    <div>
+      <p>The same Soft Wax with its screen in <a href="https://rastapopolix.github.io/tessera/">Tessera</a>'s look: larger dots, a dial
+        in each corner, an ink for each line in MOSAIC. The sound, the keys and your presets are the same, so you can change sides
+        whenever you like.</p>
+      <button class="btn" id="b-go" disabled>INSTALL THE B SIDE</button>
+      <p class="build" id="b-build">Looking for the B side...</p>
+      <div class="status" id="b-status" role="status" aria-live="polite"></div>
+      <div class="bar" id="b-bar" hidden><i></i></div>
+    </div>
+  </div>
+  <div class="shots">
+    <figure><img class="pix" src="../img/bside-record.png" width="240" height="240" alt="The record in MOSAIC: four grooves, each line's echoes in its own colour" loading="lazy"><figcaption>MOSAIC</figcaption></figure>
+    <figure><img class="pix" src="../img/bside-dub.png" width="240" height="240" alt="The DUB page: four dials over a picture of a stab and its echoes" loading="lazy"><figcaption>DUB</figcaption></figure>
+    <figure><img class="pix" src="../img/bside-steps.png" width="240" height="240" alt="The STEPS page: the record turned to bring a place under the needle" loading="lazy"><figcaption>STEPS</figcaption></figure>
+  </div>
+</section>
+
+<section aria-labelledby="file" style="border-top:0;padding-top:0">
+  <h2 id="file"><span>03</span>A FILE FROM THIS COMPUTER</h2>
   <p>A <code>.fwsc</code> you downloaded, for example from the
     <a href="https://github.com/Rastapopolix/soft-wax/releases">releases</a>, or the
     <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">newest build</a> (from <code>main</code>, replaced at every change, not yet tested on the FM-1). The
@@ -100,7 +136,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <details><summary>DETAILS</summary><pre id="log"></pre></details>
 
 <section aria-labelledby="presets" style="margin-top:40px">
-  <h2 id="presets"><span>03</span>YOUR PRESETS</h2>
+  <h2 id="presets"><span>04</span>YOUR PRESETS</h2>
   <p>The FM-1 keeps all seven presets and the FADERS links in one place, so a power cut during a save can lose them all.
     Keep a copy here: <b>BACK UP</b> saves them as a <code>.syx</code> file, and <b>RESTORE</b> puts a file back, all of it,
     over what the FM-1 has now. The FM-1 checks the file first and writes nothing if it isn't whole. Installing a new build
@@ -112,7 +148,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </section>
 
 <section aria-labelledby="help" style="margin-top:40px">
-  <h2 id="help"><span>04</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span>05</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -133,11 +169,16 @@ const SOFT_WAX = "FM-1_382";
 
 const LOADER_MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0));
 const $ = (id) => document.getElementById(id);
-const say = (s) => { $("status").textContent = s; };
+let onB = false;                                    /* what is being installed is the B side: its own status, bar and record */
+const say = (s) => { $(onB ? "b-status" : "status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
-const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; cut(pct); };
-let rel = null, local = null, writing = false;
-const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; $("local-go").disabled = on || !local; $("local").disabled = on; };
+const bar = (pct) => {
+  const b = $(onB ? "b-bar" : "bar");
+  b.hidden = pct === null; if (pct !== null) b.firstChild.style.width = `calc(${pct}% - 4px)`;
+  if (onB) cutB(pct); else cut(pct);
+};
+let rel = null, bside = null, local = null, writing = false;
+const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; $("b-go").disabled = on || !bside; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -168,7 +209,33 @@ function cut(pct) {
 logo.onload = () => cut(shown);
 logo.src = "../img/logo.svg";
 
-/* day and night, as on the project page (the same choice): night turns the record over to side B, the oxherder */
+/* the B side's record, as its power-on draws it (app/bside.c, wb_boot): 120 x 120 dots, the four lines cut in one stroke whose
+ * ends fray, a solid, a striped, a solid and a dotted one */
+const GLYPH = {"S":"0f10100e01011e","O":"0e11111111110e","F":"1f10101e101010","T":"1f040404040404","W":"1111111515150a","A":"0e11111f111111","X":"11110a040a1111","0":"0e11131519110e","1":"040c040404040e","2":"0e11010204081f","3":"1f02040201110e","4":"02060a121f0202","5":"1f101e0101110e","6":"0608101e11110e","7":"1f010204080808","8":"0e11110e11110e","9":"0e11110f01020c","%":"18190204081303"};
+const RING = [[49, 6, 250, 0], [42, 0, 232, 1], [35, 10, 243, 0], [28, 3, 218, 2]];   /* radius, from, to (256 a turn), fill */
+const bc = $("bdisc").getContext("2d"), grain = (a, b) => { let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA77); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); return ((h ^ h >>> 12) >>> 24); };
+function cutB(pct) {
+  const head = pct === null || pct >= 100 ? 256 : 256 * pct / 100, dot = (x, y, c, w = 1, h = 1) => { bc.fillStyle = c; bc.fillRect(x, y, w, h); };
+  dot(0, 0, "#080808", 120, 120);
+  for (let y = 5; y < 116; y++) for (let x = 5; x < 116; x++) {
+    const dx = x - 60, dy = y - 60, d = Math.hypot(dx, dy), k = (((Math.atan2(dx, -dy) / (2 * Math.PI)) % 1 + 1) % 1) * 256;
+    if (d <= 19.3) { dot(x, y, "#e8e0cc"); continue; }
+    for (let l = 0; l < 4; l++) {
+      const [R, from, to, fill] = RING[l], t = Math.abs(d - R), left = to - k;
+      if (t > 2.5) continue;
+      if (k < head && k >= from && left > 0 && !(left < 60 && grain(k | 0, l) > left * 4)) { if (!fill || !(y & 1) && (fill === 1 || !(x & 1))) dot(x, y, "#e8e0cc"); }
+      else if (t < 0.6 && !((k / 4) & 1)) dot(x, y, "#5c564b");
+    }
+  }
+  const word = (s, x, y) => { for (const ch of s) { for (let r = 0; r < 7; r++) { const v = parseInt(GLYPH[ch].substr(r * 2, 2), 16); for (let b = 0; b < 5; b++) if (v & 16 >> b) dot(x + b, y + r, "#080808"); } x += 6; } };
+  if (pct === null || pct >= 100) { word("SOFT", 49, 50); word("WAX", 52, 64); dot(59, 59, "#080808", 3, 3); }
+  else { const s = Math.floor(pct) + "%"; word(s, 60 - (6 * s.length - 1 >> 1), 57); }
+  const a = Math.PI * 2 * (head % 256) / 256;          /* the needle: where it is cutting */
+  for (let i = 22; i < 58; i++) dot(Math.round(60 + i * Math.sin(a)), Math.round(60 - i * Math.cos(a)), "#e8e0cc");
+}
+cutB(null);
+
+/* day and night, as on the project page (the same choice): night shows the oxherder. (Not a side: here A and B are the two builds) */
 const sw = $("theme");
 const named = () => {
   sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
@@ -176,7 +243,6 @@ const named = () => {
   for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = "../img/" + (root.className === "night" ? "icon-night.svg" : "icon.svg");
   const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
   if (!logo.src.endsWith(src.slice(2))) logo.src = src;
-  $("side").textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";   /* day side A, night side B, as the project page */
 };
 named();
 sw.addEventListener("click", () => {
@@ -225,14 +291,30 @@ function check(raw) {
     try { const b = await (await fetch("../release/release.json", { cache: "no-cache" })).json(); if (b.version) name = `Soft Wax ${b.version}` + (b.date ? ` · ${b.date}` : ""); } catch (_) {}
     $("rel-build").textContent = name;
   } catch (e) {
-    $("rel-build").textContent = "No release here yet: download one from the releases and pick it under 02.";
+    $("rel-build").textContent = "No release here yet: download one from the releases and pick it under 03.";
     log(`release: ${e.message}`);
   }
   lock(false);
 })();
 
+/* the B side: softwax-b.fwsc beside this site, the newest build from main (CI's pages job) */
+(async () => {
+  try {
+    const r = await fetch("../softwax-b.fwsc", { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    bside = check(new Uint8Array(await r.arrayBuffer()));
+    let name = "The newest build";
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}`; } catch (_) {}
+    $("b-build").textContent = `${name}. A test build, not yet tested on the FM\u20111: back up your presets first (04).`;
+  } catch (e) {
+    $("b-build").textContent = "The B side isn't here yet.";
+    log(`B side: ${e.message}`);
+  }
+  lock(writing);
+})();
+
 $("local").addEventListener("change", async () => {
-  local = null; lock(false);
+  onB = false; local = null; lock(false);
   const f = $("local").files[0];
   if (!f) return;
   try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Soft Wax, ready to install.`); }
@@ -255,17 +337,18 @@ const refuse = (id) => say(id === STOCK_LOADER
   ? "The FM-1 waits in the official firmware's update mode, which only takes M-VAVE's FM-1.fwsc. Nothing was sent. Use Tessera's installer to finish that first."
   : `The FM-1 waits in an update mode this file can't use (${id}). Nothing was sent.`);
 
-async function flash(image) {
+async function flash(image, b = false) {
   if (writing) return;
+  onB = b;
   if (!navigator.requestMIDIAccess) { say("This browser has no Web MIDI. Use Chrome or Edge."); return; }
-  if (!confirm("Install Soft Wax on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.")) return;
+  if (!confirm(`Install ${b ? "Soft Wax's B side" : "Soft Wax"} on the FM-1? It replaces the firmware on it. Keep the USB cable in until it is done.`)) return;
   lock(true); $("log").textContent = ""; bar(0.001);
   let midi, done = false;
   try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
   catch (_) { say("The browser refused MIDI access. Allow it (the icon in the address bar) and press Install again."); lock(false); bar(null); return; }
   const total = 74 + Math.ceil(image.length / 512);
   const step = (k, n) => {
-    if (WORDS[k]) say(WORDS[k]);
+    if (WORDS[k]) say(k === "done" && b ? "Done. The FM-1 runs Soft Wax's B side." : WORDS[k]);
     if (k === "verify") bar(Math.min(5, (n / total) * 100));
     if (k === "write") bar(Math.min(97, ((74 + n) / total) * 100));
     if (k === "reboot") bar(98);
@@ -288,6 +371,7 @@ async function flash(image) {
   lock(false);
 }
 $("rel-go").addEventListener("click", () => rel && flash(rel));
+$("b-go").addEventListener("click", () => bside && flash(bside, true));
 
 const sayP = (t) => { $("pr-status").textContent = t; };
 /* the presets (app/presets.c pr_sysex): F0 7D 'S' 'W' cmd .. F7. 01 asks for them: 10 n, then n chunks 11 i (56 bytes,
@@ -313,7 +397,7 @@ async function answer(link, cmd, ms = 2000) {
 let busy = false;
 $("bk-go").addEventListener("click", async () => {
   if (busy || writing) return;
-  busy = true; $("log").textContent = "";
+  busy = true; onB = false; $("log").textContent = "";
   let d = null;
   try {
     sayP("Looking for Soft Wax..."); d = await softWax();
@@ -353,7 +437,7 @@ $("bk-file").addEventListener("change", async () => {
 $("rs-go").addEventListener("click", async () => {
   if (busy || writing || !backup) return;
   if (!confirm("Restore these presets? They replace all seven presets and the FADERS links on the FM-1.")) return;
-  busy = true; $("log").textContent = "";
+  busy = true; onB = false; $("log").textContent = "";
   let d = null;
   try {
     sayP("Looking for Soft Wax..."); d = await softWax();

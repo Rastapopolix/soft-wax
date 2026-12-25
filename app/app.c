@@ -1329,6 +1329,7 @@ static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 1
 #if WAX_B
 #define WB_MOSAIC 3u                                    /* (the B side: MOSAIC, an ink a line, where the A side has DUB BLUE) */
 static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "MOSAIC"};
+static uint32_t wb_page;                                /* (the page whose four knobs are up; PAGES + 9: a macro's, SPEED's, HOLD's) */
 #else
 static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
 #endif
@@ -1931,6 +1932,9 @@ static void sw_corner_dials(void)                       /* the page's four knobs
         str_cpy(REC.k_tabs[0], PAGE_NAME[k0 / 4u], 9); str_cpy(REC.k_tabs[1], sw_knob_name(tk), 14);
         REC.k_tab_n = 2; REC.k_tab_on = 1;
     }
+#if WAX_B
+    wb_page = sp_key || (hold_key != HK_UP && hk_time && pg == PG_TIME) ? PAGES + 9u : k0 / 4u;
+#endif
     REC.knobs_on = 1; REC.k_outline = 1;
 }
 static int sw_word(uint32_t now)                        /* a word in the record's corner for a moment (UNDO, DICE, INIT, the look ..) */
@@ -1961,6 +1965,10 @@ static void sw_draw(void)
         if (now - boot_ms >= (sw_day ? BOOT_FLOOD : BOOT_END) || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;
         else {
             sw_frame_ms = now;
+#if WAX_B
+            for (y = 0; y < 240u; y += 120u) { cv_begin(240, 120, T_BG); wb_boot(&REC, cv_px, (int)y, now - boot_ms); cv_blit(0, y); }
+            return;
+#endif
             for (y = 0; y < 240u; y += 120u) {
                 cv_begin(240, 120, SW_PAPER);
                 boot_strip(cv_px, (int)y, 120, swap16(SW_BLACK), swap16(SW_PAPER), now - boot_ms);
@@ -2078,6 +2086,9 @@ static void sw_draw(void)
         REC.b_inv = (uint8_t)(pb_list && !REC.help);   /* (the page menu: the label dark) */
     }
     REC.knobs_on = 0;
+#if WAX_B
+    wb_page = PAGES + 9u;
+#endif
     if (REC.panel_on && mc_held) {                      /* a macro key held: its four moves, as dials */
         uint32_t mm = (mc_held >> mc_last) & 1u ? mc_last : (uint32_t)__builtin_ctz(mc_held), j;
         for (j = 0; j < 4u; j++) {
