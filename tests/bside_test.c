@@ -39,12 +39,18 @@ int main(int argc, char **argv)
     static uint16_t was[240 * 240];
     dir = argc > 1 ? argv[1] : 0;
     for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; run(3000);
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0;
+    for (int i = 0; i < 9; i++) { static const uint16_t AT[9] = {100, 350, 600, 900, 1240, 1500, 1580, 1900, 2200}; static uint32_t was_ms; char n[9]; run(AT[i] - was_ms); was_ms = AT[i]; sprintf(n, "boot%d", i); shot(n); CHECK(!cells() || i > 4, "the power-on at %u ms: every cell whole", AT[i]); }
+    { int a = 0, b = 0; for (int i = 0; i < 256; i++) a += REC.groove[0][i] > 80u, b += REC.groove[3][i] > 30u; CHECK(a > 170 && b > 120, "it cut the lines (%d, %d)", a, b); }
+    run(300); shot("after"); run(12000);
     shot("rest"); CHECK(!cells() && inked() > 3000, "at rest: drawn, every cell whole (%d broken)", cells());
     knob[K_PATTERN] = PAT_SKANK; press(SW_BTN_PLAY, 60); run(9000); shot("play");
     { int g = 0; for (int l = 0; l < 4; l++) for (int i = 0; i < 256; i++) g += REC.groove[l][i] >= 88u; CHECK(g > 20, "the echoes are cut into the grooves (%d)", g); }
     fm1_in.notes = 0; knob[K_LON_C] = 0; run(3000); shot("muted"); knob[K_LON_C] = 1; CHECK(!cells(), "playing: every cell whole");
-    turn(0, 4); shot("turned"); CHECK(REC.k_mark == 1 && !cells(), "KNOB 1 turned: on the label"); run(9000);
+    turn(0, 4); shot("dub"); CHECK(REC.k_mark == 1 && wb_page == PG_DUB && !cells(), "KNOB 1 turned: DUB's picture"); turn(1, -14); run(200); shot("dubdark"); CHECK(!cells(), "ECUT down");
+    sw_page = PG_LINES; turn(2, -1); run(700); shot("lines"); CHECK(wb_page == PG_LINES && !cells(), "LINES' picture"); turn(2, 1); run(100);
+    knob[K_BS_LEVEL] = 14; sw_page = PG_BASS; run(3000); turn(3, 1); turn(3, -1); run(900); shot("bass"); CHECK(wb_page == PG_BASS && REC.bass_on && !cells(), "BASS's picture"); knob[K_BS_LEVEL] = 0; run(100); shot("bassoff");
+    sw_page = PG_MIXER; turn(1, 1); shot("turned"); CHECK(!cells(), "any other page's knob: on the label"); sw_page = PG_DUB; run(9000);
     for (int v = 1; v < 4; v++) { sw_vinyl = (uint8_t)v; run(100); char n[9]; sprintf(n, "look%d", v); shot(n); }
     { int a = 0; for (int i = 0; i < 240 * 240; i++) for (int l = 0; l < 4; l++) a |= (fb[i] == wb_c[WB_LINE + l]) << l; CHECK(a == 15, "MOSAIC: the four lines each in their ink (%d)", a); }
     sw_vinyl = 0; sw_day = 1; sw_theme(); run(100); shot("day"); sw_day = 0; sw_theme();
@@ -66,7 +72,7 @@ int main(int argc, char **argv)
     sw_page = PG_DUB; run(200); fm1_in.buttons |= 1u << 2u; fm1_in.pressed |= 1u << 2u; run(500); shot("list"); CHECK(REC.b_inv && !cells(), "a page button held: its pages"); fm1_in.buttons = 0; run(100);
     sw_page = PG_DUB; run(100); fm1_in.buttons |= 1u << SW_BTN_OCTUP; fm1_in.enc_steps[2] += 1; run(200); shot("help"); CHECK(REC.help && !cells(), "OCT+ and a knob: its card"); fm1_in.buttons = 0; run(100);
     pb_help = 0; sw_page = PG_ABOUT; sw_turned = 0; sw_turned_ms = 0; run(300); shot("about"); ab_view = 1; run(100); shot("code"); ab_view = -1; run(100); shot("mark"); ab_view = 4; run(100); shot("ox"); ab_view = 0;
-    { char v[16]; wb_fit(v, "AUTO 74", 5, 0); CHECK(!strcmp(v, "AUT74"), "a number is never cut (%s)", v); wb_fit(v, "1.4 KHZ", 5, 0); CHECK(!strcmp(v, "1.4K"), "1.4 KHZ: %s", v); wb_fit(v, "BASS DENSITY", 11, 1); CHECK(!strcmp(v, "BASS DENSTY"), "a name keeps its space (%s)", v); }
+    { char v[16]; wb_fit(v, "AUTO 74", 5, 0); CHECK(!strcmp(v, "AUT74"), "a number is never cut (%s)", v); wb_fit(v, "1.4 KHZ", 5, 0); CHECK(!strcmp(v, "1.4K"), "1.4 KHZ: %s", v); wb_fit(v, "61.8%", 4, 0); CHECK(!strcmp(v, "62%"), "61.8%%: %s", v); wb_fit(v, "99.8%", 4, 0); CHECK(!strcmp(v, "100%"), "99.8%%: %s", v); wb_fit(v, "400 HZ", 4, 0); CHECK(!strcmp(v, "400"), "400 HZ: %s", v); wb_fit(v, "256 MS", 4, 0); CHECK(!strcmp(v, ".26S"), "256 MS: %s", v); wb_fit(v, "BASS DENSITY", 11, 1); CHECK(!strcmp(v, "BASS DENSTY"), "a name keeps its space (%s)", v); }
     printf("bside_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

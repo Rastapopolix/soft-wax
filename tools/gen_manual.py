@@ -50,7 +50,7 @@ def inline_plain(t):
 def html_line(s):                                       # a picture line: its src from docs/manual/
     s = re.sub(r'src="(?![a-z]+:|/)([^"]+)"', lambda m: f'src="../{m.group(1)}"', s)
     s = s.replace('<img ', '<img class="pix" ').replace(' align="center"', ' class="shot"')
-    s = s.replace('<img class="pix" src="../img/logo.svg"', '<img class="pix" id="logo" src="../img/logo.svg"')   # (the record: side B by night)
+    s = s.replace('<img class="pix" src="../img/logo.svg"', '<img class="pix" id="logo" src="../img/logo.svg"')   # (the record: the oxherder by night)
     return re.sub(r' width="\d+"', "", s)
 
 
@@ -245,10 +245,10 @@ const logo = document.getElementById("logo");
 const named = () => {
   sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
   if (!logo) return;
-  /* day shows side A, night turns the record over to side B (the oxherder), as on the project page */
+  /* night turns the record over to the oxherder, as on the project page */
   const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
   if (!logo.src.endsWith(src.slice(2))) logo.src = src;
-  logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke, black on paper";
+  logo.alt = root.className === "night" ? "Soft Wax by night: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke, black on paper";
 };
 named();
 /* fetch the other side once the page is in, so turning the record over is instant */

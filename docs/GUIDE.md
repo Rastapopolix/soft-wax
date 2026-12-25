@@ -50,7 +50,7 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 1. Connect the FM-1 to your computer by USB and switch it on.
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
-3. Press **INSTALL SOFT WAX** under **The release**: the current release, tested on the FM-1. To install a file
+3. Press **INSTALL THE A SIDE** under **The release**: the current release, tested on the FM-1. To install a file
    you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases), or the
    [newest build](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc), replaced every time a change goes in and not yet tested on the FM-1), pick it under **A file
    from this computer**. Tessera's
@@ -63,6 +63,20 @@ Soft Wax doesn't start, hold **OCT-** alone while you switch on. The update mode
 lights): connect the USB cable and install again.
 
 Your presets stay when you install a newer Soft Wax.
+
+### The B side
+
+The install page has a second Soft Wax, the **B side**: the same sound, keys, pages and presets, with the screen in
+Tessera's look. Install either over the other at any time. It is a test build, so back up your presets first.
+
+- The page's four knobs are in the corners: a dial for an amount, a box for a choice. The one you turn shows its value on
+  the label.
+- A loud echo is solid in its groove, a fading one striped, then dotted, then a line.
+- On **DUB**, **LINES** and **BASS** a turn opens a picture. DUB's shows a stab and its echoes over two bars, LINES' the
+  last bar of each line, BASS's the notes.
+- **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, MOSAIC. MOSAIC gives each line its own colour; it takes DUB BLUE's place.
+
+The pictures in this guide are the A side's.
 
 ## First five minutes
 

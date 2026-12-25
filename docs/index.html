@@ -131,7 +131,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 <div class="hero">
   <img id="logo" class="pix logo" src="img/logo.svg" width="240" height="240" alt="Soft Wax: a worn record drawn in one brush stroke">
   <div>
-    <span class="etch" id="side">SW-382 A</span>
+    <span class="etch">SW-382</span>
     <h1 class="px">SOFT<br>WAX</h1>
     <p class="lede">Dub chords and a four-line delay for the M-VAVE FM-1.</p>
     <div class="btns">
@@ -242,7 +242,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 
 <footer>
   <div class="credit"><img class="rider" src="img/about-oxherder.png" width="172" height="172" alt="Theo Dainis: a herder playing a flute on the back of an ox, drawn in dither">
-    <div><span class="etch"><span id="side2">SW-382 A</span> · CUT ON TESSERA</span>
+    <div><span class="etch">SW-382 · CUT ON TESSERA</span>
     Made by Theo Dainis and Claude.<br>Built on <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform. GPL-3.0.
     <p style="max-width:44ch;margin:16px 0 0">The four routable lines borrow the idea of Xaoc Devices' Samarkanda. The name is a nod to Hard Wax in Berlin, with no connection to it. The soft is for software.</p></div></div>
 </footer>
@@ -308,9 +308,8 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
     const src = root.className === "night" ? "img/oxherder-night.png" : "img/logo.svg";
     if (!logo.src.endsWith(src)) logo.src = src;
-    /* day shows side A, night turns the record over to side B */
-    for (const id of ["side", "side2"]) document.getElementById(id).textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";
-    logo.alt = root.className === "night" ? "Soft Wax, side B: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
+    /* night turns the record over to the oxherder (not "side B": that is the other build, on the install page) */
+    logo.alt = root.className === "night" ? "Soft Wax by night: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
   };
   named();
   /* fetch the other side once the page is in, so turning the record over is instant */
