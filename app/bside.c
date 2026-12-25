@@ -77,7 +77,7 @@ static int strcmp_(const char *a, const char *b) { while (*a && *a == *b) { a++;
 static const char *const WB_SHORT[][2] = {
     {"SYNCED", "SYNC"}, {"NORMAL", "NORM"}, {"REVERSE", "REV"}, {"HOLD+R", "H+R"}, {"BURN+R", "B+R"}, {"HOLD+P", "H+P"}, {"BURN+P", "B+P"},
     {"CASCADE", "CASC"}, {"ADRIFT", "DRIFT"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
-    {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "LOAD"}, {"LOCKED", "LOCK"},
+    {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "DONE"}, {"LOCKED", "LOCK"},
     {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
 static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
 {
@@ -242,6 +242,7 @@ static void wb_label(const Record *r, uint32_t pos, float ang)
         }
         return;
     }
+    if (r->corner[3][0] && sw_word(fm1_ms)) return;      /* (wb_word's to come: no half letters round it) */
     str_cpy(a, r->label, 16);                            /* the chord: six letters at most (C#7sus4: C#7sus) */
     x = (int)str_len(a); if (x > 5 && a[x - 1] == '4' && a[x - 2] == 's') a[x - 1] = 0;
     str_cpy(b, r->corner_inv ? "REC" : r->tempo, 6);
@@ -369,6 +370,27 @@ static void wb_word(const Record *r)                    /* what just happened (U
 }
 
 /* ---- the setup pages: Tessera's own layout ---- */
+/* PRESETS: what LOAD or SAVE just did. Its box flashes three times when it is done (or refused), and the foot says it whole:
+ * a box holds four letters, and LOAD there is a label, not a load */
+static int wb_pr_on(void) { return sw_page == PG_PRESETS && pr_msg && fm1_ms - pr_msg_ms < 1500u; }
+static int wb_pr_box(void) { return pr_msg == PM_SURE || pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LATER || pr_msg == PM_LOCKED ? 2 : 1; }
+static int wb_pr_lit(void)                              /* the flash: 160 ms on, 160 ms off; then lit. Asking or waiting: steady */
+{
+    const uint32_t t = fm1_ms - pr_msg_ms;
+    return pr_msg == PM_SURE || pr_msg == PM_ATBAR || pr_msg == PM_LATER || t >= 960u || !(t / 160u & 1u);
+}
+static void wb_pr_say(char *d)                          /* twenty letters at most */
+{
+    static const char *const S[] = {"", "LOADED ", "NOT LOADED: FAILED", "", "SAVED IN ", "NOT SAVED: FAILED", "SAVES ON STOP", "EMPTY: INIT", "LOADS ON THE BAR", "AS SAVED", "YOUR EDITS",
+                                    "LOCKED: SAVE IN 1-7", "NOTHING TO COMPARE"};
+    const uint32_t k = pr_msg_slot;
+    uint32_t n;
+    str_cpy(d, pr_msg == PM_SURE ? pr_used >> k & 1u ? "AGAIN: REPLACE " : "AGAIN: SAVE IN " : S[pr_msg], 21);
+    if (pr_msg != PM_LOADED && pr_msg != PM_SAVED && pr_msg != PM_SURE) return;
+    n = str_len(d);
+    d[n] = (char)(k < PR_SLOTS ? '1' + k : 'A' + k - PR_SLOTS); d[n + 1u] = 0;
+    if (k >= PR_SLOTS) { d[n + 1u] = ' '; str_cpy(d + n + 2u, SOUNDS[(k - PR_SLOTS) % SOUNDS_N].name, 10); }
+}
 static void wb_knobs(const Record *r)                   /* the row of four: rows 12 .. 46 */
 {
     char v[4][16];
@@ -390,7 +412,7 @@ static void wb_knobs(const Record *r)                   /* the row of four: rows
     if (x[3] + w[3] > 120) x[3] = 120 - w[3];
     for (i = 2; i >= 0; i--) if (r->k_label[i][0] && r->k_label[i + 1][0] && x[i] + w[i] + 2 > x[i + 1]) x[i] = x[i + 1] - 2 - w[i];
     for (i = 0; i < 4; i++) {
-        const int on = r->k_mark == i + 1;
+        const int on = wb_pr_on() && wb_pr_box() == i ? wb_pr_lit() : r->k_mark == i + 1;
         if (!r->k_label[i][0]) continue;
         wb_text(15 + 30 * i - wb_tw(r->k_label[i]) / 2, 12, r->k_label[i], on ? WB_INK : WB_DIM);
         if (r->k_list[i]) {
@@ -421,9 +443,22 @@ static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRES
         const int y = top + step * i;
         if (!r->b_line[i][0]) continue;
         if (i == r->b_sel) { wb_box(6, y - 2, 108, 11, WB_INK); wb_text(10, y, r->b_line[i], WB_BG); } else wb_text(10, y, r->b_line[i], WB_INK);
+        if (!r->b_inv && sw_page == PG_PRESETS) {        /* the one last loaded or saved: LOADED, or EDITED since */
+            const char *s = pr_slot_state(r->b_line[i][0] >= 'A' ? (uint32_t)(r->b_line[i][0] - 'A') + PR_SLOTS : (uint32_t)(r->b_line[i][0] - '1'));
+            if (s[0]) wb_text(112 - wb_tw(s + 1), y, s + 1, i == r->b_sel ? WB_BG : WB_INK);
+        }
     }
     wb_box(0, 109, 120, 1, WB_INK);
-    wb_text(2, 112, r->b_foot, WB_DIM);
+    if (!r->b_inv && wb_pr_on()) {
+        char s[24];
+        wb_pr_say(s);
+        if (wb_pr_lit()) wb_box(0, 109, 120, 11, WB_INK);
+        wb_text(WB_C - wb_tw(s) / 2, 111, s, wb_pr_lit() ? WB_BG : WB_INK);
+    } else if (!r->b_inv && sw_page == PG_PRESETS && pr_pend >= 0) {   /* a save waiting: until it is in */
+        char s[20] = "1 SAVES ON STOP";
+        s[0] = (char)('1' + pr_pend);
+        wb_text(2, 112, s, WB_INK);
+    } else wb_text(2, 112, r->b_foot, WB_DIM);
 }
 static void wb_card(const Record *r)                    /* the help cards, ABOUT, its code, its pictures */
 {

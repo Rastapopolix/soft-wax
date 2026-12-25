@@ -38,6 +38,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/bside_test
 	WAX_B=1 python3 tests/app_host.py tests/bside_ui_test.c build/bside_ui_test
 	./build/bside_ui_test
+	WAX_B=1 python3 tests/app_host.py tests/bside_presets_test.c build/bside_presets_test
+	./build/bside_presets_test
 	python3 tests/app_host.py tests/look_test.c build/look_a
 	WAX_B=1 python3 tests/app_host.py tests/look_test.c build/look_b
 	sh tests/look_test.sh

@@ -76,6 +76,8 @@ Tessera's look. Install either over the other at any time. It is a test build, s
   knob's full name.
 - On **ECHO**, **LINES** and **BASS** a turn opens a picture. ECHO's shows a stab and its echoes over two bars, as ROUTE feeds
   the lines; LINES' the last bar of each line; BASS's the notes. DUB, the page to ride, keeps the record.
+- On **PRESETS**, LOAD's or SAVE's box flashes three times when it is done, and the bottom line says it whole: `LOADED 3`,
+  `SAVED IN 3`, `NOT SAVED: FAILED`. The preset last loaded or saved has `LOADED` on its line, or `EDITED` once you change it.
 - **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC. MOSAIC gives each line its own colour.
 
 The pictures in this guide are the A side's.
@@ -907,7 +909,7 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 | --- | --- | --- |
 | 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). The one you last loaded or saved reads `LOADED`, or `EDITED` once you've changed anything since. |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). On an `EMPTY` slot: INIT, every setting as at power-on (`INIT`), the quick way to start clean. UNDO (SAVE + OCT-) brings back what you had. Turned **left**: COMPARE, the sound as you loaded or last saved it (`SAVED`); left again, yours back (`EDITED`). While PLAY runs, PRESET LOAD (GLO: LANE) sets when it comes in: `AT BAR` while it waits. |
-| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. |
+| 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. Once it is written it says `SAVED` and the slot's number, on any page. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. **RESUME**: the sound as you left it, changes you never saved included. Soft Wax keeps a copy of it on its own, apart from your seven slots, once PLAY has been stopped and nothing has changed for 10 seconds (writing stops the sound for a moment, so never while it plays): changes made while playing and the power cut before you stop are lost. At power-on PRESET shows the slot you last loaded as `EDITED`, so COMPARE still plays it as saved; your slots are never written by RESUME. |
 
 - **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING

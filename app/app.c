@@ -1441,9 +1441,10 @@ static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's tu
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 static const char *pr_slot_state(uint32_t k);           /* (presets.c: " LOADED" or " EDITED" for the one loaded, else "") */
-enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
+enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED, PM_LOCKED, PM_NOCMP };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
+static uint8_t pr_msg_slot;                             /* the slot (or built-in sound) the message is about: one that waited may not be the one shown */
 static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
 static const char *sw_knob_short(uint32_t i);
@@ -1538,7 +1539,9 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
     case K_PR_MODE: n = PX_NAME[k < PX_MODES ? k : 0u]; break;
     case K_PR_SLOT:                                     /* (used or empty: on the label); the one loaded: LOADED, or EDITED since */
         if (k >= PR_SLOTS) { v[0] = (char)('A' + k - PR_SLOTS); v[1] = 0; } else fmt_int(v, (int32_t)k + 1);
+#if !WAX_B                                              /* (the B side: on the slot's own line, wb_list; the box holds a number) */
         str_cpy(v + str_len(v), pr_slot_state(k), 8);
+#endif
         return;
     case K_PR_LOAD: case K_PR_SAVE: {
         uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
@@ -1942,11 +1945,16 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 #endif
     REC.knobs_on = 1; REC.k_outline = 1;
 }
+static int pr_away(uint32_t now)                        /* a save or load that waited (ON STOP, AT BAR), done with PRESETS left: a word where you are */
+{
+    return sw_page != PG_PRESETS && now - pr_msg_ms < 1500u && (pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LOADED || pr_msg == PM_NOLOAD);
+}
 static int sw_word(uint32_t now)                        /* a word in the record's corner for a moment (UNDO, DICE, INIT, the look ..) */
 {
     const uint32_t at[7] = {un_shown, km_ms, sw_init_ms, dc_ms, bs_roll_ms, sw_look_ms, sw_ptime_ms};
     uint32_t i;
     for (i = 0; i < 7u; i++) if (at[i] && now - at[i] < 1500u) return 1;
+    if (pr_away(now)) return 1;
 #if MELODEE_USB_HOST
     if (uh_said_ms && now - uh_said_ms < 2000u) return 1;
 #endif
@@ -2169,6 +2177,13 @@ static void sw_draw(void)
         dr_now(&ds); ds.bank = (uint8_t)bank;
         if (REC.drums_on) for (st = 0; st < 16u; st++) REC.dhit[st] = (uint8_t)dr_hits(&ds, st);
         bs_show();                                      /* BASS: the bar's notes as arcs, only there */
+    }
+    if (!REC.corner[3][0] && pr_away(fm1_ms)) {
+        str_cpy(REC.corner[3], pr_msg == PM_SAVED ? "SAVED " : pr_msg == PM_LOADED ? "LOADED " : pr_msg == PM_FAILED ? "NOT SAVED" : "NO LOAD", 10);
+        if (pr_msg == PM_SAVED || pr_msg == PM_LOADED) {
+            const uint32_t n = str_len(REC.corner[3]);
+            REC.corner[3][n] = (char)(pr_msg_slot < PR_SLOTS ? '1' + pr_msg_slot : 'A' + pr_msg_slot - PR_SLOTS); REC.corner[3][n + 1u] = 0;
+        }
     }
     if (sw_look_ms && fm1_ms - sw_look_ms < 1500u) {    /* the look just picked: NIGHT or DAY, and NIGHT's pressing */
         str_cpy(REC.corner[3], sw_day ? "DAY" : "NIGHT", 8); REC.corner_inv = 0;
