@@ -84,7 +84,7 @@ int main(int argc, char **argv)
             if (k == K_PR_LOAD || k == K_PR_SAVE || k == K_LP_CLEAR || k == K_BS_MODE) v = K_MAX[k];
             sw_page = p; if (k != K_PR_LOAD && k != K_PR_SAVE && k != K_LP_CLEAR) knob[k] = (uint8_t)v;
             snprintf(where, 40, "%s", PAGE_NAME[p]);
-            draw(0, 0); sw_page = p; draw(sw_is_setup(p) ? 0 : sw_knob_name(k), k + 1u);
+            draw(0, 0); sw_page = p; draw(sw_is_setup(p) || p == PG_STEPS || p == PG_BSTEPS ? 0 : sw_knob_name(k), k + 1u);
         }
         knob[k] = def[k];
     }
@@ -114,6 +114,26 @@ int main(int argc, char **argv)
         if (moved != 1 || knob[k] == was[k] || REC.k_mark != j + 1u || wb_page != p || strcmp(REC.k_tabs[REC.k_tab_on], sw_knob_name(k)) || strcmp(REC.k_label[j], sw_knob_short(k))) bad(6, sw_knob_name(k), REC.k_tabs[REC.k_tab_on]);
         memcpy(knob, was, sizeof was);
     }
+    /* at rest, whatever was up before (another page's dials, a macro's): this page's own four in the corners, its name at the foot */
+    for (uint32_t p = 0; p <= PG_PRESETS; p++) for (uint32_t m = 0; m < 2u; m++) {
+        if (p == PG_STEPS || p == PG_BSTEPS) continue;  /* (their dials never go: below) */
+        sw_page = m ? p : (p + 7u) % PG_PRESETS; sw_turned = sw_page * 4u + 1u; sw_turned_ms = fm1_ms; frames(3);
+        if (m) { fm1_in.notes = 1u << 17; frames(20); fm1_in.notes = 0; frames(4); }
+        sw_page = p; snprintf(where, 40, "%s at rest", PAGE_NAME[p]); draw(PAGE_NAME[p], 0);
+        if (REC.knobs_on || REC.big) { bad(6, "not at rest", ""); continue; }
+        for (uint32_t j = 0; j < 4u; j++) if (strcmp(REC.k_label[j], sw_knob_short(p * 4u + j))) bad(6, sw_knob_short(p * 4u + j), REC.k_label[j]);
+        { uint32_t n = 0, at = 0, b; for (b = 0; b < PB_COUNT && !at; b++) if ((at = pb_at(b, p)) != 0u) while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
+          if (at && (wb_marks != n || wb_mark != at)) bad(6, PAGE_NAME[p], "the marks for its button's pages"); }
+    }
+    /* STEPS, BSTEP: PLACE turned, its name; a moment later the page's, with all four labels */
+    for (uint32_t q = 0; q < 2u; q++) {
+        const uint32_t p = q ? PG_BSTEPS : PG_STEPS; int low = 0;
+        sw_page = p; sw_turned = 0; sw_turned_ms = 0; frames(20); snprintf(where, 40, "%s", PAGE_NAME[p]);
+        fm1_in.enc_steps[2] += 1; frames(6); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(sw_knob_name(p * 4u));
+        frames(120); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(PAGE_NAME[p]);
+        for (int i = 0; i < nw; i++) low += !strcmp(W[i].s, sw_knob_short(p * 4u + 2u)) || !strcmp(W[i].s, sw_knob_short(p * 4u + 3u));
+        if (low != 2) bad(6, "its lower labels", "gone");
+    }
     /* a page button held: its list, each page lit; and the pages opened by it, one press each */
     for (uint32_t b = 0; b < PB_COUNT; b++) {
         fm1_in.buttons |= 1u << PB_ID[b]; fm1_in.pressed |= 1u << PB_ID[b]; frames(30); fm1_in.enc_steps[0] -= 14; frames(4);
@@ -139,6 +159,14 @@ int main(int argc, char **argv)
         if (k < K_COUNT ? !help_knob(k) : !help_key(k - K_COUNT)) { snprintf(where, 40, "a card"); bad(6, REC.h_title, "does not fit"); }
         for (uint32_t c = 0; c < hp_cards; c++) { hp_card = c; if (k < K_COUNT) help_knob(k); else help_key(k - K_COUNT); static uint16_t px[240 * 240]; REC.help = 1; snprintf(where, 40, "%s, its card", REC.h_title); nw = 0; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; look(0); REC.help = 0; }
     }
+    /* the looks: SAVE + GLO round all six; the vinyls the A side's; MOSAIC kept in a byte the A side reads as NIGHT */
+    { static const char *const L[6] = {"NIGHT", "DAY", "OXBLOOD", "BOTTLE", "DUB BLUE", "MOSAIC"}; static uint8_t im[PR_LEN];
+      sw_day = sw_vinyl = 0; snprintf(where, 40, "the looks");
+      for (int i = 1; i < 7; i++) {
+        fm1_in.buttons |= 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; frames(2); fm1_in.buttons |= 1u << SW_BTN_LOOK; fm1_in.pressed |= 1u << SW_BTN_LOOK; frames(3); fm1_in.buttons = 0; fm1_in.released |= 1u << SW_BTN_SAVE | 1u << SW_BTN_LOOK; frames(2);
+        const char *n = sw_day ? "DAY" : sw_vinyl ? VINYL_NAME[sw_vinyl] : "NIGHT"; if (strcmp(n, L[i % 6])) bad(6, L[i % 6], n);
+        pr_seal(im); if ((im[14] & 7u) != (i == 5 ? 7u : i == 6 ? 0u : i == 1 ? 1u : (unsigned)(i - 1) << 1)) bad(6, n, "not kept right"); if (sw_vinyl == 4u && ((knob[K_PR_MODE] & 3u) != ((im[14] >> 3) & 3u))) bad(6, n, "spills into PRESET LOAD");
+      } }
     if (verbose) { for (int i = 0; i < nc; i++) printf("  cut: %-12s > %s\n", C[i][0], C[i][1]); for (int i = 0; i < nf; i++) printf("  %s\n", F[i]); }
     for (int i = 0; i < 8; i++) if (kinds[i]) printf("  %4d x %s\n", kinds[i], KIND[i]);
     printf("bside_ui_test: %d pictures, %d words shortened, %d wrong\n", pics, nc, nf);

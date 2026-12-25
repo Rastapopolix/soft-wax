@@ -504,7 +504,7 @@ static int pr_write(uint8_t *im)                        /* the sector, verified;
 static void pr_seal(uint8_t *im)                        /* the header and the log, for a write */
 {
     pr_w32(im, PR_MAGIC); pr_w32(im + 4, pr_r32(im + 4) + 1u);
-    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)(sw_day | sw_vinyl << 1 | (knob[K_PR_MODE] & 3u) << 3 | (sw_ptime + 1u) << 5);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4; PAGE TIME 5, 6: not read by 1.0) */
+    im[12] = pr_start; im[13] = pr_last; im[14] = (uint8_t)((sw_vinyl > 3u && !sw_day ? 7u : sw_day | (sw_vinyl & 3u) << 1) | (knob[K_PR_MODE] & 3u) << 3 | (sw_ptime + 1u) << 5);   /* (older builds: 1 = DAY; PRESET LOAD in bits 3, 4; PAGE TIME 5, 6: not read by 1.0) */
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_MO + i] = (uint8_t)(knob[PR_MK[i]] + 1u); for (i = 0; i < 10u; i++) pr_mk[i] = knob[PR_MK[i]]; }
     im[PR_MP] = (uint8_t)(1u + knob[K_MP_BASS] * MP_N + knob[K_MP_PAD]);
     im[PR_MP + 1u] = (uint8_t)(knob[K_MP_BCH] | knob[K_MP_PCH] << 4);
@@ -573,7 +573,8 @@ static void pr_boot(void)
     if (!pr_read(PR_MAIN, im)) return;                  /* nothing saved yet (or torn) */
     pr_at = PR_MAIN;
     {   uint32_t b = im[14] == 0xFFu ? 0u : im[14];     /* (the look; PRESET LOAD: bits 3, 4, 0 in an image from before it) */
-        sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : 0u; knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
+        sw_day = (b & 7u) == 1u; sw_vinyl = !(b & 1u) ? (uint8_t)(((b >> 1) & 3u) % VINYLS) : (b & 7u) == 7u && VINYLS > 4u ? 4u : 0u;   /* (7: the B side's MOSAIC) */
+        knob[K_PR_MODE] = (uint8_t)((b >> 3) & 3u);
         if ((b >> 5) & 3u) sw_ptime = (uint8_t)(((b >> 5) & 3u) - 1u);   /* (0: an image from before it) */
     }
     pr_start = im[12] > 2u ? 1u : im[12]; pr_last = im[13] < PR_SLOTS ? im[13] : 0u;   /* (2: RESUME; an older build reads it as LAST) */
@@ -593,7 +594,8 @@ static void pr_boot(void)
         else if ((v & 0xFEu) == 0x10u) pr_start = (uint8_t)(v & 1u);
         else if (v == 0x12u) pr_start = 2u;             /* POWER ON RESUME (older builds: not read) */
         else if ((v & 0xFEu) == 0x20u) sw_day = (uint8_t)(v & 1u);
-        else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);   /* (VINYLS: 4) */
+        else if ((v & 0xFCu) == 0x30u) sw_vinyl = (uint8_t)(v & 3u);
+        else if (v == 0x37u && VINYLS > 4u) sw_vinyl = 4u;   /* (the B side's MOSAIC; the A side: not read) */
         else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME (1.0: not read) */
         else if ((v & 0xFCu) == 0x14u) knob[K_PR_MODE] = (uint8_t)(v & 3u);   /* PRESET LOAD (older builds: not read) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */

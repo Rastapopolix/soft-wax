@@ -72,9 +72,11 @@ Tessera's look. Install either over the other at any time. It is a test build, s
 - The page's four knobs are in the corners: a dial for an amount, a box for a choice. The one you turn shows its value on
   the label.
 - A loud echo is solid in its groove, a fading one striped, then dotted, then a line.
-- On **DUB**, **LINES** and **BASS** a turn opens a picture. DUB's shows a stab and its echoes over two bars, LINES' the
-  last bar of each line, BASS's the notes.
-- **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, MOSAIC. MOSAIC gives each line its own colour; it takes DUB BLUE's place.
+- At the bottom: the page's name, over it a mark for each page its button has, this one longer. While you turn a knob, that
+  knob's full name.
+- On **ECHO**, **LINES** and **BASS** a turn opens a picture. ECHO's shows a stab and its echoes over two bars, as ROUTE feeds
+  the lines; LINES' the last bar of each line; BASS's the notes. DUB, the page to ride, keeps the record.
+- **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC. MOSAIC gives each line its own colour.
 
 The pictures in this guide are the A side's.
 
