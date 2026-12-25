@@ -1326,7 +1326,12 @@ static uint8_t sw_day;                                  /* DAY: black on paper; 
 /* VINYL (NIGHT only): the record pressed in a colour, a third tone; its label, the needle and every word stay paper */
 #define VINYLS 4u
 static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214)};
+#if WAX_B
+#define WB_MOSAIC 3u                                    /* (the B side: MOSAIC, an ink a line, where the A side has DUB BLUE) */
+static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "MOSAIC"};
+#else
 static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
+#endif
 static uint8_t sw_vinyl;
 /* PAGE TIME (SAVE + SEL; the device's, as the look): how long a page's four dials stay up after the last turn, before the
  * record alone again (a viewer of the 1.0 video gave up reading them, 2026-12-24). STAY: until it is changed back */
@@ -1938,6 +1943,9 @@ static int sw_word(uint32_t now)                        /* a word in the record'
 #endif
     return REC.purge != 0;
 }
+#if WAX_B
+#include "bside.c"                                      /* the B side's screen, in rec_strip's place */
+#endif
 static void sw_draw(void)
 {
     uint32_t now = fm1_ms, t, y, cpu = sw_cpu_peak_q8 * 100u >> 8;
@@ -2109,6 +2117,10 @@ static void sw_draw(void)
             REC.k_map[j][n++] = ' ';
             sw_val_text(k, v); v[7] = 0;
             str_cpy(REC.k_map[j] + n, v, 8);
+#if WAX_B
+            str_cpy(REC.k_label[j], sw_knob_short(k), 8); str_cpy(REC.k_val[j], v, 10); REC.k_list[j] = (uint8_t)sw_is_list(k);
+            sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);   /* (its corners: dials, always) */
+#endif
         }
     }
 #if MELODEE_USB_HOST
@@ -2149,7 +2161,11 @@ static void sw_draw(void)
     }
     for (y = 0; y < 240u; y += 120u) {                  /* two strips: the canvas holds 240 x 124 */
         cv_begin(240, 120, T_BG);
+#if WAX_B
+        wb_strip(&REC, cv_px, (int)y);
+#else
         rec_strip(&REC, cv_px, (int)y, 120, swap16(T_THEME), swap16(T_BG), sw_frames);
+#endif
         cv_blit(0, y);
     }
     sw_frames++;
