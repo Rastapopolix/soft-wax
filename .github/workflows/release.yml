@@ -2,7 +2,7 @@ name: Release
 
 # A release of Soft Wax: push a tag vX.Y (v1.0, v1.1, v1.0.1; v1.1-rc1 for a release candidate). This builds the
 # package with tessera/tools/build.py --release X.Y (version string vX.Y; the identity stays app.json's FM-1_382, so
-# the installers take it as Soft Wax), shows "X.Y BUILD n" at power-on, on ABOUT and on PRESETS, and publishes a GitHub
+# the installers take it as Soft Wax), shows "X.Y BUILD n" (X.Y.Z: "X.Y.Z BLD n") at power-on, on ABOUT and on PRESETS, and publishes a GitHub
 # release with the package, the app, SHA256SUMS and the licence files. A plain vX.Y is a full release (not a
 # pre-release), so it becomes the repository's latest release and the Firmware Hub and other lists take it; a
 # -suffix one is a pre-release. Then the site is rebuilt, and the install page offers the release first.
@@ -65,7 +65,8 @@ jobs:
           git fetch -q origin main
           n=$(git rev-list --count --first-parent "$(git merge-base origin/main HEAD)")
           up=$(echo "$V" | tr a-z A-Z)
-          printf '#define SW_BUILD "%s BUILD %s"\n' "$up" "$n" > app/build_number.h
+          case "$V" in *.*.*) word=BLD ;; *) word=BUILD ;; esac   # (1.2.1: shorter, so it stays on the PRESETS label)
+          printf '#define SW_BUILD "%s %s %s"\n' "$up" "$word" "$n" > app/build_number.h
           cat app/build_number.h
           echo "number=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5

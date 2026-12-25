@@ -28,7 +28,7 @@ This guide is for **Soft Wax 1.2.1** and the newer builds after it. Save a sound
 [preset](#presets), or set POWER ON to RESUME: otherwise settings you haven't saved are gone when you switch off.
 
 **Which build you have:** every build is numbered, one up at every change. The number is in the corner of the
-power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label: `1.2.1 BUILD` and its
+power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label: `1.2.1 BLD` and its
 number for the release, or `BUILD` and a higher number for a newer test build. The install page shows both. Give the number when you report
 something.
 
