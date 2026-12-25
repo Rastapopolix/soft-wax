@@ -286,8 +286,8 @@ int main(int argc, char **argv)
             r[11] = 0; r[12] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE, r, 16);
             BOOT(ok(knob[K_LV_CHORD] == 0, "1.1's: CHORD CC OFF kept as OFF"));
             memset(C->nor + PR_MORE + 16, 0xFF, 16); memset(r, 0, sizeof r); r[0] = 0x5Cu;   /* (1.1: CROW's eight) */
-            r[1] = CW_KICK; r[2] = CW_N; r[7] = CI_STAB; r[9] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
-            BOOT(ok(knob[K_CW_OUT1] == CW_KICK && knob[K_CW_OUT2] == 0 && knob[K_CW_JF] == CI_STAB, "CROW's record: read, one it doesn't know OFF"));
+            r[1] = CW_KICK; r[2] = CW_N; r[7] = CI_STAB; r[8] = CI_PAD; r[9] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
+            BOOT(ok(knob[K_CW_OUT1] == CW_KICK && knob[K_CW_OUT2] == 0 && knob[K_CW_JF] == CI_STAB && knob[K_CW_WS] == CI_PAD, "CROW's record: read, one it doesn't know OFF"));
             BOOT(ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "1.1's CROW record: the octaves as played"));
             r[10] = 4; r[11] = 9; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
             BOOT(ok(knob[K_CW_JFOCT] == 3 && knob[K_CW_WSOCT] == 2, "1.2's: read, one out of range as played"));

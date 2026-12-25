@@ -109,6 +109,7 @@ static void crow_in(const uint8_t *b, uint32_t n)       /* TIMER5: crow's text a
  * REV): crow streams the input 50 times a second, 0 .. 5 V as the link's 0 .. 127 (a key action at 2.5 V, as 64).
  * JF and W/ (CROW 2): the stab's chord (each note) or the bass played on Just Friends (synth mode) or W/ synth (its AR
  * mode), plucked: play_note(pitch, level), 1 V an octave from C3, the velocity as 0 .. 5 V; no note-offs.
+ * PAD: the pad's chord held there instead (cw_pads), each note a voice of its own, let go at level 0 (JF's SUSTAIN; W/ gated).
  * JF OCTAVE and W/ OCTAVE (CROW 3) move those notes by -2 .. +2 octaves, from the next note on; no set-up again.
  * Nothing goes to crow while all eight (CROW, CROW 2) are OFF. A change of any, or crow plugged in, sends crow.reset() (crow's own
  * script stops) and then each output's and input's set-up and the ii modes, a line a block; events wait meanwhile. */
@@ -121,6 +122,7 @@ static struct {
     uint8_t ii_m[CW_II], ii_n[CW_II], ii_v[CW_II];      /* the ii notes waiting: module (0 JF, 1 W/), note, level */
     volatile uint8_t ii_w;                              /* (written by the events) */
     uint8_t ii_r;
+    uint8_t pt[2][6], pc[2][6], pn[2];                  /* PAD on JF, W/: each voice's note wanted and sent (+ CW_PB; 0: none), the next voice */
     uint8_t in_v[2], in_seq[2], in_high;                /* each input's last value applied (+ 1: 0 none), the count heard, a key's state */
 } cx SW_POOL;
 #define CW_NONE (-32768)
@@ -162,7 +164,7 @@ static uint32_t cw_key(void)                            /* the settings as one n
     uint32_t k = 0, i;
     for (i = 0; i < 8u; i++) k = k * 31u + sw_kv[K_CW_OUT1 + i];
     for (i = 0; i < 8u && !sw_kv[K_CW_OUT1 + i]; i++) {}
-    return i < 8u ? k | 1u : 0u;
+    return i < 8u ? (k ? k : 1u) : 0u;                  /* (k | 1 in 1.1: W/ from OFF to STAB could pass for no change) */
 }
 static int cw_setup(uint32_t step)                      /* the set-up's line step (1 ..): 0 no room yet */
 {
@@ -181,7 +183,7 @@ static int cw_setup(uint32_t step)                      /* the set-up's line ste
         return cw_line(b, cw_s(d, sw_kv[K_CW_IN1 + o] ? "].mode('stream',0.02)" : "].mode('none')"));
     }
     if (step == 8u) return sw_kv[K_CW_JF] ? cw_line(b, cw_s(b, "ii.pullup(true) ii.jf.mode(1)")) : 1;
-    return sw_kv[K_CW_WS] ? cw_line(b, cw_s(b, "ii.pullup(true) ii.wsyn.ar_mode(1)")) : 1;
+    return sw_kv[K_CW_WS] ? cw_line(b, cw_s(b, sw_kv[K_CW_WS] == CI_PAD ? "ii.pullup(true) ii.wsyn.ar_mode(0)" : "ii.pullup(true) ii.wsyn.ar_mode(1)")) : 1;
 }
 static void cw_input(uint32_t i, uint32_t v)            /* an input's value as a FADERS link's CC value */
 {
@@ -191,10 +193,64 @@ static void cw_input(uint32_t i, uint32_t v)            /* an input's value as a
     else if (t == FD_SPEED) sw_cc_speed = (uint8_t)(v + 1u);
     else if (on != was) (void)mf_key(MC_THROW + t - FD_THROW, on);
 }
+/* PAD on JF or W/: the pad's chord held on the module's voices (JF six, W/ four), as PAD OUT holds it over MIDI: a note
+ * the next chord keeps goes on, one it leaves is let go (its voice at level 0), a new one takes a voice at rest, the one
+ * let go longest ago. PAD NOTES, OCTAVE, PITCH and EVOLVE on, and CROW 3's octave; at 3.5 V (PAD OUT's velocity 90)
+ * whatever PAD LEVEL is; MIXER's PAD mute lets go. What crow has no room for goes next block. */
+#define CW_PB 40                                        /* (a note + this in a byte: -24 .. 151 with the octave) */
+static int cw_pad_on(void) { return uh_crow && (sw_kv[K_CW_JF] == CI_PAD || sw_kv[K_CW_WS] == CI_PAD); }
+static void cw_pad_want(uint32_t m)                     /* module m's voices to the pad's notes now */
+{
+    const uint32_t nv = m ? 4u : 6u;
+    uint8_t w[PAD_NOTES];
+    uint32_t n = 0, i, j, v, k;
+    if (sw_kv[K_CW_JF + m] == CI_PAD && E.pad.keep > 0 && !(mu_on & MU_PAD))
+        for (i = 0; i < (uint32_t)E.pad.nwant && i < (uint32_t)E.pad.max && i < PAD_NOTES; i++) {
+            const float x = E.pad.want[i] + E.pad.shift + 0.5f;
+            if (x < 0.0f || x >= 128.0f) continue;
+            k = (uint32_t)((int32_t)x + 12 * ((int32_t)sw_kv[K_CW_JFOCT + m] - 2) + CW_PB);
+            for (j = 0; j < n && w[j] != k; j++) {}
+            if (j == n) w[n++] = (uint8_t)k;
+        }
+    for (v = 0; v < nv; v++) {                          /* gone: let go */
+        for (j = 0; j < n && w[j] != cx.pt[m][v]; j++) {}
+        if (j == n) cx.pt[m][v] = 0;
+    }
+    for (j = 0; j < n; j++) {                           /* new: a voice at rest, else one let go just now */
+        uint32_t at = nv;
+        for (v = 0; v < nv && cx.pt[m][v] != w[j]; v++) {}
+        if (v < nv) continue;
+        for (i = 0; i < 2u * nv && at == nv; i++) {
+            v = (cx.pn[m] + i) % nv;
+            if (!cx.pt[m][v] && (i >= nv || !cx.pc[m][v])) at = v;
+        }
+        if (at < nv) cx.pt[m][at] = w[j], cx.pn[m] = (uint8_t)((at + 1u) % nv);
+    }
+}
+static int cw_pad_send(void)                            /* the voices' changes, "ii.jf.play_voice(1,0.25,3.5)": 1 all sent */
+{
+    char b[48], *d;
+    uint32_t m, v, t, c;
+    for (m = 0; m < 2u; m++)
+        for (v = 0; v < 6u; v++) {
+            t = cx.pt[m][v]; c = cx.pc[m][v];
+            if (t == c) continue;
+            d = cw_s(b, m ? "ii.wsyn.play_voice(" : "ii.jf.play_voice(");
+            *d++ = (char)('1' + v); *d++ = ',';
+            d = cw_volts(d, cw_mv((int32_t)(t ? t : c) - CW_PB));   /* (let go: at the pitch it had) */
+            if (!cw_line(b, cw_s(d, t ? ",3.5)" : ",0)"))) return 0;
+            cx.pc[m][v] = (uint8_t)t;
+        }
+    return 1;
+}
 static void cw_tick(void)                               /* each audio block (mo_block) */
 {
     char b[48], *d;
     uint32_t key = cw_key(), o, i;
+    if (uh_crow && key != cx.key) {                     /* (PAD's held notes let go before a set-up, or all OFF; kept in mind while no crow is there) */
+        memset(cx.pt, 0, sizeof cx.pt);
+        if (!cw_pad_send()) return;
+    }
     if (!uh_crow || !key) {                             /* (none, or nothing to send: the set-up again when it comes) */
         cx.key = 0; cx.cfg = 0;
         for (o = 0; o < 4u; o++) cx.trig[o] = 0, cx.sent[o] = CW_NONE;
@@ -226,6 +282,8 @@ static void cw_tick(void)                               /* each audio block (mo_
         if (!cw_line(b, cw_s(d, ")"))) break;
         cx.ii_r++;
     }
+    cw_pad_want(0); cw_pad_want(1);
+    (void)cw_pad_send();
     for (i = 0; i < 2u; i++)                            /* the inputs: a new value on to its target */
         if (sw_kv[K_CW_IN1 + i] && cw.in_seq[i] != cx.in_seq[i]) {   /* (only a value crow sent: not 0 V before it) */
             int32_t mv = cw.in_mv[i], v = mv <= 0 ? 0 : mv >= 5000 ? 127 : (mv * 127 + 2500) / 5000;

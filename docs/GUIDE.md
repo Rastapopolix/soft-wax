@@ -1120,9 +1120,14 @@ in with one set, resets crow, which stops its script.
 | --- | --- | --- |
 | CROW 1-4 | OUT 1-4 | What each of crow's outputs sends. **OFF**; a 10 ms pulse of 5 V at each **CLOCK** sixteenth, **BEAT**, **BAR** line (while PLAY runs), each **KICK**, **SNARE**, **HATS** or **PERC** hit, each **STAB**, each bass note (**B TRIG**); or a pitch at 1 V an octave, 0 V at C3: the stab's **ROOT**, the **BASS** note. The drums, stabs and bass count whether they play from Soft Wax or go out over MIDI (a muted STAB sends no pulse). |
 | CROW 2 1-2 | IN 1, IN 2 | What each of crow's inputs moves: **OFF**, or anything a FADERS link can set (the same list: a setting, or **SPEED**, **THROW**, **HOLD**, **REV**). 0 to 5 V is the setting's whole range; a key action switches on at 2.5 V and off below. crow reads the input 50 times a second. |
-| CROW 2 3 | JF | What **Just Friends** plays, in its synth mode: **OFF**, the **STAB**'s chord (each note) or the **BASS**. Plucked: each note at its velocity, no note-off, so set JF's TIME and RAMP for the decay. 0 V at C3. |
-| CROW 2 4 | W/ | The same for **W/** synth, in its plucked (AR) mode. |
+| CROW 2 3 | JF | What **Just Friends** plays, in its synth mode: **OFF**, the **STAB**'s chord (each note), the **BASS** or the **PAD**. STAB and BASS are plucked: each note at its velocity, no note-off, so set JF's MODE switch to TRANSIENT, and TIME and RAMP for the decay. PAD is held: see below. 0 V at C3. |
+| CROW 2 4 | W/ | The same for **W/** synth: STAB and BASS in its plucked (AR) mode, PAD gated. |
 | CROW 3 1-2 | JF OCTAVE, W/ OCTAVE | Moves what each module plays by **-2** to **+2** octaves; **0** is as played. From the next note on. crow's own outputs stay where they are. |
+
+**PAD on Just Friends or W/:** the pad's chord, up to four notes, each held on a voice of its own. A note the next chord
+keeps goes on sounding; one it leaves is let go. For Just Friends set the MODE switch to **SUSTAIN**, and TIME for how
+slowly it swells. PAD NOTES, OCTAVE, PITCH and EVOLVE all count. PAD LEVEL doesn't: turn it to OFF to hear the pad from
+the modular alone. The PAD mute lets the notes go, and so do two bars without a stab, as with Soft Wax's own pad.
 
 Kept on the FM-1, not in presets, as the other GLO pages are. Firmware before 1.1 passes these over.
 

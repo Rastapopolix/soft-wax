@@ -282,10 +282,10 @@ static const char *const TH_NAME[TH_COUNT] = {"STAB", "+SNARE", "SNARE", "SPRING
 #define KT_KEY 13u                                      /* KICK TUNE at KEY's root (0: OFF, the kick as made; 1 .. 25: KEY-12 .. KEY+12) */
 #define FD_ACTS 4u                                      /* FADERS' key actions, past the settings (FD_SPEED ..) */
 enum { CW_OFF, CW_CLOCK, CW_BEAT, CW_BAR, CW_KICK, CW_SNARE, CW_HATS, CW_PERC, CW_STAB, CW_BTRIG, CW_ROOT, CW_BASS, CW_N };   /* CROW: an output's (sw_crow.c) */
-enum { CI_OFF, CI_STAB, CI_BASS, CI_N };                /* CROW 2: what JF and W/ play */
+enum { CI_OFF, CI_STAB, CI_BASS, CI_PAD, CI_N };                /* CROW 2: what JF and W/ play */
 static const char *const CW_NAME[CW_N] = {"OFF", "CLOCK", "BEAT", "BAR", "KICK", "SNARE", "HATS", "PERC", "STAB",
                                           "B TRIG", "ROOT", "BASS"};
-static const char *const CI_NAME[CI_N] = {"OFF", "STAB", "BASS"};
+static const char *const CI_NAME[CI_N] = {"OFF", "STAB", "BASS", "PAD"};
 #define FD_SLOTS 32u                                    /* FADERS: CC links (+ the fixed map, MIDI_CC_KNOB) */
 
 enum {
@@ -682,6 +682,8 @@ static int sw_is_list(uint32_t k)
     default: return 0;
     }
 }
+static void cw_boot(void);                              /* (sw_crow.c) */
+static int cw_pad_on(void);                             /* (sw_crow.c: a crow there, JF or W/ on PAD) */
 static uint32_t sw_page, sw_engine_shown = 99u;
 #define PAGE_PERFORM PAGES                              /* the last page: the macros' targets and depths */
 _Static_assert(PAGE_PERFORM == 49, "the page buttons' table (PB_LIST) counts fifty pages");
@@ -1125,7 +1127,7 @@ static void sw_apply(void)
     E.pad.tone = 0.05f * sw_kf[K_PD_TONE];
     if ((int)kv[K_PD_NOTES] + 1 != E.pad.max) { E.pad.max = (int)kv[K_PD_NOTES] + 1; ev_put(EV_PAD_NOTES, 0); }   /* PAD NOTES: 1 .. 4 (picked: root, fifth, the lowest) */
     E.pad.keep_len = (int)(32.0f * sw_step_s * SR);     /* (it lets go two bars after the last stab) */
-    E.pad.track = mp_out(kv[K_MP_PAD]);                /* (PAD OUT MIDI or BOTH: the chord followed at LEVEL OFF too) */
+    E.pad.track = mp_out(kv[K_MP_PAD]) || cw_pad_on(); /* (PAD OUT MIDI or BOTH, JF or W/ on PAD: the chord followed at LEVEL OFF too) */
     if (!mp_own(kv[K_MP_PAD])) E.pad.level = 0.0f;     /* (MIDI alone: Soft Wax's pad silent, its notes still out) */
     E.in_send = 0.05f * sw_kf[K_IN_SEND];               /* USB IN: into the echoes, the reverb; the low cut (0: none) */
     E.in_rev = 0.05f * sw_kf[K_IN_REV];
@@ -1343,7 +1345,7 @@ static void app_boot_splash(void)
 {
     lcd_fill(0, 0, 240, 240, SW_PAPER);                 /* the paper, in both themes; the record is drawn on it in the main loop (boot.c) */
 }
-static void cw_boot(void), cx_boot(void);              /* (sw_crow.c) */
+static void cx_boot(void);                             /* (sw_crow.c) */
 static void app_boot_state(void) { sw_engine_init(); rec_init(); cw_boot(); cx_boot(); }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
@@ -3248,7 +3250,7 @@ static void ev_bar(void)                                /* a bar line, PLAY on: 
         }
     }
     ev_move = (uint8_t)m;
-    if (m != was && E.pad.level > 0.0f) { float f[CHORD_MAX]; pad_retune(&E.pad, f, pd_build(E.chord.root, f)); }
+    if (m != was && (E.pad.level > 0.0f || cw_pad_on())) { float f[CHORD_MAX]; pad_retune(&E.pad, f, pd_build(E.chord.root, f)); }
 }
 static void ev_name(char *v)                            /* PAD EVOLVE's value: the pad's chord, as CHORD names them (M7 minor, MAJ7) */
 {
