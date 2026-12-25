@@ -80,7 +80,11 @@ static const char HELP_SAVE[] = "REC: TAP TEMPO\nPURGE: INIT\nOCT-: UNDO\nGLO: T
 static uint32_t hp_card, hp_cards;
 static uint32_t help_wrap(const char *s)
 {
+#if WAX_B
+    static const uint8_t W[HELP_LINES] = {17, 17, 17, 17, 17, 17, 17};   /* (its card is square, not the disc) */
+#else
     static const uint8_t W[HELP_LINES] = {15, 16, 17, 17, 16, 15, 13};
+#endif
     uint32_t l = 0, n = 0, w, j, c, want;
     for (c = 0; ; c++) {                                /* (twice at most: count the cards, then lay out the one shown) */
         const char *t = s;

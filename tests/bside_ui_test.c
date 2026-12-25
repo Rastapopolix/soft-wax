@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Soft Wax's B side, its words (WAX_B=1): every knob of every page at every value it can have, at rest and turning, as the
+ * screen draws it. Nothing off the screen, over another word or run into it; a box clear of the next and of its own word; a
+ * number never cut to another number; the name at the foot the turned knob's, whole. -v: each word that was shortened. */
+#include <stdio.h>
+#include <sys/mman.h>
+uint32_t sim_room = 0x40000u;
+int sim_erase(uint32_t o) { return 0; }
+int sim_prog(uint32_t o, const uint8_t *p, uint32_t n) { return 0; }
+int sim_read(uint32_t o, uint8_t *p, uint32_t n) { for (uint32_t i = 0; i < n; i++) p[i] = 0xFF; return 0; }
+void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p) {}
+typedef struct { int x, y, w, h; char s[24]; } word_t;
+static word_t W[120]; static int nw, on_;
+static char C[600][2][24]; static int nc, verbose, pics;
+static char F[4000][90]; static int nf; static int kinds[8];
+static const char *KIND[8] = {"off the screen", "over another word", "run together", "boxes touch", "a word against its box", "a number cut to another", "the wrong or a cut name", "past the label's edge"};
+static char where[40];
+static void say(int x, int y, int w, int h, const char *s) { if (on_ && nw < 120 && w > 0) { word_t *t = &W[nw++]; t->x = x; t->y = y; t->w = w; t->h = h; t->s[0] = 0; if (s) { snprintf(t->s, 24, "%s", s); } else t->s[0] = 1, t->s[1] = 0; } }
+static void bad(int k, const char *a, const char *b)
+{
+    char t[90]; snprintf(t, 90, "%s: %s: %s | %s", KIND[k], where, a, b);
+    for (int i = 0; i < nf; i++) if (!strcmp(F[i], t)) return;
+    if (nf < 4000) strcpy(F[nf++], t);
+    kinds[k]++;
+}
+static int number(const char *s) { return (*s >= '0' && *s <= '9') || ((*s == '+' || *s == '-' || *s == '.') && s[1] >= '0' && s[1] <= '9'); }
+static double val(const char *s) { double v = 0, f = 0; int n = *s == '-'; if (*s == '-' || *s == '+') s++; for (; (*s >= '0' && *s <= '9') || *s == '.'; s++) { if (*s == '.') f = 1; else { v = v * 10 + (*s - '0'); if (f) f *= 10; } } if (f > 1) v /= f; return n ? -v : v; }
+static void cut(const char *a, const char *b)
+{
+    if (!on_) return;
+    if (number(a) && strcmp(a, "1 BAR/2")) {   /* (half a bar: BAR/2) */
+        double u = val(a), v = val(b); const char *p = a, *q = b;
+        if (strstr(a, "MS") && strchr(b, 'S') && !strstr(b, "MS")) v *= 1000;
+        while ((*p >= '0' && *p <= '9') || strchr("+-.", *p) && *p) p++; while ((*q >= '0' && *q <= '9') || strchr("+-.", *q) && *q) q++;
+        if (u - v > 5.01 || v - u > 5.01 || (strchr(a, '/') && strcmp(a, b)) || (strchr(a, '%') && !strchr(b, '%') && b[0])) bad(5, a, b);
+    }
+    if (number(a) && !strchr(a, '/')) return;
+    { const char *p = a, *q = b; while (*p == *q && *p) p++, q++; if (*p != *q) { for (int i = 0; i < nc; i++) if (!strcmp(C[i][0], a) && !strcmp(C[i][1], b)) return; if (nc < 600) { snprintf(C[nc][0], 24, "%s", a); snprintf(C[nc++][1], 24, "%s", b); } } }
+}
+static void look(const char *name)                      /* the picture just drawn */
+{
+    int foot = 0;
+    pics++;
+    for (int i = 0; i < nw; i++) {
+        word_t *a = &W[i]; const int box = a->s[0] == 1;
+        if (a->x < 0 || a->y < 0 || a->x + a->w > 120 || a->y + a->h > 120) bad(0, box ? "a box" : a->s, "");
+        if (name && a->y >= 112 && !strcmp(a->s, name)) foot = 1;
+        if (!box && a->y > 45 && a->y + a->h < 75 && a->x + a->w / 2 > 56 && a->x + a->w / 2 < 64 && a->w <= (REC.k_mark ? 29 : 35) && !REC.big && !REC.help && !wb_is_picture(&REC)) {   /* on the label: in its disc */
+            const int X = a->w / 2 + 1, y0 = a->y - 60, y1 = a->y + 6 - 60, Y = (y0 < 0 ? -y0 : y0) > (y1 < 0 ? -y1 : y1) ? y0 : y1;
+            if (X * X + Y * Y > 20 * 20 + 6) bad(7, a->s, "");
+        }
+        if (!box && !a->s[1]) continue;                 /* (a letter on the record) */
+        for (int j = i + 1; j < nw; j++) {
+            word_t *b = &W[j]; const int bb = b->s[0] == 1, gap = a->x < b->x ? b->x - a->x - a->w : a->x - b->x - b->w;
+            if (!bb && !b->s[1]) continue;
+            if (a->y >= b->y + b->h || b->y >= a->y + a->h) continue;
+            if (box && bb) { if (gap < 2) { char q[24]; snprintf(q, 24, "%d+%d, %d+%d", a->x, a->w, b->x, b->w); bad(3, q, ""); } continue; }
+            if (box != bb) {                            /* a box and a word: in it with two cells clear each side, or clear of it */
+                word_t *B = box ? a : b, *t = box ? b : a; const int in = t->x >= B->x && t->x + t->w <= B->x + B->w;
+                if (in ? t->x - B->x < 2 || B->x + B->w - t->x - t->w < 2 : gap < 1) bad(4, t->s, "");
+                continue;
+            }
+            if (gap < 0) { if (strcmp(a->s, b->s)) bad(1, a->s, b->s); }
+            else if (gap < (a->y >= 112 ? wb_is_picture(&REC) ? 5 : 8 : 3)) bad(2, a->s, b->s);
+        }
+    }
+    if (name && !foot) bad(6, name, "");
+}
+static void frames(uint32_t n) { static int32_t out[2 * BLOCK]; while (n--) { fm1_ms += 17; app_frame(fm1_ms); for (int i = 0; i < 24; i++) app_audio_block(out, BLOCK, 0); } }
+static void draw(const char *name, uint32_t turned) { on_ = 0; frames(2); nw = 0; sw_frame_ms = 0; if (turned) { sw_turned = turned; sw_turned_ms = fm1_ms; } else { sw_turned = 0; sw_turned_ms = 0; } on_ = 1; sw_draw(); on_ = 0; look(name); }
+int main(int argc, char **argv)
+{
+    static const uint32_t IO[][2] = {{0x10000u, 0x60000u}, {0x1C00000u, 0x80000u}, {0x1EE0000u, 0x10000u}};
+    static uint8_t def[K_COUNT];
+    verbose = argc > 1;
+    for (int i = 0; i < 3; i++) mmap((void *)(uintptr_t)IO[i][0], IO[i][1], 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; wb_say = say; wb_cut = cut;
+    frames(200);
+    for (uint32_t i = 0; i < K_COUNT; i++) def[i] = knob[i];
+    for (uint32_t p = 0; p < K_COUNT / 4u; p++) for (uint32_t j = 0; j < 4u; j++) {
+        const uint32_t k = p * 4u + j;
+        if (sw_spare(k)) continue;
+        for (uint32_t v = 0; v <= K_MAX[k]; v++) {
+            if (k == K_PR_LOAD || k == K_PR_SAVE || k == K_LP_CLEAR || k == K_BS_MODE) v = K_MAX[k];
+            sw_page = p; if (k != K_PR_LOAD && k != K_PR_SAVE && k != K_LP_CLEAR) knob[k] = (uint8_t)v;
+            snprintf(where, 40, "%s", PAGE_NAME[p]);
+            draw(0, 0); sw_page = p; draw(sw_is_setup(p) ? 0 : sw_knob_name(k), k + 1u);
+        }
+        knob[k] = def[k];
+    }
+    /* values side by side: each page with every knob at its longest */
+    for (uint32_t p = 0; p < K_COUNT / 4u; p++) {
+        for (uint32_t j = 0; j < 4u; j++) { const uint32_t k = p * 4u + j; uint32_t best = 0, at = def[k]; char v[24];
+            if (sw_spare(k) || k == K_PR_LOAD || k == K_PR_SAVE || k == K_LP_CLEAR || k == K_BS_MODE) continue;
+            for (uint32_t x = 0; x <= K_MAX[k]; x++) { sw_kv[k] = knob[k] = (uint8_t)x; sw_val_text(k, v); if (str_len(v) > best) best = str_len(v), at = x; } knob[k] = (uint8_t)at; }
+        sw_page = p; snprintf(where, 40, "%s, long", PAGE_NAME[p]); frames(4); draw(0, 0);
+        for (uint32_t j = 0; j < 4u; j++) if (!sw_spare(p * 4u + j)) { sw_page = p; draw(0, p * 4u + j + 1u); }
+        for (uint32_t j = 0; j < 4u; j++) knob[p * 4u + j] = def[p * 4u + j];
+    }
+    /* the chord on the label: every kind on every root; and on STEPS, where it turns */
+    snprintf(where, 40, "the chord");
+    for (uint32_t c = 0; c < CH_TYPES; c++) for (uint32_t sc = 0; sc < (c == CH_SCALE ? SC_TYPES : 1u); sc++) for (uint32_t r = 48; r < 60; r++) { knob[K_CHORD] = (uint8_t)c; knob[K_SCALE] = (uint8_t)sc; sw_root = r; sw_page = PG_VOICE; draw(0, 0); }
+    knob[K_CHORD] = def[K_CHORD]; knob[K_SCALE] = def[K_SCALE];
+    /* a knob really turned: it alone moves, it is the one marked, on its page, its name at the foot */
+    for (uint32_t p = 0; p < PG_PRESETS; p++) for (uint32_t j = 0; j < 4u; j++) {
+        const uint32_t k = p * 4u + j; uint8_t was[K_COUNT]; int moved = 0, up;
+        if (sw_spare(k) || k == K_LP_CLEAR || k == K_BS_MODE || k == K_FD_IN || p == PG_TIME || p == PG_FADERS || p == PG_STEPS || p == PG_BSTEPS) continue;
+        sw_page = p; sw_turned = 0; sw_turned_ms = 0; frames(3); memcpy(was, knob, sizeof was); up = knob[k] < K_MAX[k];
+        fm1_in.enc_steps[2u + j] += up ? 1 : -1; frames(3);
+        for (uint32_t i = 0; i < K_COUNT; i++) moved += knob[i] != was[i];
+        snprintf(where, 40, "%s KNOB %u", PAGE_NAME[p], j + 1u);
+        if (moved > 1 && verbose) { printf("  %s moves too:", sw_knob_name(k)); for (uint32_t i = 0; i < K_COUNT; i++) if (i != k && knob[i] != was[i]) printf(" %s %u>%u", sw_knob_name(i), was[i], knob[i]); printf("\n"); }
+        if (moved > 1 && (p == PG_CHORD || p == PG_SCALE)) moved = 1;   /* (SCALE's knobs turn CHORD to SCALE; ENGINE brings the sound's own four) */
+        if (moved != 1 || knob[k] == was[k] || REC.k_mark != j + 1u || wb_page != p || strcmp(REC.k_tabs[REC.k_tab_on], sw_knob_name(k)) || strcmp(REC.k_label[j], sw_knob_short(k))) bad(6, sw_knob_name(k), REC.k_tabs[REC.k_tab_on]);
+        memcpy(knob, was, sizeof was);
+    }
+    /* a page button held: its list, each page lit; and the pages opened by it, one press each */
+    for (uint32_t b = 0; b < PB_COUNT; b++) {
+        fm1_in.buttons |= 1u << PB_ID[b]; fm1_in.pressed |= 1u << PB_ID[b]; frames(30); fm1_in.enc_steps[0] -= 14; frames(4);
+        for (uint32_t q = 0; q < PB_MAX && PB_LIST[b][q] != 0xFF; q++) {
+            if (q) { fm1_in.enc_steps[0] += 1; frames(4); }
+            snprintf(where, 40, "held, %s", PAGE_NAME[PB_LIST[b][q]]); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0);
+            { int lit = 0; for (int i = 0; i < nw; i++) lit |= !strcmp(W[i].s, PAGE_NAME[PB_LIST[b][q]]); if (!lit || sw_page != PB_LIST[b][q] || strcmp(REC.b_line[REC.b_sel], PAGE_NAME[PB_LIST[b][q]])) bad(6, PAGE_NAME[PB_LIST[b][q]], "its list"); }
+        }
+        fm1_in.buttons = 0; fm1_in.released |= 1u << PB_ID[b]; frames(4);
+    }
+    /* the black keys held: HOLD, SPEED, the macros; from a record page, from TIME, from a picture */
+    { static const uint8_t BK[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25}; static const uint8_t PGS[4] = {PG_VOICE, PG_TIME, PG_DUB, PG_STEPS};
+      for (uint32_t q = 0; q < 4u; q++) for (uint32_t b = 0; b < 11u; b++) {
+        if (b == 4u) continue;
+        sw_page = PGS[q]; sw_turned = 0; frames(3); fm1_in.notes = 1u << BK[b]; frames(50); if (b == 1u || b == 3u || b > 4u) fm1_in.enc_steps[3] += 2;
+        for (int i = 0; i < 6; i++) { frames(6); snprintf(where, 40, "%s, black key %u held", PAGE_NAME[PGS[q]], b + 1u); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0); }
+        fm1_in.notes = 0; frames(20);
+      } }
+    /* the help cards: every knob's, every black key's; SAVE's; ABOUT */
+    for (uint32_t k = 0; k < K_COUNT + 11u; k++) {
+        if (k < K_COUNT && sw_spare(k)) continue;
+        hp_card = 0; REC.h_foot[0] = 0;
+        if (k < K_COUNT ? !help_knob(k) : !help_key(k - K_COUNT)) { snprintf(where, 40, "a card"); bad(6, REC.h_title, "does not fit"); }
+        for (uint32_t c = 0; c < hp_cards; c++) { hp_card = c; if (k < K_COUNT) help_knob(k); else help_key(k - K_COUNT); static uint16_t px[240 * 240]; REC.help = 1; snprintf(where, 40, "%s, its card", REC.h_title); nw = 0; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; look(0); REC.help = 0; }
+    }
+    if (verbose) { for (int i = 0; i < nc; i++) printf("  cut: %-12s > %s\n", C[i][0], C[i][1]); for (int i = 0; i < nf; i++) printf("  %s\n", F[i]); }
+    for (int i = 0; i < 8; i++) if (kinds[i]) printf("  %4d x %s\n", kinds[i], KIND[i]);
+    printf("bside_ui_test: %d pictures, %d words shortened, %d wrong\n", pics, nc, nf);
+    return nf != 0;
+}

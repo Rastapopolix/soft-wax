@@ -36,6 +36,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/loopq_test
 	WAX_B=1 python3 tests/app_host.py tests/bside_test.c build/bside_test
 	./build/bside_test
+	WAX_B=1 python3 tests/app_host.py tests/bside_ui_test.c build/bside_ui_test
+	./build/bside_ui_test
 	python3 tests/app_host.py tests/grown_test.c build/grown_test
 	./build/grown_test
 	python3 tests/app_host.py tests/surface_test.c build/surface_test

@@ -50,9 +50,19 @@ static int wb_font(const char *s, int x, int y)         /* the text's cell at x,
     ch = (uint8_t)s[x / 6];
     return MO_FONT[(ch < 32u || ch > 122u ? '?' : ch) - 32u][y] >> (4 - x % 6) & 1;
 }
+#ifdef WB_CHECK                                         /* the PC's tests alone: every word and box as it is asked for, what a word was before it was cut */
+static void (*wb_say)(int x, int y, int w, int h, const char *s);
+static void (*wb_cut)(const char *from, const char *to);
+#define WB_SAY(x, y, w, h, s) do { if (wb_say && !wb_y0) wb_say(x, y, w, h, s); } while (0)
+#define WB_CUT_(from, to) do { if (wb_cut && !wb_y0) wb_cut(from, to); } while (0)
+#else
+#define WB_SAY(x, y, w, h, s) ((void)0)
+#define WB_CUT_(from, to) ((void)0)
+#endif
 static void wb_text(int x, int y, const char *s, uint32_t c)
 {
     int r, b;
+    WB_SAY(x, y, wb_tw(s), 7, s);
     if (y + 7 <= wb_y0 || y >= wb_y0 + 60) return;
     for (; *s; s++, x += 6) {
         uint32_t ch = (uint8_t)*s;
@@ -61,9 +71,21 @@ static void wb_text(int x, int y, const char *s, uint32_t c)
     }
 }
 static void wb_tag(int x, int y, const char *s, uint32_t c) { wb_box(x - 1, y - 1, wb_tw(s) + 2, 9, c); wb_text(x, y, s, WB_BG); }
-static void wb_fit(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
+static int strcmp_(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a != *b; }
+/* words too long for their place, and what they are there (a vowel or two gone reads worse: NRML). On the label they are whole */
+static const char *const WB_SHORT[][2] = {
+    {"SYNCED", "SYNC"}, {"NORMAL", "NORM"}, {"REVERSE", "REV"}, {"HOLD+R", "H+R"}, {"BURN+R", "B+R"}, {"HOLD+P", "H+P"}, {"BURN+P", "B+P"},
+    {"CASCADE", "CASC"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
+    {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "LOAD"}, {"LOCKED", "LOCK"},
+    {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
+static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
 {
     uint32_t n = 0, i, j;
+    if (str_len(s) <= m) { str_cpy(d, s, 16); return; }  /* (it fits: as it is, its spaces too) */
+    for (i = 0; i < sizeof WB_SHORT / sizeof *WB_SHORT; i++) if (!strcmp_(s, WB_SHORT[i][0]) && str_len(WB_SHORT[i][1]) <= m) { str_cpy(d, WB_SHORT[i][1], 16); return; }
+    n = str_len(s);
+    if (n == m + 1u && s[0] >= '0' && s[0] <= '9' && s[n - 1u] == 'S' && s[n - 2u] != 'M' && s[n - 2u] != ' ') { str_cpy(d, s, 16); d[m] = 0; return; }   /* 16 BARS: 16 BAR */
+    n = 0;
     for (; *s && n < 15u; s++) if (gap || *s != ' ') d[n++] = *s;
     d[n] = 0;
     if (n <= m) return;
@@ -87,11 +109,13 @@ static void wb_fit(char *d, const char *s, uint32_t m, int gap)   /* s in m lett
             if (c == 100u) str_cpy(d, "100%", 5);
             return;
         }
+        if (n > m && n > 3u && d[n - 1u] == 'T' && d[n - 2u] == 'C' && d[n - 3u] == 'O') d[n -= 3u] = 0;        /* 1.6 OCT: 1.6 */
         if (n > m && d[n - 1u] == 'S' && d[n - 2u] != 'M') d[--n] = 0;                                     /* 16 BARS: 16BAR */
     } else for (i = n; n > m && i-- > 1u;)
         if (d[i] == 'A' || d[i] == 'E' || d[i] == 'I' || d[i] == 'O' || d[i] == 'U') { for (j = i; j < n; j++) d[j] = d[j + 1u]; n--; }
     if (n > m) d[m] = 0;
 }
+static void wb_fit(char *d, const char *s, uint32_t m, int gap) { wb_fit_(d, s, m, gap); WB_CUT_(s, d); }
 static void wb_disc(int cx, int cy, int r, uint32_t c) { int x, y; for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 3 / 5) wb_px(cx + x, cy + y, c); }
 static int wb_at(float r, float s) { return WB_C + (int)(r * s + 100.5f) - 100; }   /* (rounded, either side of 0) */
 static void wb_dial(int cx, int cy, uint32_t f, uint32_t c)   /* Tessera's: f 0 .. 250, 270 degrees from the lower left; the pointer meets the ring */
@@ -187,12 +211,28 @@ static void wb_rim(const Record *r, float ang)
         wb_px(wb_at(57.5f, fm_sinf(a)), wb_at(57.5f, -fm_cosf(a)), WB_INK); wb_px(wb_at(58.5f, fm_sinf(a)), wb_at(58.5f, -fm_cosf(a)), WB_INK);
     }
 }
+static void wb_value(const char *s)                     /* on the label, whole: five letters on a line; more on two, or a long word on a wider plate */
+{
+    char a[16];
+    int n = (int)str_len(s), i, w;
+    if (n > 5) {
+        for (i = 1; i < n && s[i] != ' '; i++) {}
+        if (i < n && i <= 5 && n - i - 1 <= 5) {
+            str_cpy(a, s, 16); a[i] = 0;
+            wb_text(WB_C - wb_tw(a) / 2, 50, a, WB_BG); wb_text(WB_C - wb_tw(s + i + 1) / 2, 64, s + i + 1, WB_BG);
+            return;
+        }
+        w = wb_tw(s) + 6;
+        wb_box(WB_C - w / 2 - 1, 52, w + 2, 17, WB_BG); wb_box(WB_C - w / 2, 53, w, 15, WB_INK);
+    }
+    wb_text(WB_C - wb_tw(s) / 2, 57, s, WB_BG);
+}
 static void wb_label(const Record *r, uint32_t pos, float ang)
 {
     char a[16], b[16];
     int x, y, on = r->knobs_on && r->k_mark && !r->bar_mark && r->k_val[r->k_mark - 1][0];
     wb_disc(WB_C, WB_C, 20, WB_BG); wb_disc(WB_C, WB_C, 19, WB_INK);
-    if (on) { wb_fit(a, r->k_val[r->k_mark - 1], 6, 0); wb_text(WB_C - wb_tw(a) / 2, 57, a, WB_BG); return; }   /* the knob turning: its value */
+    if (on && !(r->corner[3][0] && sw_word(fm1_ms))) { wb_value(r->k_val[r->k_mark - 1]); return; }   /* the knob turning: its value */
     if (r->mark) {                                       /* SAVE + OCT+: the herdboy, as printed */
         for (y = 0; y < MARK_LABEL_N; y++) for (x = 0; x < MARK_LABEL_N; x++) {
             const int px = 120 - MARK_LABEL_N / 2 + x, py = 120 - MARK_LABEL_N / 2 + y - 2 * wb_y0, u = 2 * x + 1 - MARK_LABEL_N, w = 2 * y + 1 - MARK_LABEL_N;
@@ -201,23 +241,25 @@ static void wb_label(const Record *r, uint32_t pos, float ang)
         }
         return;
     }
-    wb_fit(a, r->label, 5, 0); str_cpy(b, r->corner_inv ? "REC" : r->tempo, 6);
+    str_cpy(a, r->label, 16);                            /* the chord: six letters at most (C#7sus4: C#7sus) */
+    x = (int)str_len(a); if (x > 5 && a[x - 1] == '4' && a[x - 2] == 's') a[x - 1] = 0;
+    str_cpy(b, r->corner_inv ? "REC" : r->tempo, 6);
     if (r->bar_mark) {                                   /* turned with the record: upright at 1:1 (nine points a cell, the most of them) */
         const float s = fm_sinf(ang), c = fm_cosf(ang);
-        const int ox = wb_tw(a) / 2, tx = wb_tw(b) / 2;
+        const int ox = wb_tw(a) / 2, tx = wb_tw(b) / 2, up = str_len(a) > 5u ? 9 : 11;
         (void)pos;
-        for (y = -15; y <= 15; y++) for (x = -17; x <= 17; x++) {
+        for (y = -15; y <= 15; y++) for (x = -18; x <= 18; x++) {
             int n = 0, i;
-            if (x * x + y * y > 300 || WB_C + y < wb_y0 || WB_C + y >= wb_y0 + 60) continue;
+            if (x * x + y * y > 340 || WB_C + y < wb_y0 || WB_C + y >= wb_y0 + 60) continue;
             for (i = 0; i < 9; i++) {
                 const float X = (float)x + (float)(i % 3 - 1) * 0.33f, Y = (float)y + (float)(i / 3 - 1) * 0.33f;
                 const int u = (int)(X * c + Y * s + 100.5f) - 100, v = (int)(-X * s + Y * c + 100.5f) - 100;
-                n += v < 0 ? wb_font(a, u + ox, v + 11) : wb_font(b, u + tx, v - 5);
+                n += v < 0 ? wb_font(a, u + ox, v + up) : wb_font(b, u + tx, v - 5);
             }
             if (n > 4) wb_px(WB_C + x, WB_C + y, WB_BG);
         }
     } else {
-        wb_text(WB_C - wb_tw(a) / 2, 50, a, WB_BG);
+        wb_text(WB_C - wb_tw(a) / 2, str_len(a) > 5u ? 52 : 50, a, WB_BG);   /* (six: lower, where the label is wide enough) */
         x = WB_C - wb_tw(b) / 2;
         if (sw_sync || r->corner_inv) { wb_box(x - 1, 63, wb_tw(b) + 2, 9, WB_BG); wb_text(x, 64, b, WB_INK); }   /* (a MIDI clock followed; REC) */
         else wb_text(x, 64, b, WB_BG);
@@ -237,6 +279,7 @@ static void wb_letters(const Record *r)                 /* A .. D on their groov
         if (m[0]) { wb_box(x - 1, 66, 7, 9, WB_BG); wb_text(x, 67, m, WB_LINED + (uint32_t)l); }
     }
 }
+static int wb_named(const Record *r) { return r->knobs_on && r->k_mark && r->k_tab_n; }
 static void wb_corners(const Record *r)                 /* the page's four, as Reel's deck and Rinse's rings have them */
 {
     char v[16];
@@ -245,13 +288,15 @@ static void wb_corners(const Record *r)                 /* the page's four, as R
         const int right = i & 1, low = i > 1, on = r->knobs_on && r->k_mark == i + 1, cx = right ? 112 : 7, cy = low ? 104 : 16;
         int w;
         if (!r->k_label[i][0]) continue;
-        w = wb_tw(r->k_label[i]);
-        wb_box(right ? 119 - w : 0, low ? 112 : 0, w + 1, 8, WB_BG);
-        wb_text(right ? 120 - w : 0, low ? 113 : 0, r->k_label[i], WB_INK);
-        wb_fit(v, r->k_val[i], 5, 0); w = wb_tw(v);
+        if (!low || !wb_named(r)) {                      /* (a knob turning: its whole name has the foot to itself, as on the pictures) */
+            w = wb_tw(r->k_label[i]);
+            wb_box(right ? 119 - w : 0, low ? 112 : 0, w + 1, 8, WB_BG);
+            wb_text(right ? 120 - w : 0, low ? 113 : 0, r->k_label[i], WB_INK);
+        }
+        wb_fit(v, r->k_val[i], r->k_list[i] ? 6 : 5, 0); w = wb_tw(v);
         if (r->k_list[i]) {
             const int bw = w + 4 < 27 ? 27 : w + 4, x = right ? 120 - bw : 0, y = low ? 100 : 9;
-            wb_box(x - 1, y - 1, bw + 2, 13, WB_BG);
+            wb_box(x - 1, y - 1, bw + 2, 13, WB_BG); WB_SAY(x, y, bw, 11, 0);
             if (on) wb_box(x, y, bw, 11, WB_INK); else wb_frame(x, y, bw, 11, WB_INK);
             wb_text(x + (bw - w) / 2, y + 2, v, on ? WB_BG : WB_INK);
             continue;
@@ -269,6 +314,11 @@ static void wb_foot(const Record *r)                    /* between the low corne
     char t[16];
     const char *s = "";
     int a, b, w;
+    if (wb_named(r)) {
+        s = r->k_tabs[r->k_tab_on]; w = wb_tw(s);
+        wb_box(WB_C - w / 2 - 4, 111, w + 8, 9, WB_BG); wb_text(WB_C - w / 2, 113, s, WB_INK);
+        return;
+    }
     if (r->corner2[0]) { str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); s = t; }   /* (the load, while it is high) */
     else if ((r->knobs_on || r->tabs_on) && r->k_tab_n) s = r->k_tabs[r->k_tab_on];
     if (!s[0]) return;
@@ -293,32 +343,29 @@ static void wb_word(const Record *r)                    /* what just happened (U
 static void wb_knobs(const Record *r)                   /* the row of four: rows 12 .. 46 */
 {
     char v[4][16];
-    int x[4], w[4], tw[4], i, p, n;
+    int x[4] = {0}, w[4] = {0}, tw[4], i, p, n;
+    for (i = 0; i < 4; i++) { v[i][0] = 0; if (r->k_label[i][0]) wb_fit(v[i], r->k_val[i], 5, 0); }
+    for (i = 0; i < 4; i++) {                            /* room for one of five letters, the rest four: a word gives way before a time (1/16D) */
+        for (n = 0, p = 0; p < 4; p++) n += (int)(str_len(v[p]) > 4u) * (p == i ? 1 : r->k_list[i] && r->k_list[p] ? 1 : p == i - 1 || p == i + 1);
+        for (p = 0; r->k_val[i][p] && r->k_val[i][p] != '/'; p++) {}
+        if (str_len(v[i]) > 4u && n > 1 && !r->k_val[i][p]) wb_fit(v[i], r->k_val[i], 4, 0);
+    }
     for (i = 0; i < 4; i++) {
-        v[i][0] = 0;
-        if (r->k_label[i][0]) wb_fit(v[i], r->k_val[i], i && r->k_list[i] && r->k_list[i - 1] && str_len(v[i - 1]) > 4u ? 4 : 5, 0);
-        if (i && !r->k_list[i] && !r->k_list[i - 1] && str_len(v[i]) > 4u && str_len(v[i - 1]) > 4u) {   /* (two long numbers side by side: both short) */
-            wb_fit(v[i], r->k_val[i], 4, 0); wb_fit(v[i - 1], r->k_val[i - 1], 4, 0);
-            tw[i - 1] = w[i - 1] = wb_tw(v[i - 1]); x[i - 1] = 15 + 30 * (i - 1) - w[i - 1] / 2;
-        }
         tw[i] = wb_tw(v[i]); w[i] = r->k_list[i] ? (tw[i] + 4 < 27 ? 27 : tw[i] + 4) : tw[i];
         x[i] = 15 + 30 * i - w[i] / 2; if (x[i] < 0) x[i] = 0; if (x[i] + w[i] > 120) x[i] = 120 - w[i];
     }
-    for (p = 0; p < 3; p++) for (i = 0; i < 3; i++) {    /* a clear cell between two (as Rinse's c_knobs) */
-        if (!v[i][0] || !v[i + 1][0]) continue;
-        while ((n = x[i + 1] - x[i] - w[i]) < 2) {
-            if (r->k_list[i] && w[i] - tw[i] >= 6) { x[i]++; w[i] -= 2; }
-            else if (r->k_list[i + 1] && w[i + 1] - tw[i + 1] >= 6) { x[i + 1]++; w[i + 1] -= 2; }
-            else if (n < 1 && x[i] > 0 && (!i || x[i] - x[i - 1] - w[i - 1] > 1)) x[i]--;
-            else if (n < 1 && x[i + 1] + w[i + 1] < 120) x[i + 1]++;
-            else break;
-        }
-    }
+    /* two clear cells between any two: with no room for that a box narrows to its word first, then each moves over as little as it can */
+    for (n = 6, i = 0; i < 4; i++) n += w[i];
+    for (i = 0; i < 4; i++) if (r->k_list[i] && w[i] > tw[i] + 4 && n > 120) { x[i] += (w[i] - tw[i] - 4) / 2; n -= w[i] - tw[i] - 4; w[i] = tw[i] + 4; }
+    for (i = 1; i < 4; i++) if (r->k_label[i][0] && r->k_label[i - 1][0] && x[i] < x[i - 1] + w[i - 1] + 2) x[i] = x[i - 1] + w[i - 1] + 2;
+    if (x[3] + w[3] > 120) x[3] = 120 - w[3];
+    for (i = 2; i >= 0; i--) if (r->k_label[i][0] && r->k_label[i + 1][0] && x[i] + w[i] + 2 > x[i + 1]) x[i] = x[i + 1] - 2 - w[i];
     for (i = 0; i < 4; i++) {
         const int on = r->k_mark == i + 1;
         if (!r->k_label[i][0]) continue;
         wb_text(15 + 30 * i - wb_tw(r->k_label[i]) / 2, 12, r->k_label[i], on ? WB_INK : WB_DIM);
         if (r->k_list[i]) {
+            WB_SAY(x[i], 21, w[i], 15, 0);
             if (on) wb_box(x[i], 21, w[i], 15, WB_INK); else wb_frame(x[i], 21, w[i], 15, WB_INK);
             wb_text(x[i] + (w[i] - tw[i]) / 2, 25, v[i], on ? WB_BG : WB_INK);
             continue;
