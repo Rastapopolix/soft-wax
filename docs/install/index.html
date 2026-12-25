@@ -172,6 +172,8 @@ logo.src = "../img/logo.svg";
 const sw = $("theme");
 const named = () => {
   sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+  /* the tab's icon, and the header's: side B's by night */
+  for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = "../img/" + (root.className === "night" ? "icon-night.svg" : "icon.svg");
   const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";
   if (!logo.src.endsWith(src.slice(2))) logo.src = src;
   $("side").textContent = root.className === "night" ? "SW-382 B" : "SW-382 A";   /* day side A, night side B, as the project page */

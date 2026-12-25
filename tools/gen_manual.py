@@ -244,6 +244,8 @@ const root = document.documentElement, sw = document.getElementById("theme");
 const logo = document.getElementById("logo");
 const named = () => {
   sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+  /* the tab's icon, and the header's: side B's by night */
+  for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = "../img/" + (root.className === "night" ? "icon-night.svg" : "icon.svg");
   if (!logo) return;
   /* day shows side A, night turns the record over to side B (the oxherder), as on the project page */
   const src = root.className === "night" ? "../img/oxherder-night.png" : "../img/logo.svg";

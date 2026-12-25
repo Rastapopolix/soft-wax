@@ -233,7 +233,11 @@ const LEVEL = { "--btn-dim": ["btn", .2], "--btn-breath": ["btn", .75], "--btn-l
 
 /* day and night, as on the project page (the same choice); the FM-1 drawn stays black */
 const sw = document.getElementById("theme");
-const named = () => { sw.textContent = document.documentElement.className === "night" ? "DAY" : "NIGHT"; };
+const root = document.documentElement, named = () => {
+  sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+  /* the tab's icon, and the header's: side B's by night */
+  for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = "../img/" + (root.className === "night" ? "icon-night.svg" : "icon.svg");
+};
 named();
 sw.addEventListener("click", () => {
   document.documentElement.className = document.documentElement.className === "night" ? "" : "night";

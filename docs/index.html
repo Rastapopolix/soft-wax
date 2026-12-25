@@ -313,6 +313,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
   const sw = document.getElementById("theme");
   const named = () => {
     sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
+    document.querySelector('link[rel="icon"]').href = root.className === "night" ? "img/icon-night.svg" : "img/icon.svg";   /* the tab: side B's icon by night */
     const src = root.className === "night" ? "img/oxherder-night.png" : "img/logo.svg";
     if (!logo.src.endsWith(src)) logo.src = src;
     /* day shows side A, night turns the record over to side B */
