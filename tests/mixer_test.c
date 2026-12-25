@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: MIXER, HOME's second page (app_host.py; make test). STABS and DRUMS: 16 as ever, 0 silent, (k / 16)^2;
- * BASS and PAD: BASS LEVEL and PAD LEVEL again, either one turned moves the other, a preset's LEVEL shows on both. */
+ * BASS and PAD: BASS LEVEL and PAD LEVEL again, either one turned moves the other, a preset's LEVEL shows on both.
+ * And the delay's lines: every one is heard on every ROUTE (PING: A and B alone), and LINES mutes it. */
 #include <stdio.h>
 #include <math.h>
 #include <sys/mman.h>
@@ -12,6 +13,17 @@ void sim_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 static int fails, checks;
 static void ok(int c, const char *what) { checks++; if (!c) { fails++; printf("FAIL %s\n", what); } }
 static void frames(int n) { while (n--) { fm1_ms += 17; app_frame(fm1_ms); } }
+static float heard[4];                                  /* each line's loudest sample as it leaves the delay */
+static void play(float sec)
+{
+    static int32_t o[2 * BLOCK];
+    for (int i = 0; i < 4; i++) heard[i] = 0.0f;
+    for (int b = 0; b < (int)(sec * 44100 / BLOCK); b++) {
+        if (b % 23 == 0) frames(1);
+        app_audio_block(o, BLOCK, 0);
+        for (int i = 0; i < 4; i++) heard[i] = fmaxf(heard[i], fabsf(E.delay.ln[i].y * E.delay.ln[i].g));
+    }
+}
 static void settle(void) { frames(120); }   /* (the knobs' smoothing) */
 
 int main(void)
@@ -34,6 +46,19 @@ int main(void)
         uint16_t kk[K_FD_SLOT]; pr_keys(kk);
         ok(pr_knob_of(kk, pr_key_of("MIX BASS")) == K_BS_LEVEL && pr_knob_of(kk, pr_key_of("MIX PAD")) == K_PD_LEVEL, "an old link to MIXER's BASS or PAD: the LEVEL");
         ok(pr_key_of("BASS LEVEL") == kk[K_BS_LEVEL] && pr_key_of("FEEDBACK") == kk[K_FEEDBACK], "pr_key_of: the keys pr_keys makes");
+    }
+    {   /* the lines (Theo 2026-12-26: MULTI's D was never heard, its level 0) */
+        sw_init(); sw_master = 1024; knob[K_PATTERN] = PAT_SKANK; sw_groove = 1; sw_restart = 1;
+        for (uint32_t r = 0; r < ROUTES; r++) {
+            char w[64];
+            knob[K_ROUTE] = (uint8_t)r; play(1); play(5);   /* (the levels glide to the route's first) */
+            for (uint32_t i = 0; i < 4u; i++) {
+                snprintf(w, sizeof w, "ROUTE %s: line %c %.5f", ROUTE_NAME[r], (int)('A' + i), heard[i]);
+                ok(r == RT_PINGPONG && i > 1u ? heard[i] < 1e-6f : heard[i] > 1e-4f, w);
+            }
+        }
+        knob[K_ROUTE] = DM_MULTI; knob[K_LON_D] = 0; play(1); play(2);
+        ok(heard[3] < 1e-6f && heard[0] > 1e-4f, "LINES: D muted, A plays on");
     }
     printf("mixer_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;

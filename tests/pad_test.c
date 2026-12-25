@@ -68,10 +68,11 @@ int main(void)
     ok(knob[K_PD_LEVEL] == 0, "LEVEL OFF at power-on");
     sw_groove = 1; sw_restart = 1; env_max = 0; run(3);
     ok(env_max == 0.0f && !pad_count(&E.pad), "no pad at power-on");
-    all = cnt = 0; run(4); double g0 = 10 * log10(all / cnt);
+    all = cnt = 0; run(32); double g0 = 10 * log10(all / cnt);
 
+    /* (32 s each: over 4 the echoes' wobble and the detune move the level by more than the pad does) */
     knob[K_PD_OCT] = 1;   /* (the level as tuned, an octave under: at power-on's 0 it reads about 0.6 dB softer in the mix) */
-    knob[K_PD_LEVEL] = 12; all = cnt = 0; run(3); all = cnt = 0; run(4); double g1 = 10 * log10(all / cnt);
+    knob[K_PD_LEVEL] = 12; all = cnt = 0; run(3); all = cnt = 0; run(32); double g1 = 10 * log10(all / cnt);
     printf("groove %.1f dB, with the pad %.1f dB\n", g0, g1);
     ok(pad_count(&E.pad) > 0, "LEVEL up: the pad plays");
     ok(g1 > g0 + 0.3 && g1 < g0 + 6.0, "heard, not louder than the groove");
