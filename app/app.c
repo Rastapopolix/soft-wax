@@ -1324,11 +1324,16 @@ static void sw_tap(void)
 #define SW_PAPER RGB(0xE8, 0xE0, 0xCC)
 static uint8_t sw_day;                                  /* DAY: black on paper; else NIGHT, off-white on near black */
 /* VINYL (NIGHT only): the record pressed in a colour, a third tone; its label, the needle and every word stay paper */
+#if WAX_B
+#define VINYLS 5u                                       /* (the B side: MOSAIC after the vinyls) */
+static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214), SW_PAPER};
+#else
 #define VINYLS 4u
 static const uint16_t VINYL_INK[VINYLS] = {SW_PAPER, RGB(200, 78, 62), RGB(96, 170, 118), RGB(96, 146, 214)};
+#endif
 #if WAX_B
-#define WB_MOSAIC 3u                                    /* (the B side: MOSAIC, an ink a line, where the A side has DUB BLUE) */
-static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "MOSAIC"};
+#define WB_MOSAIC 4u                                    /* MOSAIC, an ink a line. Kept as DAY + 3, 0x37 in the log: the A side reads NIGHT */
+static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE", "MOSAIC"};
 static uint32_t wb_page;                                /* (the page whose four knobs are up; PAGES + 9: a macro's, SPEED's, HOLD's) */
 #else
 static const char *const VINYL_NAME[VINYLS] = {"PAPER", "OXBLOOD", "BOTTLE", "DUB BLUE"};
@@ -2128,12 +2133,21 @@ static void sw_draw(void)
             REC.k_map[j][n++] = ' ';
             sw_val_text(k, v); v[7] = 0;
             str_cpy(REC.k_map[j] + n, v, 8);
-#if WAX_B
-            str_cpy(REC.k_label[j], sw_knob_short(k), 8); str_cpy(REC.k_val[j], v, 10); REC.k_list[j] = (uint8_t)sw_is_list(k);
-            sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);   /* (its corners: dials, always) */
-#endif
         }
     }
+#if WAX_B
+    if (!REC.knobs_on && !REC.big && sw_page <= PAGE_PERFORM) {   /* its corners: this page's four at rest too, on every page (what a macro or another page left there is gone) */
+        uint32_t j;
+        if (sw_page == PAGE_PERFORM) { sw_perform_dials(); REC.knobs_on = 0; }
+        else for (j = 0; j < 4u; j++) {
+            const uint32_t k = sw_page * 4u + j;
+            char v[16];
+            str_cpy(REC.k_label[j], sw_knob_short(k), 8);
+            sw_val_text(k, v); v[9] = 0; str_cpy(REC.k_val[j], v, 10); REC.k_list[j] = (uint8_t)sw_is_list(k);
+            sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
+        }
+    }
+#endif
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
@@ -2585,7 +2599,7 @@ static void app_frame(uint32_t m)
         press &= ~(1u << SW_BTN_LOOK);
         if (sw_day) { sw_day = 0; sw_vinyl = 1; pr_note(0x20u); pr_note(0x31u); }
         else if (!sw_vinyl) { sw_day = 1; pr_note(0x21u); }
-        else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(0x30u | sw_vinyl); }
+        else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(sw_vinyl > 3u ? 0x37u : 0x30u | sw_vinyl); }
         sw_theme();
         sw_look_ms = fm1_ms; sw_ptime_ms = 0;
     }

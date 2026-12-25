@@ -6,7 +6,7 @@
  * loud echo solid, a fading one striped, then dotted, then a thin line, then the bare groove. The page's four knobs are in the
  * corners, Tessera's (an amount a dial, a choice its word in a box); the one turning shows its value on the label. STEPS and
  * BSTEP keep the A side's way: the whole record, its label with it, turns to bring the place under the needle.
- * DUB, LINES and BASS have a picture: turning one of their knobs opens the page, the row of four over it, and then the record is
+ * ECHO, LINES and BASS have a picture (DUB, the page to ride, keeps the record: Theo, 2026-12-26): turning one of their knobs opens the page, the row of four over it, and then the record is
  * back. The setup pages are Tessera's too: the row of four, a list. Drawn a half at a time (y0 0, 120), as rec_strip is. */
 enum { WB_BG, WB_INK, WB_DIM, WB_FAINT, WB_LINE, WB_LINED = WB_LINE + 4, WB_N = WB_LINED + 4 };
 static uint16_t *wb_p; static int wb_y0;               /* the half being drawn: its pixels, its first row, cells */
@@ -53,6 +53,7 @@ static int wb_font(const char *s, int x, int y)         /* the text's cell at x,
 #ifdef WB_CHECK                                         /* the PC's tests alone: every word and box as it is asked for, what a word was before it was cut */
 static void (*wb_say)(int x, int y, int w, int h, const char *s);
 static void (*wb_cut)(const char *from, const char *to);
+static uint32_t wb_marks, wb_mark;                      /* the pages the foot last showed, and which */
 #define WB_SAY(x, y, w, h, s) do { if (wb_say && !wb_y0) wb_say(x, y, w, h, s); } while (0)
 #define WB_CUT_(from, to) do { if (wb_cut && !wb_y0) wb_cut(from, to); } while (0)
 #else
@@ -75,7 +76,7 @@ static int strcmp_(const char *a, const char *b) { while (*a && *a == *b) { a++;
 /* words too long for their place, and what they are there (a vowel or two gone reads worse: NRML). On the label they are whole */
 static const char *const WB_SHORT[][2] = {
     {"SYNCED", "SYNC"}, {"NORMAL", "NORM"}, {"REVERSE", "REV"}, {"HOLD+R", "H+R"}, {"BURN+R", "B+R"}, {"HOLD+P", "H+P"}, {"BURN+P", "B+P"},
-    {"CASCADE", "CASC"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
+    {"CASCADE", "CASC"}, {"ADRIFT", "DRIFT"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
     {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "LOAD"}, {"LOCKED", "LOCK"},
     {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
 static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
@@ -279,7 +280,18 @@ static void wb_letters(const Record *r)                 /* A .. D on their groov
         if (m[0]) { wb_box(x - 1, 66, 7, 9, WB_BG); wb_text(x, 67, m, WB_LINED + (uint32_t)l); }
     }
 }
-static int wb_named(const Record *r) { return r->knobs_on && r->k_mark && r->k_tab_n; }
+/* a knob turning. STEPS and BSTEP keep their dials up, PLACE marked: there, only for a moment after it moved */
+static uint32_t wb_moved_ms;
+static void wb_watch(const Record *r)
+{
+    static char v[10]; static uint8_t m; static uint32_t pg;
+    if (r->k_mark && r->knobs_on && (m != r->k_mark || pg != wb_page || strcmp_(v, r->k_val[r->k_mark - 1]))) {
+        if (pg == wb_page) wb_moved_ms = fm1_ms ? fm1_ms : 1u;
+        str_cpy(v, r->k_val[r->k_mark - 1], 10);
+    }
+    m = r->k_mark; pg = wb_page;
+}
+static int wb_named(const Record *r) { return r->knobs_on && r->k_mark && r->k_tab_n && (!r->bar_mark || (wb_moved_ms && fm1_ms - wb_moved_ms < 1500u)); }
 static void wb_corners(const Record *r)                 /* the page's four, as Reel's deck and Rinse's rings have them */
 {
     char v[16];
@@ -309,7 +321,22 @@ static void wb_corners(const Record *r)                 /* the page's four, as R
         }
     }
 }
-static void wb_foot(const Record *r)                    /* between the low corners, while the knobs are up: the knob's whole name, or the page */
+/* the page's button: how many pages it has, a mark each over the foot, this one long; in the same place on every page */
+static void wb_pips(const Record *r)
+{
+    const uint32_t pg = r->knobs_on && !r->big && !r->map_on ? wb_page : sw_page;
+    uint32_t b, i, n = 0, at = 0;
+    int x;
+    for (b = 0; b < PB_COUNT && !at; b++) if ((at = pb_at(b, pg)) != 0u) for (n = 0; n < PB_MAX && PB_LIST[b][n] != 0xFF; n++) {}
+#ifdef WB_CHECK
+    wb_marks = n; wb_mark = at;
+#endif
+    if (!at || n < 2u) return;
+    x = WB_C - ((int)n * 4 + 1) / 2;
+    wb_box(x - 2, 107, (int)n * 4 + 5, 4, WB_BG);
+    for (i = 1; i <= n; i++) { wb_box(x, 108, i == at ? 5 : 2, 2, i == at ? WB_INK : WB_DIM); x += i == at ? 7 : 4; }
+}
+static void wb_foot(const Record *r)                    /* the knob turning, its whole name; else between the low corners the page */
 {
     char t[16];
     const char *s = "";
@@ -320,13 +347,15 @@ static void wb_foot(const Record *r)                    /* between the low corne
         return;
     }
     if (r->corner2[0]) { str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); s = t; }   /* (the load, while it is high) */
+    else if (r->bar_mark && r->k_mark && wb_page < PAGES) s = PAGE_NAME[wb_page];
     else if ((r->knobs_on || r->tabs_on) && r->k_tab_n) s = r->k_tabs[r->k_tab_on];
+    else if (sw_page < PAGES) s = PAGE_NAME[sw_page];    /* (at rest: where it is) */
     if (!s[0]) return;
     a = r->k_label[2][0] ? wb_tw(r->k_label[2]) + 3 : 0; b = r->k_label[3][0] ? 117 - wb_tw(r->k_label[3]) : 120;
     if (wb_tw(s) > b - a - 2) { char u[16]; str_cpy(u, s, 16); wb_fit(t, u, (uint32_t)(b - a - 1) / 6u, 1); s = t; }
     w = wb_tw(s);
-    wb_box((a + b - w) / 2 - 1, 112, w + 2, 8, WB_BG);
-    wb_text((a + b - w) / 2, 113, s, r->k_mark ? WB_INK : WB_DIM);
+    wb_box((a + b - w) / 2 - 3, 111, w + 6, 9, WB_BG);
+    wb_text((a + b - w) / 2, 113, s, r->knobs_on && !r->bar_mark ? WB_INK : WB_DIM);
 }
 static int wb_is_picture(const Record *r);
 static void wb_word(const Record *r)                    /* what just happened (UNDO, DICE, a look), over the label */
@@ -442,27 +471,48 @@ static void wb_listen(const Record *r)
     int s;
     for (s = 0; s < 16; s++) { const uint8_t v = r->steps[s]; if (v > wb_seen[s] + 8) wb_stab_ms = fm1_ms ? fm1_ms : 1u; wb_seen[s] = v; }
 }
-/* DUB: a stab, and what the four lines make of it over two bars, at their own times: FDBK how fast the echoes shrink, ECUT how
- * they thin, ERES the spike on each, EDRV how wide. The head runs from the last stab played */
-static void wb_dub(const Record *r)
+/* ECHO: a stab, and what the four lines make of it over two bars, wired as ROUTE has them (dsp/delay.c's routing, a column
+ * a cell): ESND how high the echoes start, FDBK how fast they shrink, ECUT how they thin, or with HP how they lose their foot,
+ * ERES the spike on each, EDRV how wide. The head runs from the last stab played */
+#define WB_COLS 112
+static int16_t wb_in[4][WB_COLS] REC_POOL;             /* what goes into each line, 4096: the stab */
+static uint8_t wb_pass[4][WB_COLS] REC_POOL;           /* how many times it has been round */
+static void wb_echo(const Record *r)
 {
-    const float span = 32.0f * sw_step_s, fb = 0.02f * sw_kf[K_FEEDBACK],
-                cut = 0.5f + 0.5f * sw_kf[K_ECHO_TONE] / (float)K_MAX[K_ECHO_TONE], res = sw_kf[K_FB_RESO] / (float)K_MAX[K_FB_RESO], drv = sw_kf[K_FB_DRIVE] / (float)K_MAX[K_FB_DRIVE];
-    const int wide = 2 + (drv > 0.3f) + (drv > 0.65f), hx = wb_stab_ms ? 4 + (int)(112.0f * 0.001f * (float)(fm1_ms - wb_stab_ms) / span) : 999;
-    int l, n;
+    static const int8_t H[4][4] = {{1, 1, 1, 1}, {1, -1, 1, -1}, {1, 1, -1, -1}, {1, -1, -1, 1}};   /* (CROSS: delay.c's) */
+    const float span = 32.0f * sw_step_s, cut = 0.5f + 0.5f * sw_kf[K_ECHO_TONE] / (float)K_MAX[K_ECHO_TONE],
+                res = sw_kf[K_FB_RESO] / (float)K_MAX[K_FB_RESO], drv = sw_kf[K_FB_DRIVE] / (float)K_MAX[K_FB_DRIVE];
+    const uint32_t mode = E.delay.p.mode, type = knob[K_FB_FILTER];
+    const int wide = 2 + (drv > 0.3f) + (drv > 0.65f), hx = wb_stab_ms ? 4 + (int)(112.0f * 0.001f * (float)(fm1_ms - wb_stab_ms) / span) : 999,
+              dry = (int)(4096.0f * fm_minf(1.0f, 0.02f * sw_kf[K_SEND]) + 0.5f);
+    int l, j, n, x, D[4];
     wb_box(4, WB_TOP + 4, 4, 49, WB_INK);
-    for (l = 0; l < 4; l++) {
-        const float T = E.delay.p.l[l].time;
-        float v = 1.0f, b = 1.0f;
-        if ((r->muted >> l & 1) || T <= 0.01f) continue;
-        for (n = 1; n < 40; n++) {
-            const int x = 4 + (int)(112.0f * (float)n * T / span + 0.5f);
-            int h;
-            v *= r->hold >> l & 1 ? 1.0f : fb > 1.0f ? 1.0f : fb; b *= cut;
-            h = (int)(48.0f * v + 0.5f);
-            if (x > 115 || h < 2) break;
-            wb_fill(x, 105 - h, wide, h, hx >= x && hx < x + 6 ? 0u : b > 0.6f ? 0u : b > 0.3f ? 1u : 2u, WB_LINE + (uint32_t)l);
-            wb_box(x + wide / 2, 105 - h - (int)(7.0f * res * v + 0.5f), 1, (int)(7.0f * res * v + 0.5f), WB_LINED + (uint32_t)l);
+    for (l = 0; l < 4; l++) { D[l] = (int)(112.0f * E.delay.p.l[l].time / span + 0.5f); if (D[l] < 1) D[l] = 1; }
+    for (x = 0; x < WB_COLS; x++) {
+        int y[4], q[4];
+        for (l = 0; l < 4; l++) { y[l] = x >= D[l] ? wb_in[l][x - D[l]] : 0; q[l] = x >= D[l] ? wb_pass[l][x - D[l]] : 0; }
+        for (l = 0; l < 4; l++) {
+            const LineParams *p = &E.delay.p.l[l];
+            const int from = mode == DM_DUAL ? l ^ 1 : mode == DM_ADRIFT ? (l + 3) & 3 : l;
+            float fb = p->fb > 1.0f ? 1.0f : p->fb, v = (float)y[from] * fb;
+            int in = x ? 0 : mode == DM_DUAL ? (l & 1 ? 0 : dry) : mode == DM_CASCADE || mode == DM_ADRIFT ? (l ? 0 : dry) : dry, round = q[from];
+            if (mode == DM_CROSS) { for (v = 0.0f, round = 0, j = 0; j < 4; j++) { v += (float)(H[l][j] * y[j]); if (y[j] && q[j] > round) round = q[j]; } v *= 0.5f * fb; }
+            if (mode == DM_CASCADE && l) { in = y[l - 1]; if (q[l - 1] > round) round = q[l - 1]; }
+            if (r->hold >> l & 1) { v = (float)y[l]; if (x) in = 0; else in = dry; }
+            n = in + (int)v;
+            wb_in[l][x] = (int16_t)(n > 4096 ? 4096 : n < -4096 ? -4096 : n);
+            wb_pass[l][x] = (uint8_t)(n ? (round < 40 ? round + 1 : 40) : 0);
+            {   /* heard: at the line's level */
+                const float h0 = (float)(y[l] < 0 ? -y[l] : y[l]) * (1.0f / 4096.0f) * fm_minf(1.0f, p->level * (1.0f / 0.6f));
+                const int h = (int)(48.0f * h0 + 0.5f), X = 4 + x, spike = (int)(7.0f * res * h0 + 0.5f);
+                float b = 1.0f;
+                int lift;
+                if (h < 2 || X > 115 || (r->muted >> l & 1)) continue;
+                for (j = 0; j < q[l] && j < 12; j++) b *= cut;
+                lift = type == DF_HP || type == DF_BP ? (int)((1.0f - b) * 0.6f * (float)h) : 0;
+                wb_fill(X, 105 - h, wide, h - lift, hx >= X && hx < X + 6 ? 0u : type == DF_COMB ? 1u : type == DF_HP || b > 0.6f ? 0u : b > 0.3f ? 1u : 2u, WB_LINE + (uint32_t)l);
+                wb_box(X + wide / 2, 105 - h - spike, 1, spike, WB_LINED + (uint32_t)l);
+            }
         }
     }
     wb_box(0, 105, 120, 1, WB_DIM);
@@ -518,14 +568,14 @@ static void wb_tabs(const Record *r)                    /* the knob turned, in f
     if (a) for (x = 0; x < 3; x++) wb_box(x, 115 - x, 1, 1 + 2 * x, WB_DIM);
     if (i < r->k_tab_n) for (x = 0; x < 3; x++) wb_box(119 - x, 115 - x, 1, 1 + 2 * x, WB_DIM);
 }
-static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DUB || wb_page == PG_LINES || wb_page == PG_BASS || wb_page == PG_BASS2 || wb_page == PG_BASS3); }
+static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES || wb_page == PG_BASS || wb_page == PG_BASS2 || wb_page == PG_BASS3); }
 static void wb_picture(const Record *r)
 {
     int i;
     wb_head(PAGE_NAME[wb_page], r->tempo);
     wb_knobs(r);
     for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM);
-    if (wb_page == PG_DUB) wb_dub(r); else if (wb_page == PG_LINES) wb_lines(r); else wb_bass(r);
+    if (wb_page == PG_DELAY) wb_echo(r); else if (wb_page == PG_LINES) wb_lines(r); else wb_bass(r);
     wb_tabs(r);
 }
 
@@ -575,10 +625,10 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     const float ang = (float)pos * (6.2831853f / 65536.0f);
     if (!wb_have) { wb_have = 1; wb_init(); }
     wb_p = px; wb_y0 = y0 / 2;
-    if (!y0) { wb_inks(); wb_listen(r); }
+    if (!y0) { wb_inks(); wb_listen(r); wb_watch(r); }
     if (r->help) { wb_card(r); return; }
-    if (r->big) { wb_list(r); wb_word(r); return; }
-    if (wb_is_picture(r)) { wb_picture(r); wb_word(r); return; }
+    if (r->big) { wb_list(r); wb_pips(r); wb_word(r); return; }
+    if (wb_is_picture(r)) { wb_picture(r); wb_pips(r); wb_word(r); return; }
     wb_grooves(r, pos);
     wb_rim(r, ang);
     wb_label(r, pos, ang);
@@ -588,5 +638,6 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     if (!r->bar_mark) wb_letters(r);
     wb_corners(r);
     wb_foot(r);
+    wb_pips(r);
     wb_word(r);
 }
