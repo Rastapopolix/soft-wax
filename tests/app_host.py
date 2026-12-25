@@ -8,6 +8,7 @@ taken out, the flash chip simulated behind the driver's own range checks, the sc
 
 The test is compiled after the firmware in one unit, so it sees every static. It needs the platform's generated tables
 (tessera/tools/build.py's generate step: run here)."""
+import os
 import re
 import subprocess
 import sys
@@ -38,6 +39,7 @@ def main():
     inc = [f"-I{p}" for p in (GEN, T / "firmware/hal", T / "firmware/src", ROOT / "app", ROOT / "dsp",
                               T / "firmware/src/x0x")]
     s = subprocess.run(["clang", "-E", "-P", "-ffreestanding", "-fno-builtin", "-std=gnu11", "-w", "-DMELODEE_DUAL_CORE=1",
+                        *(["-DWAX_B=1"] if os.environ.get("WAX_B") == "1" else []),   # (the B side: app/bside.c)
                         *inc, str(ROOT / "app/app.c")], check=True, capture_output=True, text=True).stdout
     s = re.sub(r"__asm__\s*(volatile)?\s*\((?:[^()]|\([^()]*\))*\)\s*;", ";", s)
     s = re.sub(r"__attribute__\s*\(\(\s*section\(\"[^\"]*\"\)\s*\)\)", "", s)

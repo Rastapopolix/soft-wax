@@ -122,6 +122,11 @@ contrast.
 - Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
 - Screen reader words
 
+## The B side
+A second build of the same source, with its screen in Tessera's look (`app/bside.c` in place of the record's own drawing,
+behind `WAX_B`). The sound, the settings and the presets are the same. `./build.sh` builds the A side;
+`python3 tessera/tools/build.py --app bside` the B side. A test build so far.
+
 ## Building the demos
 
 ```

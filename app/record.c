@@ -116,6 +116,7 @@ static void rec_init(void)
             rec_r2[REC_OCT(ax, ay)] = (uint8_t)(r * 2.0f + 0.5f > 254.0f ? 255 : (int)(r * 2.0f + 0.5f));
             rec_a[REC_OCT(ax, ay)] = (uint8_t)(a > 255 ? 255 : a);
         }
+#if !WAX_B                                              /* (the B side, bside.c, has its own: the rest is rec_strip's) */
     for (i = 0; i < 256; i++) {
         int g, v = 0;
         for (g = 0; g < 4; g++) {
@@ -146,6 +147,9 @@ static void rec_init(void)
         }
     for (i = 0; i < 120; i++) rec_tri[i] = (uint16_t)REC_OCT(i, 0);
     rec_tex_for[0] = 1;                 /* (no label made yet) */
+#else
+    (void)i;
+#endif
 }
 
 /* the audio, each block: the needle's place, and each line's echo energy since the last call (summed squares over
