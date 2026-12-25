@@ -45,7 +45,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
     for (i = 0; i < 200; i++) frame();
 
-    ok(pb_at(7, PG_CROW) == 10u && pb_at(7, PG_CROW2) == 11u, "GLO: CROW, CROW 2 before ABOUT");
+    ok(pb_at(7, PG_CROW) == 10u && pb_at(7, PG_CROW2) == 11u && pb_at(7, PG_CROW3) == 12u, "GLO: CROW, CROW 2, CROW 3 before ABOUT");
     for (i = 0; i < 8u; i++) ok(knob[K_CW_OUT1 + i] == 0, "power-on: OFF");
     sw_val_text(K_CW_OUT1, v); ok(!strcmp(v, "OFF"), "OUT: OFF");
     knob[K_CW_IN1] = K_FEEDBACK + 1u; frame(); sw_val_text(K_CW_IN1, v); ok(!strcmp(v, "FDBK"), "IN: a setting's letters");
@@ -71,6 +71,66 @@ int main(void)
         float a = 0, l = 0;
         ok(p && sscanf(p, "ii.jf.play_note(%f,%f)", &a, &l) == 2 && a > -4.0f && a < 5.0f && l > 0.0f && l <= 5.0f, "JF: pitch in volts, level 0-5 V");
     }
+
+    {   /* CROW 3: the octave, JF's and W/'s each their own, from the next note, with no reset */
+        static const int32_t N[3] = {48, 36, 67};       /* C3, C2, G4 */
+        static const char *const JF[3] = {"ii.jf.play_note(1,4)", "ii.jf.play_note(0,4)", "ii.jf.play_note(2.583,4)"};
+        static const char *const WS[3] = {"ii.wsyn.play_note(-2,4)", "ii.wsyn.play_note(-3,4)", "ii.wsyn.play_note(-0.417,4)"};
+        ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "power-on: as played");
+        sw_val_text(K_CW_JFOCT, v); ok(!strcmp(v, "0"), "it reads 0");
+        sw_groove = 0; knob[K_CW_JF] = CI_BASS; knob[K_CW_WS] = CI_BASS; run(0.3f);
+        at = nsaid; cw_bass(48, 0.8f); run(0.1f);
+        ok(has(at, "ii.jf.play_note(0,4)") == 1 && has(at, "ii.wsyn.play_note(0,4)") == 1, "0: C3 at 0 V on both");
+        knob[K_CW_JFOCT] = 3; knob[K_CW_WSOCT] = 0; frame(); run(0.1f);
+        sw_val_text(K_CW_JFOCT, v); ok(!strcmp(v, "+1"), "JF OCTAVE +1"); sw_val_text(K_CW_WSOCT, v); ok(!strcmp(v, "-2"), "W/ OCTAVE -2");
+        for (i = 0; i < 3u; i++) {
+            at = nsaid; cw_bass((int)N[i], 0.8f); run(0.1f);
+            ok(has(at, JF[i]) == 1, "JF: an octave up"); ok(has(at, WS[i]) == 1, "W/: two octaves down");
+            ok(!has(at, "crow.reset()"), "the octave turned: no reset");
+        }
+        knob[K_CW_OUT4] = CW_BASS; run(0.3f); at = nsaid; cw_bass(60, 0.8f); run(0.1f);
+        ok(has(at, "output[4].volts=1\n") == 1, "crow's own outputs stay as played");
+        knob[K_CW_OUT4] = 0; knob[K_CW_WS] = 0; knob[K_CW_JF] = CI_STAB; knob[K_CW_JFOCT] = knob[K_CW_WSOCT] = 2; sw_groove = 1; sw_restart = 1; run(0.3f);
+    }
+
+    {   /* PAD: the pad's chord held on JF and W/, a voice a note; let go on a mute, on OFF, before a set-up */
+        uint32_t held, n, m;
+        sw_groove = 0; knob[K_CW_OUT1] = knob[K_CW_OUT2] = knob[K_CW_OUT3] = 0; knob[K_PD_LEVEL] = 0; knob[K_PD_NOTES] = 3; knob[K_PD_EVOLVE] = 0;
+        knob[K_CW_JF] = CI_PAD; knob[K_CW_WS] = 0; at = nsaid; run(0.3f);
+        sw_val_text(K_CW_JF, v); ok(!strcmp(v, "PAD"), "JF: PAD");
+        ok(E.pad.track == 1, "PAD LEVEL OFF: the pad's chord followed");
+        at = nsaid; sw_stab(48, 0.8f); run(0.1f); held = has(at, "ii.jf.play_voice(");
+        ok(held >= 3u && held <= 4u && has(at, ",3.5)") == held && has(at, "ii.jf.play_voice(1,") <= 1u, "a stab: each of the pad's notes held on a voice");
+        ok(!has(at, "ii.jf.play_note("), "PAD: no plucked notes");
+        at = nsaid; sw_stab(48, 0.8f); run(0.1f); ok(nsaid == at, "the same chord: held on, nothing sent");
+        sw_stab(53, 0.8f); run(0.1f); n = has(at, ",0)\n"); m = has(at, ",3.5)\n");
+        ok(m > 0 && n <= m && m <= held, "another chord: only the notes that change");
+        { uint32_t c = 0; for (i = 0; i < 6u; i++) c += cx.pc[0][i] != 0; ok(c == (uint32_t)(E.pad.nwant < 4 ? E.pad.nwant : 4), "as many voices held as the pad has notes"); }
+        at = nsaid; knob[K_CW_JFOCT] = 3; run(0.1f); ok(has(at, ",0)\n") + has(at, ",3.5)\n") >= held && !has(at, "crow.reset()"), "JF OCTAVE: the held chord moves, no reset");
+        knob[K_PD_NOTES] = 0; run(0.1f); { uint32_t c = 0; for (i = 0; i < 6u; i++) c += cx.pc[0][i] != 0; ok(c == 1u, "PAD NOTES 1: one held"); }
+        knob[K_PD_NOTES] = 3; run(0.1f);
+        at = nsaid; mu_want |= MU_PAD; mu_on |= MU_PAD; run(0.1f); ok(has(at, ",0)\n") >= 3u && !has(at, ",3.5)"), "PAD muted: let go");
+        mu_want &= ~MU_PAD; mu_on &= ~MU_PAD; run(0.1f); ok(cx.pc[0][0] || cx.pc[0][1] || cx.pc[0][2], "back: held again");
+        at = nsaid; knob[K_CW_JF] = 0; run(0.2f);       /* (all OFF: let go, then nothing) */
+        ok(has(at, ",0)\n") >= 3u && !has(at, "crow.reset()"), "OFF: every note let go");
+        for (n = i = 0; i < 6u; i++) n += cx.pc[0][i] | cx.pc[1][i]; ok(!n, "none left held");
+        at = nsaid; knob[K_CW_WS] = CI_PAD; run(0.3f); sw_stab(55, 0.8f); run(0.1f);
+        ok(has(at, "ii.wsyn.ar_mode(0)") == 1 && has(at, "ii.wsyn.play_voice(") >= 3u && !has(at, "play_voice(5"), "W/ on PAD: gated, its four voices");
+        for (i = 0; i < 12u; i++) { sw_stab(48 + (int)(i * 5u % 13u), 0.8f); run(0.05f); }
+        for (n = i = 0; i < 6u; i++) n += cx.pc[1][i] != 0; ok(n == (uint32_t)(E.pad.nwant < 4 ? E.pad.nwant : 4), "many chords: none lost, none stuck");
+        at = nsaid; knob[K_CW_OUT1] = CW_KICK; run(0.02f);
+        {   const char *r = find(said + at, "crow.reset()"), *o = find(said + at, ",0)\n"); run(0.3f); ok(r && o && o < r, "another output set: let go before the reset"); }
+        at = nsaid; uh_crow = 0; run(0.2f); uh_crow = 1; run(0.3f); ok(has(at, ",0)\n") >= 3u, "pulled out and back: the old notes let go");
+        at = nsaid; knob[K_CW_WS] = CI_BASS; run(0.3f); ok(has(at, "ii.wsyn.ar_mode(1)") == 1, "back to BASS: plucked");
+        at = nsaid; knob[K_CW_WS] = CI_PAD; run(0.2f); sw_release(); run(24); for (n = i = 0; i < 6u; i++) n += cx.pc[1][i]; ok(!n, "long after the last stab: let go");
+        knob[K_CW_WS] = 0; knob[K_CW_JFOCT] = 2; knob[K_CW_OUT1] = CW_KICK; knob[K_CW_OUT2] = CW_ROOT; knob[K_CW_OUT3] = CW_CLOCK; knob[K_CW_JF] = CI_STAB; sw_groove = 1; sw_restart = 1; run(0.3f);
+    }
+
+    for (i = 0; i < 2u; i++) {                          /* W/ OFF to STAB: its mode sent, whatever else is set */
+        knob[K_CW_OUT4] = i; knob[K_CW_WS] = 0; run(0.2f); at = nsaid; knob[K_CW_WS] = CI_STAB; run(0.2f);
+        ok(has(at, "ii.wsyn.ar_mode(1)") == 1, "W/ OFF to STAB: set up");
+    }
+    knob[K_CW_OUT4] = 0; knob[K_CW_WS] = 0; run(0.2f);
 
     knob[K_CW_IN1] = K_FEEDBACK + 1u; run(0.2f);
     at = nsaid; hear("^^stream(1,2.5)\n\r"); run(0.1f);

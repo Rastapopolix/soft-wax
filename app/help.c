@@ -53,6 +53,7 @@ static const char *const HELP[K_COUNT] = {
     /* CROW 2 */ "What crow's input 1 moves: OFF, or a setting or key action, as a FADERS link. 0 to 5 V is the whole range.",
     "What crow's input 2 moves.", "What Just Friends plays over crow's ii: the stab's chord, the bass or the pad.",
     "What W/ synth plays over crow's ii: the stab's chord, the bass or the pad.",
+    /* CROW 3 */ "Moves what Just Friends plays up or down, in octaves, from the next note.", "Moves what W/ plays up or down, in octaves, from the next note.", "", "",
     /* PRESETS */ "Which preset LOAD and SAVE use: your seven (1-7), or a built-in sound (A-J). The one loaded: LOADED, or EDITED since.", "Right: load it (UNDO takes it back; PRESET LOAD on GLO: LANE: when). An empty one: INIT. Left: COMPARE, the sound as saved, then yours.", "Turn right twice to save over this preset.", "What comes up at power-on: the last preset, the built-in sound, or RESUME: the sound as you left it, unsaved changes too."};
 static const char *const HELP_V[ENG_TYPES][4] = {
     {"The wave: saw, square or triangle.", "How far apart the two oscillators are tuned.", "A note an octave below.",

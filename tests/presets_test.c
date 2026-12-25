@@ -270,12 +270,12 @@ int main(int argc, char **argv)
              sw_groove = 1; frames(150); ok(C->nor[PR_MORE] == 0xFFu, "PLAY running: still nothing (no glitch)");
              sw_groove = 0; frames(150); ok(C->nor[PR_MORE] == 0x5Du, "stopped, rested 1.5 s: a record");
              { uint32_t e0 = C->erases; knob[K_LN_SNT] = 37; frames(150); ok(C->nor[PR_MORE + 16u] == 0x5Du && C->erases == e0, "another change: the next record, no erase");
-               knob[K_CW_OUT3] = CW_BAR; frames(150); ok(C->nor[PR_MORE + 32u] == 0x5Cu && C->nor[PR_MORE + 48u] == 0xFFu, "CROW changed: its record alone"); });
-        BOOT(ok(knob[K_LN_KCH] == 4 && knob[K_LN_KNT] == 36 && knob[K_LN_SNT] == 37 && knob[K_LV_PAD] == 7 && knob[K_LV_DRUM] == 95 && knob[K_LV_BASS] == 95 && knob[K_LV_CHORD] == 0 && knob[K_CW_OUT3] == CW_BAR, "kept at power-off: LANE 2, LANE 3, each CC");
-             sw_init(); ok(knob[K_LN_KCH] == 4 && knob[K_LV_PAD] == 7, "INIT leaves them");
+               knob[K_CW_OUT3] = CW_BAR; knob[K_CW_JFOCT] = 0; knob[K_CW_WSOCT] = 4; frames(150); ok(C->nor[PR_MORE + 32u] == 0x5Cu && C->nor[PR_MORE + 48u] == 0xFFu, "CROW changed: its record alone"); });
+        BOOT(ok(knob[K_LN_KCH] == 4 && knob[K_LN_KNT] == 36 && knob[K_LN_SNT] == 37 && knob[K_LV_PAD] == 7 && knob[K_LV_DRUM] == 95 && knob[K_LV_BASS] == 95 && knob[K_LV_CHORD] == 0 && knob[K_CW_OUT3] == CW_BAR && knob[K_CW_JFOCT] == 0 && knob[K_CW_WSOCT] == 4, "kept at power-off: LANE 2, LANE 3, each CC");
+             sw_init(); ok(knob[K_LN_KCH] == 4 && knob[K_LV_PAD] == 7 && knob[K_CW_JFOCT] == 0, "INIT leaves them");
              ok(fill_more() == 1u, "the sector full: erased once, begun again");
              knob[K_LN_PNT] = 99; frames(120));
-        BOOT(ok(knob[K_LN_PNT] == 99 && knob[K_LN_KCH] == 4, "after the erase: the last kept"));
+        BOOT(ok(knob[K_LN_PNT] == 99 && knob[K_LN_KCH] == 4 && knob[K_CW_JFOCT] == 0 && knob[K_CW_WSOCT] == 4, "after the erase: the last kept"));
         C->nor[PR_MORE + 16u * 0u + 15u] ^= 1u;              /* (the first record torn) */
         BOOT(ok(knob[K_LN_PNT] == 99, "a torn record: passed over"));
         {   static uint8_t keep[0x1000]; uint8_t r[16]; uint32_t j;   /* (1.0's record: the ten values, 0 after them) */
@@ -286,8 +286,11 @@ int main(int argc, char **argv)
             r[11] = 0; r[12] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE, r, 16);
             BOOT(ok(knob[K_LV_CHORD] == 0, "1.1's: CHORD CC OFF kept as OFF"));
             memset(C->nor + PR_MORE + 16, 0xFF, 16); memset(r, 0, sizeof r); r[0] = 0x5Cu;   /* (1.1: CROW's eight) */
-            r[1] = CW_KICK; r[2] = CW_N; r[7] = CI_STAB; r[9] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
-            BOOT(ok(knob[K_CW_OUT1] == CW_KICK && knob[K_CW_OUT2] == 0 && knob[K_CW_JF] == CI_STAB, "CROW's record: read, one it doesn't know OFF"));
+            r[1] = CW_KICK; r[2] = CW_N; r[7] = CI_STAB; r[8] = CI_PAD; r[9] = 1; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
+            BOOT(ok(knob[K_CW_OUT1] == CW_KICK && knob[K_CW_OUT2] == 0 && knob[K_CW_JF] == CI_STAB && knob[K_CW_WS] == CI_PAD, "CROW's record: read, one it doesn't know OFF"));
+            BOOT(ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "1.1's CROW record: the octaves as played"));
+            r[10] = 4; r[11] = 9; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
+            BOOT(ok(knob[K_CW_JFOCT] == 3 && knob[K_CW_WSOCT] == 2, "1.2's: read, one out of range as played"));
             memcpy(C->nor + PR_MORE, keep, 0x1000);          /* (the sector as it was, for what follows) */
         }
         /* POWER ON RESUME: the sound you were working on, kept in the second sector 10 s after it last changed, stopped */
