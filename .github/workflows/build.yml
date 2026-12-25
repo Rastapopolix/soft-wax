@@ -194,6 +194,11 @@ jobs:
       - if: steps.newest.outputs.go == '1'
         uses: actions/download-artifact@v4
         with:
+          name: softwax-b
+          path: pkg-b
+      - if: steps.newest.outputs.go == '1'
+        uses: actions/download-artifact@v4
+        with:
           name: sim
           path: site/sim
       # The PDFs are made here, from the pages as merged, and not committed: two PRs that both change the guide used
@@ -219,6 +224,9 @@ jobs:
           f=$(find pkg -name 'softwax*.fwsc' | head -1)
           [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
           cp "$f" site/softwax.fwsc
+          f=$(find pkg-b -name 'softwax-b*.fwsc' | grep -v -- '-1core' | head -1)   # (the install page's B side)
+          [ -n "$f" ] || { echo "no B side package in the artifact"; exit 1; }
+          cp "$f" site/softwax-b.fwsc
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       # The latest release (release.yml), beside the newest build: the install page offers it first. None yet: nothing
       - name: The latest release
