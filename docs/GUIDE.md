@@ -1114,7 +1114,7 @@ modular, its two inputs move Soft Wax's settings or press its keys, and through 
 at power-on, and while it is all OFF nothing goes to crow (its own script plays on). The first one set, or crow plugged
 in with one set, resets crow, which stops its script.
 
-**CROW** (GLO, pressed ten times) and **CROW 2** (eleven):
+**CROW** (GLO, pressed ten times), **CROW 2** (eleven) and **CROW 3** (twelve):
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -1122,6 +1122,7 @@ in with one set, resets crow, which stops its script.
 | CROW 2 1-2 | IN 1, IN 2 | What each of crow's inputs moves: **OFF**, or anything a FADERS link can set (the same list: a setting, or **SPEED**, **THROW**, **HOLD**, **REV**). 0 to 5 V is the setting's whole range; a key action switches on at 2.5 V and off below. crow reads the input 50 times a second. |
 | CROW 2 3 | JF | What **Just Friends** plays, in its synth mode: **OFF**, the **STAB**'s chord (each note) or the **BASS**. Plucked: each note at its velocity, no note-off, so set JF's TIME and RAMP for the decay. 0 V at C3. |
 | CROW 2 4 | W/ | The same for **W/** synth, in its plucked (AR) mode. |
+| CROW 3 1-2 | JF OCTAVE, W/ OCTAVE | Moves what each module plays by **-2** to **+2** octaves; **0** is as played. From the next note on. crow's own outputs stay where they are. |
 
 Kept on the FM-1, not in presets, as the other GLO pages are. Firmware before 1.1 passes these over.
 

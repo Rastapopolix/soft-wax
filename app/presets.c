@@ -713,12 +713,14 @@ static int pr_save(uint32_t slot)
  * and in Soft Wax; Reel's presets there too):
  *      0  64 records of 16 B, one after another, programmed without an erase; the last whole one of each kind counts.
  *         0x5D: PR2_K's ten values, then (1.1) CHORD CC and 1 to say it is there: 1.0's records hold 0 there, and
- *         1.0 reads the ten alone. 0x5C (1.1): CROW's and CROW 2's eight, then 1; older firmware passes it over. 0x5E: RESUME's copy w is whole, its CRC-32 (pr_crc). A check byte last
+ *         1.0 reads the ten alone. 0x5C (1.1): CROW's and CROW 2's eight, then 1, then
+ *         (1.2) CROW 3's two octaves, each + 1: 1.1's records hold 0 there (as played), and 1.1 reads the eight alone; 1.0 passes it over. 0x5E: RESUME's copy w is whole, its CRC-32 (pr_crc). A check byte last
  *   1024  RESUME's copies, five of 512 B (a slot, pr_pack), one after another
  *   3584  erased (the last 256 as PR_MAIN's)
  * Either part full: erased and begun again with what is now (the lanes, and the sound if RESUME). Written only while
  * stopped and rested (an erase, or even a write, stalls the sound). No 0x5D yet: the PAD and DRUM CCs take the BASS CC
  * the header kept (MIDI OUT's one LEVEL CC before) */
+_Static_assert(K_CW_JFOCT == K_CW_OUT1 + 8u, "CROW 3 follows CROW 2 (the records go through the ten)");
 #define PR2_TAG 0x5Du
 #define PR2_WTAG 0x5Eu
 #define PR2_CTAG 0x5Cu                                  /* (CROW's eight: K_CW_OUT1 ..) */
@@ -726,7 +728,7 @@ static int pr_save(uint32_t slot)
 #define PR2_W0 1024u
 #define PR2_WN 5u                                       /* (RESUME's copies: 1024 + 5 x 512 = 3584) */
 static const uint8_t PR2_K[10] = {K_LN_KCH, K_LN_SCH, K_LN_HCH, K_LN_PCH, K_LN_KNT, K_LN_SNT, K_LN_HNT, K_LN_PNT, K_LV_PAD, K_LV_DRUM};
-static uint8_t pr2_kept[19];                            /* (PR2_K's, then CHORD CC, then CROW's eight) */
+static uint8_t pr2_kept[21];                            /* (PR2_K's, then CHORD CC, then CROW's eight, CROW 3's two) */
 static uint32_t pr2_next = PR2_N, pr2_ms;              /* the next free record (PR2_N: full, or not read); when they last changed */
 static uint32_t pr2_wnext = PR2_WN, pr2_wcrc, pr2_wseen, pr2_wms, pr2_wpack_ms;   /* RESUME: the next copy, the kept one's CRC; a change seen, since */
 static uint8_t pr2_wok, pr2_wait;                       /* a whole copy kept (pr2_ws); to take at the first frame */
@@ -747,8 +749,10 @@ static void pr2_boot(void)
                 for (j = 0; j < 10u; j++) knob[PR2_K[j]] = (uint8_t)(r[1 + j] > K_MAX[PR2_K[j]] ? K_MAX[PR2_K[j]] : r[1 + j]);
                 knob[K_LV_CHORD] = r[12] == 1u ? (uint8_t)(r[11] > K_MAX[K_LV_CHORD] ? K_MAX[K_LV_CHORD] : r[11]) : knob[K_LV_BASS];   /* (1.0's: as the bass's) */
             }
-            else if (r[0] == PR2_CTAG && r[9] == 1u)
+            else if (r[0] == PR2_CTAG && r[9] == 1u) {
                 for (j = 0; j < 8u; j++) knob[K_CW_OUT1 + j] = (uint8_t)(r[1 + j] > K_MAX[K_CW_OUT1 + j] ? 0u : r[1 + j]);   /* (one it doesn't know: OFF) */
+                for (j = 0; j < 2u; j++) knob[K_CW_JFOCT + j] = (uint8_t)(r[10 + j] - 1u > 4u ? 2u : r[10 + j] - 1u);   /* (1.1's 0: as played) */
+            }
             else if (r[0] == PR2_WTAG && r[1] < PR2_WN) { w = r[1]; wcrc = pr_r32(r + 2); }
         }
     if (pr2_next < PR2_N) pr2_wnext = w < PR2_WN ? w + 1u : 0u;   /* (a whole sector read: the copies go on after the last) */
@@ -758,7 +762,7 @@ static void pr2_boot(void)
     pr2_wait = pr2_wok && pr_start == 2u;               /* (RESUME: the copy at the first frame, as LAST's load) */
     for (j = 0; j < 10u; j++) pr2_kept[j] = knob[PR2_K[j]];
     pr2_kept[10] = knob[K_LV_CHORD];
-    for (j = 0; j < 8u; j++) pr2_kept[11 + j] = knob[K_CW_OUT1 + j];
+    for (j = 0; j < 10u; j++) pr2_kept[11 + j] = knob[K_CW_OUT1 + j];
 }
 static int pr2_rec(const uint8_t *r15)                  /* a record (its first 15 bytes) into the next place */
 {
@@ -775,7 +779,7 @@ static void pr2_lanes_rec(uint32_t all)                /* the lanes' record if c
     uint32_t lanes = all, crow = 0;
     for (j = 0; j < 10u; j++) lanes |= pr2_kept[j] != knob[PR2_K[j]];
     lanes |= pr2_kept[10] != knob[K_LV_CHORD];
-    for (j = 0; j < 8u; j++) crow |= all ? knob[K_CW_OUT1 + j] != 0u : pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
+    for (j = 0; j < 10u; j++) crow |= all ? knob[K_CW_OUT1 + j] != (j < 8u ? 0u : 2u) : pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
     memset(r, 0, sizeof r); r[0] = PR2_TAG;
     for (j = 0; j < 10u; j++) r[1 + j] = pr2_kept[j] = knob[PR2_K[j]];
     r[11] = pr2_kept[10] = knob[K_LV_CHORD]; r[12] = 1;
@@ -784,6 +788,7 @@ static void pr2_lanes_rec(uint32_t all)                /* the lanes' record if c
     memset(r, 0, sizeof r); r[0] = PR2_CTAG;
     for (j = 0; j < 8u; j++) r[1 + j] = pr2_kept[11 + j] = knob[K_CW_OUT1 + j];
     r[9] = 1;
+    for (j = 0; j < 2u; j++) r[10 + j] = (uint8_t)((pr2_kept[19 + j] = knob[K_CW_JFOCT + j]) + 1u);
     (void)pr2_rec(r);
 }
 static int pr2_work_rec(void)                           /* pr2_ws (packed now) as the next copy, and its record */
@@ -809,7 +814,7 @@ static void pr2_frame(int quiet)                        /* each frame: a change 
     uint32_t j, diff = 0;
     for (j = 0; j < 10u; j++) diff |= pr2_kept[j] != knob[PR2_K[j]];
     diff |= pr2_kept[10] != knob[K_LV_CHORD];
-    for (j = 0; j < 8u; j++) diff |= pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
+    for (j = 0; j < 10u; j++) diff |= pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
     if (!diff) pr2_ms = 0;
     else if (!pr2_ms) pr2_ms = fm1_ms ? fm1_ms : 1u;
     if (!quiet || !flash_ok) return;

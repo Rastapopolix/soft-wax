@@ -109,7 +109,8 @@ static void crow_in(const uint8_t *b, uint32_t n)       /* TIMER5: crow's text a
  * REV): crow streams the input 50 times a second, 0 .. 5 V as the link's 0 .. 127 (a key action at 2.5 V, as 64).
  * JF and W/ (CROW 2): the stab's chord (each note) or the bass played on Just Friends (synth mode) or W/ synth (its AR
  * mode), plucked: play_note(pitch, level), 1 V an octave from C3, the velocity as 0 .. 5 V; no note-offs.
- * Nothing goes to crow while all eight are OFF. A change of any, or crow plugged in, sends crow.reset() (crow's own
+ * JF OCTAVE and W/ OCTAVE (CROW 3) move those notes by -2 .. +2 octaves, from the next note on; no set-up again.
+ * Nothing goes to crow while all eight (CROW, CROW 2) are OFF. A change of any, or crow plugged in, sends crow.reset() (crow's own
  * script stops) and then each output's and input's set-up and the ii modes, a line a block; events wait meanwhile. */
 #define CW_II 8u                                        /* ii notes waiting at most (a chord's six, a bass) */
 static struct {
@@ -220,7 +221,7 @@ static void cw_tick(void)                               /* each audio block (mo_
     while (cx.ii_r != cx.ii_w) {                        /* ii: "ii.jf.play_note(0.25,4)" */
         i = cx.ii_r % CW_II;
         d = cw_s(b, cx.ii_m[i] ? "ii.wsyn.play_note(" : "ii.jf.play_note(");
-        d = cw_volts(d, cw_mv(cx.ii_n[i])); *d++ = ',';
+        d = cw_volts(d, cw_mv(cx.ii_n[i]) + 1000 * ((int32_t)sw_kv[K_CW_JFOCT + cx.ii_m[i]] - 2)); *d++ = ',';
         d = cw_volts(d, (int32_t)cx.ii_v[i] * 100);
         if (!cw_line(b, cw_s(d, ")"))) break;
         cx.ii_r++;

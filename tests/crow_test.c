@@ -45,7 +45,7 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; app_frame(fm1_ms);
     for (i = 0; i < 200; i++) frame();
 
-    ok(pb_at(7, PG_CROW) == 10u && pb_at(7, PG_CROW2) == 11u, "GLO: CROW, CROW 2 before ABOUT");
+    ok(pb_at(7, PG_CROW) == 10u && pb_at(7, PG_CROW2) == 11u && pb_at(7, PG_CROW3) == 12u, "GLO: CROW, CROW 2, CROW 3 before ABOUT");
     for (i = 0; i < 8u; i++) ok(knob[K_CW_OUT1 + i] == 0, "power-on: OFF");
     sw_val_text(K_CW_OUT1, v); ok(!strcmp(v, "OFF"), "OUT: OFF");
     knob[K_CW_IN1] = K_FEEDBACK + 1u; frame(); sw_val_text(K_CW_IN1, v); ok(!strcmp(v, "FDBK"), "IN: a setting's letters");
@@ -70,6 +70,27 @@ int main(void)
     {   const char *p = find(said + at, "ii.jf.play_note(");
         float a = 0, l = 0;
         ok(p && sscanf(p, "ii.jf.play_note(%f,%f)", &a, &l) == 2 && a > -4.0f && a < 5.0f && l > 0.0f && l <= 5.0f, "JF: pitch in volts, level 0-5 V");
+    }
+
+    {   /* CROW 3: the octave, JF's and W/'s each their own, from the next note, with no reset */
+        static const int32_t N[3] = {48, 36, 67};       /* C3, C2, G4 */
+        static const char *const JF[3] = {"ii.jf.play_note(1,4)", "ii.jf.play_note(0,4)", "ii.jf.play_note(2.583,4)"};
+        static const char *const WS[3] = {"ii.wsyn.play_note(-2,4)", "ii.wsyn.play_note(-3,4)", "ii.wsyn.play_note(-0.417,4)"};
+        ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "power-on: as played");
+        sw_val_text(K_CW_JFOCT, v); ok(!strcmp(v, "0"), "it reads 0");
+        sw_groove = 0; knob[K_CW_JF] = CI_BASS; knob[K_CW_WS] = CI_BASS; run(0.3f);
+        at = nsaid; cw_bass(48, 0.8f); run(0.1f);
+        ok(has(at, "ii.jf.play_note(0,4)") == 1 && has(at, "ii.wsyn.play_note(0,4)") == 1, "0: C3 at 0 V on both");
+        knob[K_CW_JFOCT] = 3; knob[K_CW_WSOCT] = 0; frame(); run(0.1f);
+        sw_val_text(K_CW_JFOCT, v); ok(!strcmp(v, "+1"), "JF OCTAVE +1"); sw_val_text(K_CW_WSOCT, v); ok(!strcmp(v, "-2"), "W/ OCTAVE -2");
+        for (i = 0; i < 3u; i++) {
+            at = nsaid; cw_bass((int)N[i], 0.8f); run(0.1f);
+            ok(has(at, JF[i]) == 1, "JF: an octave up"); ok(has(at, WS[i]) == 1, "W/: two octaves down");
+            ok(!has(at, "crow.reset()"), "the octave turned: no reset");
+        }
+        knob[K_CW_OUT4] = CW_BASS; run(0.3f); at = nsaid; cw_bass(60, 0.8f); run(0.1f);
+        ok(has(at, "output[4].volts=1\n") == 1, "crow's own outputs stay as played");
+        knob[K_CW_OUT4] = 0; knob[K_CW_WS] = 0; knob[K_CW_JF] = CI_STAB; knob[K_CW_JFOCT] = knob[K_CW_WSOCT] = 2; sw_groove = 1; sw_restart = 1; run(0.3f);
     }
 
     knob[K_CW_IN1] = K_FEEDBACK + 1u; run(0.2f);
