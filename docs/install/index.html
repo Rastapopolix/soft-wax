@@ -60,8 +60,10 @@ li { margin: 4px 0; }
 details { margin-top: 16px; font-size: 13px; }
 summary { font: 16px/1 var(--px); cursor: pointer; }
 pre { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; border-left: 2px dotted var(--ink); padding-left: 12px; }
-/* the B side's own place, in its own look: Tessera's (one ink on black, whatever the page's side), all but its text in the 5 x 7 face */
-.bside { background: #080808; color: #e8e0cc; border: 0; padding: 32px; margin: 40px -32px; --bg: #080808; --ink: #e8e0cc; --dim: #a89f8c; }
+/* the B side's own place, in its own look: Tessera's (one ink, black by day, paper by night), all but its text in the 5 x 7 face */
+.bside { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); padding: 32px; margin: 40px -32px; --dim: #6b6354; }
+:root.night .bside { --dim: #a89f8c; }
+@media screen { :root:not(.night) .bside .shots img:not(.as-is) { filter: url(#day-look); } }   /* (its DAY look; MOSAIC is on black whatever the page) */
 .bside h2 { border-bottom: 2px solid var(--ink); padding-bottom: 12px; justify-content: space-between; }
 .bside h2 .tag { background: var(--ink); color: var(--bg); padding: 2px 4px 0; }
 .bside .row { display: grid; grid-template-columns: 240px 1fr; gap: 32px; align-items: start; margin-top: 24px; }
@@ -79,9 +81,10 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="day-look" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-1 0 0 0 .9412 0 -1 0 0 .9098 0 0 -1 0 .8314 0 0 0 1 0"/></filter></svg>
 <canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><button type="button" id="theme">NIGHT</button><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a></nav></header>
+<header class="top"><a class="brand" href="../"><img class="pix" src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><a href="../sim/">TRY</a><a href="../manual/">MANUAL</a><a href="../cheatsheet/">CHEAT SHEET</a><button type="button" id="theme">NIGHT</button></nav></header>
 
 <div class="hero">
   <canvas id="disc" class="pix disc" width="240" height="240" role="img" aria-label="The Soft Wax logo, a worn record in one brush stroke. While installing it is drawn round as the install goes."></canvas>
@@ -115,7 +118,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
     </div>
   </div>
   <div class="shots">
-    <figure><img class="pix" src="../img/bside-record.png" width="240" height="240" alt="The record in MOSAIC: four grooves, each line's echoes in its own colour" loading="lazy"><figcaption>MOSAIC</figcaption></figure>
+    <figure><img class="pix as-is" src="../img/bside-record.png" width="240" height="240" alt="The record in MOSAIC: four grooves, each line's echoes in its own colour" loading="lazy"><figcaption>MOSAIC</figcaption></figure>
     <figure><img class="pix" src="../img/bside-dub.png" width="240" height="240" alt="The DUB page: four dials over a picture of a stab and its echoes" loading="lazy"><figcaption>DUB</figcaption></figure>
     <figure><img class="pix" src="../img/bside-steps.png" width="240" height="240" alt="The STEPS page: the record turned to bring a place under the needle" loading="lazy"><figcaption>STEPS</figcaption></figure>
   </div>
@@ -214,24 +217,26 @@ logo.src = "../img/logo.svg";
 const GLYPH = {"S":"0f10100e01011e","O":"0e11111111110e","F":"1f10101e101010","T":"1f040404040404","W":"1111111515150a","A":"0e11111f111111","X":"11110a040a1111","0":"0e11131519110e","1":"040c040404040e","2":"0e11010204081f","3":"1f02040201110e","4":"02060a121f0202","5":"1f101e0101110e","6":"0608101e11110e","7":"1f010204080808","8":"0e11110e11110e","9":"0e11110f01020c","%":"18190204081303"};
 const RING = [[49, 6, 250, 0], [42, 0, 232, 1], [35, 10, 243, 0], [28, 3, 218, 2]];   /* radius, from, to (256 a turn), fill */
 const bc = $("bdisc").getContext("2d"), grain = (a, b) => { let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA77); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); return ((h ^ h >>> 12) >>> 24); };
+let shownB = null;
 function cutB(pct) {
-  const head = pct === null || pct >= 100 ? 256 : 256 * pct / 100, dot = (x, y, c, w = 1, h = 1) => { bc.fillStyle = c; bc.fillRect(x, y, w, h); };
-  dot(0, 0, "#080808", 120, 120);
+  shownB = pct;
+  const head = pct === null || pct >= 100 ? 256 : 256 * pct / 100, night = root.className === "night", BG = night ? "#080808" : "#e8e0cc", INK = night ? "#e8e0cc" : "#080808", LOW = night ? "#5c564b" : "#a49c8b", dot = (x, y, c, w = 1, h = 1) => { bc.fillStyle = c; bc.fillRect(x, y, w, h); };
+  dot(0, 0, BG, 120, 120);
   for (let y = 5; y < 116; y++) for (let x = 5; x < 116; x++) {
     const dx = x - 60, dy = y - 60, d = Math.hypot(dx, dy), k = (((Math.atan2(dx, -dy) / (2 * Math.PI)) % 1 + 1) % 1) * 256;
-    if (d <= 19.3) { dot(x, y, "#e8e0cc"); continue; }
+    if (d <= 19.3) { dot(x, y, INK); continue; }
     for (let l = 0; l < 4; l++) {
       const [R, from, to, fill] = RING[l], t = Math.abs(d - R), left = to - k;
       if (t > 2.5) continue;
-      if (k < head && k >= from && left > 0 && !(left < 60 && grain(k | 0, l) > left * 4)) { if (!fill || !(y & 1) && (fill === 1 || !(x & 1))) dot(x, y, "#e8e0cc"); }
-      else if (t < 0.6 && !((k / 4) & 1)) dot(x, y, "#5c564b");
+      if (k < head && k >= from && left > 0 && !(left < 60 && grain(k | 0, l) > left * 4)) { if (!fill || !(y & 1) && (fill === 1 || !(x & 1))) dot(x, y, INK); }
+      else if (t < 0.6 && !((k / 4) & 1)) dot(x, y, LOW);
     }
   }
-  const word = (s, x, y) => { for (const ch of s) { for (let r = 0; r < 7; r++) { const v = parseInt(GLYPH[ch].substr(r * 2, 2), 16); for (let b = 0; b < 5; b++) if (v & 16 >> b) dot(x + b, y + r, "#080808"); } x += 6; } };
-  if (pct === null || pct >= 100) { word("SOFT", 49, 50); word("WAX", 52, 64); dot(59, 59, "#080808", 3, 3); }
+  const word = (s, x, y) => { for (const ch of s) { for (let r = 0; r < 7; r++) { const v = parseInt(GLYPH[ch].substr(r * 2, 2), 16); for (let b = 0; b < 5; b++) if (v & 16 >> b) dot(x + b, y + r, BG); } x += 6; } };
+  if (pct === null || pct >= 100) { word("SOFT", 49, 50); word("WAX", 52, 64); dot(59, 59, BG, 3, 3); }
   else { const s = Math.floor(pct) + "%"; word(s, 60 - (6 * s.length - 1 >> 1), 57); }
   const a = Math.PI * 2 * (head % 256) / 256;          /* the needle: where it is cutting */
-  for (let i = 22; i < 58; i++) dot(Math.round(60 + i * Math.sin(a)), Math.round(60 - i * Math.cos(a)), "#e8e0cc");
+  for (let i = 22; i < 58; i++) dot(Math.round(60 + i * Math.sin(a)), Math.round(60 - i * Math.cos(a)), INK);
 }
 cutB(null);
 
@@ -248,7 +253,7 @@ named();
 sw.addEventListener("click", () => {
   root.className = root.className === "night" ? "" : "night";
   try { localStorage.setItem("softwax-theme", root.className || "day"); } catch (e) {}
-  named(); paint(0);
+  named(); paint(0); cutB(shownB);
 });
 addEventListener("load", () => { for (const src of ["../img/logo.svg", "../img/oxherder-night.png"]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); } }, { once: true });   /* both sides fetched, so a turn shows at once */
 
