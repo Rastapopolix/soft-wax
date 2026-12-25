@@ -301,7 +301,7 @@ enum {
     K_PD_OCT, K_PD_PITCH, K_PD_TONE, K_PD_NOTES,         /* PAD (SEL again): the chord held under the stabs (its LEVEL on MIXER); NOTES: 1 .. 4 of them */
     K_PD_MOVE, K_PD_RATE, K_PD_SWELL, K_PD_DUCK,         /* PAD 2: TONE swept up and back (how far, over how many bars), the swell, a dip with each kick */
     K_PD_EVOLVE, K_PD_EPHRASE, K_PD_GLIDE, K_PD_SPREAD,  /* PAD 3: the pad moving away from the chord played and back, a phrase at a time (its chord shown); GLIDE, SPREAD */
-    K_BS_MODE, K_BS_PHRASE, K_BS_FOLLOW, K_BS_PEDAL,     /* BASS (LFO): what the line is: MODE the line made (GEN) or your own (STEPS, CLEAR), its length, what it follows (its LEVEL on MIXER) */
+    K_BS_MODE, K_BS_PHRASE, K_BS_FOLLOW, K_BS_PEDAL,     /* BASS (ARP): what the line is: MODE the line made (GEN) or your own (STEPS, CLEAR), its length, what it follows (its LEVEL on MIXER) */
     K_BS_MOVE, K_BS_DENS, K_BS_GRID, K_BS_LEN,           /* BASS 2: the line made (GEN's alone): how far it wanders, how many notes, their grid and length */
     K_BS_ACCENT, K_BS_SLIDE, K_BS_OCT, K_BS_TONE,        /* BASS 3: how it sounds (GEN and STEPS): the one's accent, the glide, octave, tone */
     K_BT_STEP, K_BT_NOTE, K_BT_LEN, K_BT_FEEL,           /* BASS STEPS (SEQ again): the bass's place under the needle, its note (from the root), length, accent and slide */
@@ -319,12 +319,12 @@ enum {
     K_TEMPO, K_PATTERN, K_SWING, K_GATE,                 /* GROOVE: PLAY's part */
     K_LP_BARS, K_LP_QUANT, K_LP_SHIFT, K_LP_CLEAR,       /* LOOP: what REC records into, how */
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
-    K_DR_BANK, K_DR_X, K_DR_Y, K_DR_DENS,                /* DRUMS (ARP's first): an ATLAS map, where on it, how busy */
+    K_DR_BANK, K_DR_X, K_DR_Y, K_DR_DENS,                /* DRUMS (LFO's first): an ATLAS map, where on it, how busy */
     K_KICK, K_SNARE, K_HATS, K_PERC,                     /* KIT: KICK, SNARE, PERC: their sounds; HATS from tight (high, short) to deep (low, long) */
     K_KK_TUNE, K_K2_SPARE1, K_K2_SPARE2, K_K2_SPARE3,    /* KIT 2: KICK TUNE, the kick on KEY's root */
     K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL,           /* MIX: the drums' levels */
     K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND,        /* SENDS: what THROW catches (THROW TO); the drums into the echoes (the kick stays dry) */
-    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (ARP a sixth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
+    K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (LFO a sixth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
     K_IN_SEND, K_IN_REV, K_IN_DRY, K_IN_CUT,             /* USB IN (GLO): the computer's audio into the echoes */
     K_FD_SLOT, K_FD_CC, K_FD_TGT, K_FD_IN,               /* FADERS: an outside controller's CCs */
     K_MO_CLOCK, K_MO_CHORDS, K_MO_CH, K_MO_SPARE,        /* MIDI OUT (GLO): the clock, the stabs (to a device or all); (LEVEL CC was the fourth: each part's own on LEVEL now); the device's, not a preset's */
@@ -1245,13 +1245,13 @@ static const uint8_t PB_ID[PB_COUNT] = {2, 6, 8, 3, 10, 4, 5, 7, 11};  /* FX EDI
 #define PB_MAX 13u                                      /* a button's pages at most (GLO's thirteen) */
 static const uint8_t PB_LIST[PB_COUNT][PB_MAX] = {     /* its pages, 0xFF ends (PB_MAX: none). HOME: DUB, the riding page;
                                                          * FX the echoes, the mix, SURFACE; EDIT the chord's sound; SEL the notes;
-                                                         * ARP the drums; ENV the envelopes and the LFOs; LFO the bass; GLO the
-                                                         * device's; SEQ the groove and the loop (Theo's layout, tidied: each
-                                                         * part a button, 2026-12-20) */
+                                                         * ARP the bass (beside SEQ, PLAY and the REC that records it: Theo
+                                                         * 2026-12-26, on LFO before); ENV the envelopes and the LFOs; LFO the
+                                                         * drums; GLO the device's; SEQ the groove and the loop */
     {PG_DELAY, PG_TIME, PG_LINES, PG_TAPE, PG_COLOUR, PG_SPACE, PG_SURFACE, 0xFF}, {PG_VOICE, PG_FILTER, PG_DIRT, 0xFF}, {PG_DUB, PG_MIXER, 0xFF},
-    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_PAD2, PG_PAD3, 0xFF}, {PG_DRUMS, PG_KIT, PG_KIT2, PG_DMIX, PG_DSEND, PG_DVARY, 0xFF}, {PG_SHAPE, PG_FENV, PG_MOVE, PG_MOVE2, PG_MOVE3, 0xFF},
-    {PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_PARTS, PG_LANES, PG_LANE2, PG_LANE3, PG_LEVELS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
-static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_DRUMS, PG_SHAPE, PG_BASS, PG_PERFORM,
+    {PG_CHORD, PG_SCALE, PG_KEYS, PG_ANSWER, PG_PAD, PG_PAD2, PG_PAD3, 0xFF}, {PG_BASS, PG_BASS2, PG_BASS3, PG_BSTEPS, 0xFF}, {PG_SHAPE, PG_FENV, PG_MOVE, PG_MOVE2, PG_MOVE3, 0xFF},
+    {PG_DRUMS, PG_KIT, PG_KIT2, PG_DMIX, PG_DSEND, PG_DVARY, 0xFF}, {PG_PERFORM, PG_FADERS, PG_USBIN, PG_MIDIOUT, PG_PARTS, PG_LANES, PG_LANE2, PG_LANE3, PG_LEVELS, PG_CROW, PG_CROW2, PG_CROW3, PG_ABOUT}, {PG_GROOVE, PG_LOOP, PG_STEPS, 0xFF}};
+static uint8_t pb_last[PB_COUNT] = {PG_DELAY, PG_VOICE, PG_DUB, PG_CHORD, PG_BASS, PG_SHAPE, PG_DRUMS, PG_PERFORM,
                                     PG_GROOVE};
 static uint32_t pb_at(uint32_t b, uint32_t pg)          /* where page pg is in button b's list + 1; 0: not there */
 {
@@ -1275,7 +1275,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
 #define SW_BTN_HOME 8u
 #define SW_BTN_LOOK 7u                                   /* GLO, SAVE held: the next look (HOME before: too close to SAVE) */
 #define SW_BTN_SAVE 9u                                   /* tapped: PRESETS; held: TAP, FINE, INIT, UNDO, DAY, MIDI LEARN, HOLD now */
-#define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS (the BASS pages: LFO) */
+#define SW_BTN_SEQ 11u                                   /* GROOVE, LOOP, STEPS (the BASS pages: ARP) */
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_PTIME 3u                                  /* SEL, SAVE held: PAGE TIME */

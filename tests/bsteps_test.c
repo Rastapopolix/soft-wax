@@ -49,9 +49,9 @@ int main(void)
     fm1_ms = 1000; app_boot_settings(); app_boot_state(); flash_ok = 0; frames(2); sw_master = 1024;
     knob[K_PATTERN] = PAT_SKANK; knob[K_BS_LEVEL] = 12; knob[K_BS_PHRASE] = 0; knob[K_SWING] = 0; frames(2);   /* one bar */
     CHECK(knob[K_BS_MODE] == BM_GEN && !bt_count(), "power-on: the made line, nothing placed");
-    press(5u); CHECK(sw_page == PG_BASS, "LFO: BASS first (the bass's own button)");
-    for (int i = 0; i < 8 && sw_page != PG_BSTEPS; i++) press(5u);
-    CHECK(sw_page == PG_BSTEPS, "LFO: BSTEP, its last page");
+    press(10u); CHECK(sw_page == PG_BASS, "ARP: BASS first (the bass's own button)");
+    for (int i = 0; i < 8 && sw_page != PG_BSTEPS; i++) press(10u);
+    CHECK(sw_page == PG_BSTEPS, "ARP: BSTEP, its last page");
     int home = bs_note_of(0);
     {   /* placing: C (the root) at 1, G at 5, G again at 5: off */
         knob[K_BT_STEP] = 0; frames(2); key(key_of(48));
