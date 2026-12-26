@@ -683,29 +683,14 @@ static void wb_lines(const Record *r)
     }
     wb_box(116, WB_TOP + 1, 1, 56, WB_INK); wb_box(115, WB_TOP, 3, 2, WB_INK);
 }
-/* BASS: the bar's notes as blocks, higher the higher, the one sounding solid */
-static void wb_bass(const Record *r)
-{
-    const int now = r->pos_drawn >> 11, hx = 4 + (int)((uint32_t)r->pos_drawn * 112u >> 16);
-    int s, x, y;
-    if (!r->bass_on) { wb_text(WB_C - wb_tw("LEVEL 0: MIXER") / 2, 76, "LEVEL 0: MIXER", WB_DIM); return; }
-    for (s = 0; s < 32; s += 2) wb_px(4 + 7 * s / 2, 106, s & 7 ? WB_FAINT : WB_INK);
-    for (s = 0; s < 32; s++) if (r->blen[s]) {
-        const int a = 4 + 7 * s / 2, live = sw_groove && now >= s && now < s + 2 * r->blen[s], h = 98 - 6 * (r->bdeg[s] > 7 ? 7 : r->bdeg[s]);
-        int w = 7 * r->blen[s] - 2;
-        if (a + w > 116) w = 116 - a;
-        for (y = h; y < h + 5; y++) for (x = a; x < a + w; x++) if (live || (x + y & 1)) wb_px(x, y, live ? WB_INK : WB_LINE + 2u);
-    }
-    if (sw_groove) { wb_box(hx, WB_TOP + 1, 1, 54, WB_INK); wb_box(hx - 1, WB_TOP, 3, 2, WB_INK); }
-}
-static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES || wb_page == PG_BASS || wb_page == PG_BASS2 || wb_page == PG_BASS3); }
+static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES); }
 static void wb_picture(const Record *r)
 {
     int i;
     wb_head(wb_button(wb_page), r->tempo);
     wb_knobs(r);
     for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM);
-    if (wb_page == PG_DELAY) wb_echo(r); else if (wb_page == PG_LINES) wb_lines(r); else wb_bass(r);
+    if (wb_page == PG_DELAY) wb_echo(r); else wb_lines(r);
     wb_box(0, 109, 120, 1, WB_INK);
     wb_foot(r);
 }
@@ -770,6 +755,10 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     wb_corners(r);
     wb_foot(r);
     wb_load(r);
+    if (!r->corner2[0] && (sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
+        const int w = wb_tw("OFF: MIXER");
+        wb_box(WB_C - w / 2 - 2, 86, w + 4, 9, WB_BG); wb_text(WB_C - w / 2, 87, "OFF: MIXER", WB_DIM);
+    }
     wb_pips(r);
     wb_word(r);
 }
