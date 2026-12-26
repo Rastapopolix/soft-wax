@@ -788,14 +788,14 @@ copies count towards the 32 notes a line can hold.
 - **A white key** puts its note at BASS PLACE: the key's own note (CHORDS), or the scale's (NOTES), where it is on the keys.
   The root's key in the lowest octave of keys is the root; keys to its left go in below it, keys to its right above.
   With a C chord, the low C is the root, the F to B below it are a fifth to a semitone under, and the next C is an
-  octave up. The chord's root doesn't change, and when stopped you hear the note.
+  octave up. The chord's root doesn't change, and when stopped you hear the note, even with BASS LEVEL at OFF.
 - **The same key again** takes the note off. Another key on a placed note replaces it.
 - **BASS NOTE** moves it chromatically, an octave below the root to two above; fully left, none.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BASS PLACE | The place, a 16th a click: bar and 16th (1:1 to 4:16). With **FINE** (hold OCT-) it moves a 32nd: the 32nd after a 16th shows a **+** (1:3+), and a note there plays half way to the next 16th, moving with SWING as the 16ths do. A 16th and the 32nd after it can each hold a note, for quick pickups into the beat. From a 32nd, a plain click goes to the 16th either side. It goes round: past the phrase's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
-| 2 | BASS NOTE | The place's note, as it plays now. Fully left: none. |
+| 2 | BASS NOTE | The place's note, as it plays now. Turned up at an empty place, it starts at the last note you placed or changed (the first time, the root). Stopped, you hear each step of the turn. Fully left: none; **SAVE + OCT-** (UNDO) takes one you just turned up off again. |
 | 3 | NOTE LENGTH | How long it lasts, 1 to 16 16ths. |
 | 4 | FEEL | **PLAIN**; **ACCENT**: as loud as the bar's one; **SLIDE**: glides in from the note before (BASS SLIDE's time), where a plain note starts on its own pitch; **BOTH**. |
 
@@ -1004,7 +1004,7 @@ The bar across the edge, in white on coloured vinyl and dark on plain, is where 
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | PLACE | Turns the record a 16th a click, like scratching it. It goes round: past the loop's last place to 1:1, and back. A bar across the record's edge marks where the bar starts: under the needle at 1:1. |
-| 2 | ROOT | The place's root. Turn fully left for none. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
+| 2 | ROOT | The place's root. Turned up at an empty place, it starts at the last root you placed or changed (the first time, the chord you're on). Turn fully left for none; **SAVE + OCT-** (UNDO) takes one you just turned up off again. A white key sets it too. Stopped, the chord plays when you stop turning, so you hear the new pitch. |
 | 3 | LENGTH | How long the stab lasts. |
 | 4 | VELOCITY | How hard. |
 
