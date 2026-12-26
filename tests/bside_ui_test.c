@@ -161,6 +161,11 @@ int main(int argc, char **argv)
         look(PAGE_NAME[p]); if (word || !name || seen != (hot ? hot > 1u ? 4 : 8 : 0)) { char q[24]; snprintf(q, 24, "seen %d of 8", seen); bad(6, "the load's bar", q); } } REC.corner2[0] = 0; }
     { int load = 0; sw_page = PG_DUB; frames(4); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; frames(60); snprintf(where, 40, "SAVE held"); nw = 0; sw_frame_ms = 0; sw_cpu_peak_q8 = 256u; on_ = 1; sw_draw(); on_ = 0; look(0);
       for (int i = 0; i < nw; i++) load |= !strcmp(W[i].s, "LOAD 100%"); if (!load) bad(6, "LOAD", "not on SAVE HELD"); fm1_in.buttons = 0; fm1_in.released |= 1u << SW_BTN_SAVE; frames(20); }
+    /* a macro held: HOLD: KEEP on the label; HOLD pressed: KEPT */
+    { static const char *const SAYS[2][2] = {{"HOLD:", "KEEP"}, {"KEPT", "KEPT"}}; sw_page = PG_DUB; sw_turned = 0; sw_turned_ms = 0; frames(20); fm1_in.notes = 1u << 13; fm1_in.notes_pressed |= 1u << 13; frames(20);
+      for (int k = 0; k < 2; k++) { int a = 0, b = 0; snprintf(where, 40, "a macro held%s", k ? ", kept" : ""); if (k) { fm1_in.notes |= 1u << 3; fm1_in.notes_pressed |= 1u << 3; frames(6); fm1_in.notes &= ~(1u << 3); frames(3); }
+        nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0); for (int i = 0; i < nw; i++) { a |= !strcmp(W[i].s, SAYS[k][0]); b |= !strcmp(W[i].s, SAYS[k][1]); } if (!a || !b) bad(6, SAYS[k][0], "not on the label"); }
+      fm1_in.notes = 0; frames(30); }
     /* STEPS, BSTEP: PLACE turned, its name; a moment later the page's, with all four labels */
     for (uint32_t q = 0; q < 2u; q++) {
         const uint32_t p = q ? PG_BSTEPS : PG_STEPS; int low = 0;

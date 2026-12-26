@@ -19,7 +19,7 @@ BLACK = [("1", "THROW", "the next stab into the delay"), ("2", "HOLD", "the line
          ("5", "PURGE", "the echoes die away, holds let go"),
          ("6-9", "MACROS", "SPIRAL FILTER SPACE DARK: hold + turn"), ("10", "DRUMS", "mute, on the next bar"),
          ("11", "BRAKE", "the record slows and stops")]
-SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE"),
+SAVE = [("REC", "TAP tempo"), ("GLO", "next look: NIGHT DAY OXBLOOD BOTTLE DUB BLUE MOSAIC"),
         ("SEL", "PAGE TIME: 8 S, STAY, 2.5 S"), ("PURGE", "INIT (UNDO brings it back)"), ("OCT-", "UNDO / REDO"), ("OCT+", "the herdboy on the label"),
         ("THROW", "DICE the echo times"), ("REVERSE", "DICE the synth"), ("a controller", "MIDI LEARN the knob last turned"),
         ("SEQ", "USB HOST on / off: gear follows"), ("PLAY", "BRAKE: the echoes wind down in a beat"), ("HOLD, a mute", "at once, not on the beat or bar")]
@@ -28,7 +28,7 @@ ENGINES = [("VA", "WAVE · DETUNE · SUB · PW"), ("FM", "RATIO · INDEX · I DE
            ("WAVE", "TABLE · POSITION · MOTION · DETUNE")]
 HELD = [("Page button", "its pages; SELECT or any knob picks"), ("OCT- + a knob", "FINE: eighths of a step"),
         ("OCT+ + a knob", "what the knob does (nothing changes)"),
-        ("SAVE, 0.5 s", "everything SAVE does"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
+        ("SAVE, 0.5 s", "everything SAVE does, and the load"), ("Macro key + KNOB 1-4", "push its four moves; let go, they glide back"),
         ("Macro key + HOLD", "keep the moves")]
 OTHER = [("SELECT", "the pages of the button you are on"), ("ALGORITHM", "the keys: PERF KEYS, or MUTE KEYS (eleven mutes)"), ("PRESETS", "ENGINE, from any page"),
          ("MASTER", "volume"), ("PLAY", "the groove on / off"), ("REC", "record roots into the LOOP; REC again: stop"),
@@ -139,7 +139,7 @@ NOTES mode (SEL > KEYS > KEYS MODE): the scale's notes; a hand held is the chord
 @BLACK@
 </table></div>
 <div class="box"><h2>PAGE BUTTONS</h2>
-<p>Press: its page (the one it showed last). Again: its next page. Held: the dark menu of its pages.</p>
+<p>Press: its page (the one it showed last). Again: its next page. Held: the list of its pages.</p>
 <table>
 @BUTTONS@
 </table></div>

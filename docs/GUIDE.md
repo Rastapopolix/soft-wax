@@ -24,11 +24,11 @@ Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, 
 four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
 marks into its grooves.
 
-This guide is for **Soft Wax 1.3** and the newer builds after it. Save a sound you like as a
+This guide is for **Soft Wax 2.0** and the newer builds after it. Save a sound you like as a
 [preset](#presets), or set POWER ON to RESUME: otherwise settings you haven't saved are gone when you switch off.
 
-**Which build you have:** every build is numbered, one up at every change. The number is in the corner of the
-power-on screen, on the ABOUT page (the last under GLO) and at the foot of the PRESETS label: `1.3 BUILD` and its
+**Which build you have:** every build is numbered, one up at every change. The number is at the foot of the
+power-on screen and of the PRESETS page, and on the ABOUT page (the last under GLO): `2.0 BUILD` and its
 number for the release, or `BUILD` and a higher number for a newer test build. The install page shows both. Give the number when you report
 something.
 
@@ -50,7 +50,8 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 1. Connect the FM-1 to your computer by USB and switch it on.
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
-3. Press **INSTALL THE A SIDE** under **The release**: the current release, tested on the FM-1. To install a file
+3. Press **INSTALL SOFT WAX**: the current release. **First Pressing**, under it, is the same Soft Wax with its
+   [older screen](#first-pressing). To install a file
    you downloaded (from the [releases](https://github.com/Rastapopolix/soft-wax/releases), or the
    [newest build](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc), replaced every time a change goes in and not yet tested on the FM-1), pick it under **A file
    from this computer**. Tessera's
@@ -64,26 +65,21 @@ lights): connect the USB cable and install again.
 
 Your presets stay when you install a newer Soft Wax.
 
-### The B side
+### First Pressing
 
-The install page has a second Soft Wax, the **B side**: the same sound, keys, pages and presets, with the screen in
-Tessera's look. Install either over the other at any time. It is a test build, so back up your presets first.
+Soft Wax comes in two pressings: **Soft Wax**, which this guide shows, and **First Pressing**, with the screen it had from
+1.0 to 1.3. The sound, the keys, the pages and your presets are the same in both. Install either over the other at any time.
 
-- The page's four knobs are in the corners, named without the page's own word (on PAD, OCTAVE is PAD OCTAVE): a dial for an
-  amount, a box for a choice. The one you turn shows its value on the label.
-- A loud echo is solid in its groove, a fading one striped, then dotted, then a line.
-- At the bottom, the same on every page: the page's name, an arrow either side where SELECT has another page, over it a mark
-  for each page its button has, this one longer. While you turn a knob, that knob's full name, for a second and a half. The
-  pages with a list or a picture have their button at the top left (FX, GLO). A high load is a small bar at the right
-  edge, which blinks when there is hardly any room left. **SAVE** held shows the load as a number, and so does ABOUT.
-- On **ECHO** a turn opens a picture: a stab and its echoes over two bars, as ROUTE feeds the lines. Every other page with
-  a record keeps it. On the **BASS** pages the notes are arcs on it, and `OFF: MIXER` under the label says the bass's
-  level is down.
-- On **PRESETS**, LOAD's or SAVE's box flashes three times when it is done, and the bottom line says it whole: `LOADED 3`,
-  `SAVED IN 3`, `NOT SAVED: FAILED`. The preset last loaded or saved has `LOADED` on its line, or `EDITED` once you change it.
-- **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC. MOSAIC gives each line its own colour.
+<p align="center"><img src="img/fp-record.png" width="240" alt="First Pressing: the record drawn in full, worn grooves in dither, the page, engine, route and tempo in the corners"> <img src="img/fp-knobs.png" width="240" alt="First Pressing while a knob turns: four brush-stroke dials in the corners"> <img src="img/fp-vinyl.png" width="240" alt="First Pressing in OXBLOOD"></p>
 
-The pictures in this guide are the A side's.
+In First Pressing:
+
+- The corners say the page, the engine and the route, the tempo, and what just happened (`UNDO`, `DICE`). A small map inside each
+  shows what the page's four knobs do. Turning one brings big dials, each a brush stroke, and their page's name at the foot.
+- On TIME, PERFORM, FADERS and PRESETS the record's label grows and holds the list. Every page keeps the record, ECHO too.
+- A high load is written in the top left corner, `91%` over `LOAD`.
+- **SAVE + GLO** has five looks, without MOSAIC. Coming from MOSAIC, it starts in NIGHT.
+- Its ABOUT page says `FIRST PRESSING`.
 
 ## First five minutes
 
@@ -105,21 +101,20 @@ The pictures in this guide are the A side's.
 
 ## The record
 
-<p align="center"><img src="img/screen-record.png" width="240" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord name on the label, the page, engine, tempo and PLAY in the corners"></p>
+<p align="center"><img src="img/screen-record.png" width="240" alt="The main screen: a record with four rings of echo marks, a needle at the top, the chord and tempo on the label, the DUB page's four knobs in the corners, its name at the foot"></p>
 
-The whole screen is one record, in one ink.
+The whole screen is one record, with the page's four knobs round it.
 
 | What you see | What it means |
 | --- | --- |
 | **The needle** (top) | Now. The record turns under it once a bar. |
-| **The rim** | The bar's 16 steps. A stab leaves a mark on its step. |
-| **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds, as bright as it is loud. Marks wear away over about a bar. A held line's groove stops wearing, and its letter gets an **H** (**R** when reversed). PURGE wipes the record. |
-| **The label** | The chord (for example `Cm7`) and the tempo. It turns with the record. |
-| **Top left** | The page the knobs are on. When the audio's load gets high it shows that instead, for example `91%` over `LOAD` (keep it under 100 %). |
-| **Top right** | The engine (VA, FM, ORGAN, PHASE, RESON, WAVE) and the delay's route. |
-| **Bottom left** | The tempo, upright. |
-| **Bottom right** | `PLAY`, `REC` (inverted), `PURGE`, `INIT`, `DICE`, `NEW LINE`, `UNDO` or `REDO`; `USB CLOCK` or `TRS CLOCK` when a MIDI clock is followed. |
-| **The knob map** (small, inside each corner) | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right (for example `FDBK 54%`). Turning one shows the big dials instead for a moment. |
+| **The rim** | The bar's 16 steps. A stab leaves a square on its step. |
+| **Four grooves**, A outermost, D innermost | The four delay lines. Each echo cuts a mark where it sounds: solid when it is loud, then striped, then dotted, then a line. Marks wear away over about a bar. PURGE wipes the record. |
+| **The letters** A to D | One on each groove. A held line's is inverted, and its groove stops wearing. Under it **R**: reversed, **B**: BURN, **P**: PING-PONG. A muted line's is faint. |
+| **The label** | The chord (for example `Cm7`) and the tempo, which is inverted while a MIDI clock is followed. While you turn a knob, its value. When something just happened, a word over it: `UNDO`, `DICE`, `PURGE`, `NEW LINE`. |
+| **The corners** | What the page's four knobs do and where they are, always: knob 1 top left, 2 top right, 3 bottom left, 4 bottom right. A dial for an amount, a box for a choice. They are named without the page's own word: on PAD, OCTAVE is PAD OCTAVE. |
+| **The foot** | The page's name, with an arrow either side where SELECT has another page. Over it a mark for each page its button has, this one longer. While you turn a knob, that knob's full name. |
+| **A small bar at the right edge** | The audio's load is high (88 % and up). It blinks when there is hardly any room left. The number is on **SAVE** held, and on ABOUT; keep it under 100 %. |
 
 When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
 there.
@@ -130,23 +125,21 @@ the record stops wherever the beat leaves it. Then the echoes are emptied. With 
 speed, the echoes fade instead. Press PLAY during the brake to catch it: the motor comes back and the echoes speed up
 again. A brake that runs to its end lets held lines go. After it, the next stab, key or PLAY brings the sound back.
 
-<p align="center"><img src="img/screen-knobs.png" width="240" alt="The DUB page shown while a knob turns: four dials in the corners, labelled FDBK, ECUT, ERES and EDRV, with the FX pages as tabs at the foot"></p>
+<p align="center"><img src="img/screen-knobs.png" width="240" alt="FEEDBACK turning: its value, 63.6 %, on the label, its dial marked in the corner, its name at the foot"></p>
 
-**While you turn a knob**, its page shows for 8 seconds: the four knobs in the screen's corners, each a brush
-stroke that goes further round as you turn it up (the one you turned has its name inverted), and its page and full name at the foot (the button's pages as tabs when you change page). The record keeps turning behind them.
+**While you turn a knob**, its value is on the label, its corner is marked and its full name is at the foot. The record keeps
+turning. The pages with a list (TIME, PERFORM, FADERS, PRESETS) take the whole screen instead: the four knobs in a row, the list
+under them, and their button at the top left. So does ECHO, with a picture. They stay for 8 seconds, then the record is back.
 
 **Longer, or shorter?** Hold **SAVE** and press **SEL** to change how long a page stays (PAGE TIME). It starts at
-**8 S**; each press steps on: **STAY**, **2.5 S** (as in 1.0: the record back sooner), and round again; the corner names it for a moment. With STAY the page's knobs are on the
-screen all the time. What only passes by (a black key's four knobs, a setting moved by a MIDI controller from another page) still goes
-after 2.5 seconds. The record comes back by itself while REC is armed, and for a moment when a corner has something to
+**8 S**; each press steps on: **STAY**, **2.5 S** (as in 1.0: the record back sooner), and round again; the label names it for a moment. With STAY the last value stays on the label, and a list on the
+screen, all the time. What only passes by (a black key's four knobs, a setting moved by a MIDI controller from another page) still goes
+after 2.5 seconds. The record comes back by itself while REC is armed, and for a moment when the label has something to
 say (UNDO, DICE, INIT). It is kept at power-off, as the look is; presets and INIT leave it alone.
 
-<p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY theme: black on paper"></p>
+<p align="center"><img src="img/screen-day.png" width="240" alt="The main screen in the DAY look: black on paper"> <img src="img/screen-vinyl.png" width="240" alt="The record pressed in OXBLOOD: the grooves red, the words paper white"> <img src="img/screen-mosaic.png" width="240" alt="The record in MOSAIC: line A yellow, B blue, C pink, D green"></p>
 
-**Day, night and vinyl:** hold **SAVE** and press **GLO** to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The corner names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
-
-![The record pressed in OXBLOOD](img/screen-vinyl.png)
-The FM-1 remembers it.
+**Day, night and vinyl:** hold **SAVE** and press **GLO** to change the screen's look. Each press steps on: NIGHT (off-white on black), DAY (black on paper), then three coloured pressings of the night record, OXBLOOD, BOTTLE and DUB BLUE, then MOSAIC, where each line has its own colour, and back to NIGHT. On a pressing only the vinyl takes the colour; the label, the needle and every word stay paper-white. The label names the look for a moment. It is kept at power-off; presets and INIT leave it alone.
 
 ## The keys
 
@@ -200,7 +193,7 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 - **LINE A-D** are the LINES page's own switches: a muted line's loop runs on.
 - **Hold a key and turn KNOB 1:** that sound's level (STAB on MIXER, PAD and BASS LEVEL, KICK to PERC on the drums'
   MIX page), from any page, without muting it. The lines have no level of their own.
-- The white keys still play chords. The corner shows `MUTE KEYS` or `PERF KEYS` as you turn. OCT+ and a key shows its
+- The white keys still play chords. The label shows `MUTE KEYS` or `PERF KEYS` as you turn. OCT+ and a key shows its
   card in this mode too.
 - The mode isn't kept: PERF KEYS at power-on. The mutes (but the lines') aren't kept either, as the DRUMS key's.
 
@@ -211,21 +204,20 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: the label turns dark and lists five of its pages, ECHO to COLOUR, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: a list of five of its pages, ECHO to COLOUR, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 
 Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
-- **What does this knob do?** Hold **OCT+** and turn the knob. The whole record becomes a card that explains it. The
+- **What does this knob do?** Hold **OCT+** and turn the knob. The screen becomes a card that explains it. The
   setting stays as it was. Let go to close it. ALGORITHM and PRESETS have cards too. OCT+ held for help doesn't move
   the octave: a plain tap moves it up as the button comes up.
 - **What does this black key do?** Hold **OCT+** and press it. Its card shows, titled with the label printed on the
   key (`OP1: THROW` to `POLY: DRUMS`, and `LAST: BASS` for the unlabelled one), and the key does nothing: no THROW,
   no mute. A macro key's card names the four settings its knobs move, as PERFORM has them now.
-- **What pages are there?** Hold the page's button for a moment. The label turns dark and lists its pages, up to five at once (FX's seven scroll). Turn
-  **SELECT** or any knob either way to pick one, and let go. (PERFORM, FADERS and PRESETS have lists of their own on a
-  paper label: dark is always the page menu.)
-- **What does SAVE do?** Hold it for half a second to see everything it does with the other controls. Turn **SELECT**
-  to read on: there are two cards.
+- **What pages are there?** Hold the page's button for a moment. The screen lists its pages under `PAGES`, up to five at once (FX's seven scroll). Turn
+  **SELECT** or any knob either way to pick one, and let go.
+- **What does SAVE do?** Hold it for half a second to see everything it does with the other controls, and the audio's load at
+  the top right. Turn **SELECT** to read on: there are two cards.
 - **More than fits:** when a card says `1/2 >` at the foot, there is more. Keep turning the same knob (SELECT on SAVE's
   card) to read on, and back to go back.
 - While you turn a knob, its full name shows at the foot of the screen.
@@ -257,7 +249,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([ARP again: BSTEP](#arp-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
@@ -266,7 +258,7 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
 - **TAP:** hold SAVE and press REC in time, a few times. The tempo follows (40-240 BPM). A MIDI clock overrides it.
 - **INIT:** hold SAVE and press PURGE. Every setting goes back to the built-in power-on sound. FADERS links, a
   recorded loop and your saved presets stay.
-- **DICE:** hold SAVE and press a black key for a new sound to start from. The corner shows `DICE`, and UNDO takes it
+- **DICE:** hold SAVE and press a black key for a new sound to start from. The label shows `DICE`, and UNDO takes it
   back, so roll as often as you like.
   - **THROW: the echo times.** Each of the four lines gets a new time, always in time with the tempo: line A a value
     from 1/8 to 1/2 (straight, dotted or triplet), lines B, C and D any division from 1/16 to 1 BAR, or now and then
@@ -280,7 +272,7 @@ A button's LED is lit while one of its pages shows. Coming back to a button open
   macro move kept with HOLD, whichever came last, even after more playing. After INIT or DICE, the sound comes back as a
   preset load would bring it (held lines are let go) and the loop stays as it is now; after a CLEAR, the loop or the
   steps come back and the sound stays as it is; after a kept macro, its four settings go back to where they were. Press it again to
-  redo. The corner shows `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only,
+  redo. The label shows `UNDO`, `REDO`, or `NO UNDO` when there is nothing to take back. There is one step only,
   and it is gone at power-off.
 
 ## The pages
@@ -328,14 +320,18 @@ All four are kept in a preset.
 | 3 | ECHO TYPE | The type of the filter in the delay's loop: LP, BP, HP or **COMB**. COMB is on the echoes as they come out instead: ECHO CUTOFF sets its pitch, ECHO RESO its ring, and sweeping ECHO CUTOFF (or an LFO on **E CUT**) gives the metallic dub flange. The loop itself is then left open, only its low cut, ECHO DRIVE and AGE darkening it. |
 | 4 | CHARACTER | How a time change sounds. **RESAMP**: the echoes bend in pitch. **TAPE**: the same, darker and saturated. **DIGITAL**: the new time crossfades in. WOBBLE and FLUTTER (FX: TAPE) sway every character; turn them to 0 for steady echoes. |
 
+<p align="center"><img src="img/screen-echo.png" width="240" alt="ECHO while a knob turns: SEND, ROUTE, TYPE and CHARACTER in a row, over a picture of a stab and its echoes"></p>
+
+While you turn a knob here, the page shows a picture: a stab and its echoes over two bars, as ROUTE feeds the lines.
+
 ### FX: TIME
 
-<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the record's label grown into a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830 MS"></p>
+<p align="center"><img src="img/screen-time.png" width="240" alt="The TIME page: the four knobs in a row, and a list of the four lines, A 1/8D, B A 2:3 highlighted, C HOLD +7 and D 830 MS"></p>
 
-The record's label grows and lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
+The page lists all four lines' times. KNOB 1 moves the highlight; the other knobs set that line.
 `B A 2:3` is line B at two thirds of A's time, `R` a reversed line, `HOLD +7` a held line and its SPEED (`H+R` when
-reversed too; plain `H` or `HR` on DIGITAL). The label covers the inner two grooves until the page goes, 8 seconds
-after the last turn.
+reversed too; plain `H` or `HR` on DIGITAL). The list goes 8 seconds after the last turn,
+and the record is back.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
@@ -357,7 +353,7 @@ Each line can be held on its own, while the others go on taking new sound.
   back. If nothing was held, the first turn straight away (within half a second) picks instead: right holds that line
   alone, left holds all but that line.
 - **Keep HOLD down a moment** (half a second, or turn a knob with it): the TIME page opens, wherever you were, so
-  you see the four lines and which are held. While HOLD is down the corners read **A** to **D**, each **HELD** or
+  you see the four lines and which are held. While HOLD is down the row at the top reads **A** to **D**, each **HELD** or
   **LIVE**; with PLAY on, a line waiting for the beat shows **WAIT** (blinking), and its HOLD blinks in the list until
   the beat catches it. Let go and TIME stays, with LINE on the last line you held or let go, so
   KNOB 2 sets that line's SPEED straight away, even before the beat has caught it (KNOB 1 picks another; a page button takes you back). A quick tap stays
@@ -653,7 +649,7 @@ the pad thins or fades while everything plays:
 - Turn **PAD NOTES** to **2**. Root and fifth cost half as much and almost always stay with drums and bass. You choose
   the trade-off rather than leaving it to the guard.
 - Fewer stab notes (a smaller CHORD type), a shorter ECHO TIME or less FEEDBACK also make room.
-- When the load runs high the top left of the screen shows it (for example `91%` over `LOAD`): under about 85 % with everything playing, the pad keeps its notes.
+- When the load runs high a small bar shows at the right edge of the record (hold **SAVE** for the number): under about 85 % with everything playing, the pad keeps its notes.
 
 OCTAVE moves the whole pad, gliding, even while it holds a chord; PITCH moves it to the new notes as a new chord would. The OCT- and OCT+ buttons leave it alone, so a quick octave jump on the stabs doesn't move the bed; TRANSPOSE does move it, with the key. If the FM-1 runs short of time, the pad's
 notes are the first to go, down to one, then a stab note, then the pad's last; each comes back after a second with
@@ -726,14 +722,15 @@ Each bar starts on the root. The rest of the phrase is drawn once and then repea
 groove. A new root (a key, the LOOP, MIDI in) moves the same phrase to it.
 
 **A new line:** hold SAVE and turn BASS WANDER. Each click rolls a new line; turned back, the ones before come back.
-WANDER's own setting doesn't change, the corner shows `NEW LINE`, and UNDO (SAVE + OCT-) brings back the line from
+WANDER's own setting doesn't change, the label shows `NEW LINE`, and UNDO (SAVE + OCT-) brings back the line from
 before the rolls. Turning WANDER, DENSITY, GRID, LENGTH or PHRASE on their own reshapes the same roll, so turning a knob
 back brings the line back. Presets keep the roll, so a preset plays its own line. Each power-on starts on a new roll, thrown when the bass
 first plays (from the moment you start it); INIT starts on the first one, as a built-in sound does.
 
 While the BASS page shows, the record clears a band inside its grooves and draws the bar's notes as arcs turning with
-it: each arc starts with a tick where the note starts and runs as long as it is held. The root sits nearest the label;
+it: each arc starts where the note starts and runs as long as it is held. The root sits nearest the label;
 the further out, the further from home (fifth, octave, colour notes). The main record never shows them.
+`OFF: MIXER` under the label says the bass's level is down.
 
 ![The BASS page: the bar's notes as arcs](img/screen-bass.png)
 
@@ -904,13 +901,13 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 
 ## Presets
 
-<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in the corners of the record"></p>
+<p align="center"><img src="img/screen-presets.png" width="240" alt="The PRESETS page: SLOT, LOAD, SAVE and BOOT in a row, and a list of the slots under them"></p>
 
 > **In short:** tap SAVE. KNOB 1 picks a slot, KNOB 2 loads, KNOB 3 saves. After slot 7 come ten built-in sounds to start from.
 
 | Knob | Setting | What it does |
 | --- | --- | --- |
-| 1 | PRESET | 1 to 7, your own slots: the label lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). The one you last loaded or saved reads `LOADED`, or `EDITED` once you've changed anything since. |
+| 1 | PRESET | 1 to 7, your own slots: the page lists them, each `USED` or `EMPTY`. Then **A to J**, the built-in sounds (below). The one you last loaded or saved reads `LOADED`, or `EDITED` once you've changed anything since. |
 | 2 | LOAD | Turn right: the slot's preset comes in (`LOADED`). On an `EMPTY` slot: INIT, every setting as at power-on (`INIT`), the quick way to start clean. UNDO (SAVE + OCT-) brings back what you had. Turned **left**: COMPARE, the sound as you loaded or last saved it (`SAVED`); left again, yours back (`EDITED`). While PLAY runs, PRESET LOAD (GLO: LANE) sets when it comes in: `AT BAR` while it waits. |
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. Once it is written it says `SAVED` and the slot's number, on any page. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. **RESUME**: the sound as you left it, changes you never saved included. Soft Wax keeps a copy of it on its own, apart from your seven slots, once PLAY has been stopped and nothing has changed for 10 seconds (writing stops the sound for a moment, so never while it plays): changes made while playing and the power cut before you stop are lost. At power-on PRESET shows the slot you last loaded as `EDITED`, so COMPARE still plays it as saved; your slots are never written by RESUME. |
@@ -920,6 +917,8 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
   G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, HALO),
   J ADRIFT (the ADRIFT route, a resonant loop). Each starts from INIT, so the pages a sound doesn't use are as at
   power-on. They take none of your slots and can't be overwritten; change one and save it to 1 to 7.
+- **What it says:** LOAD's or SAVE's box flashes three times when it is done, and the bottom line says it whole: `LOADED 3`,
+  `SAVED IN 3`, `NOT SAVED: FAILED`.
 - **What a preset holds:** every page's settings, the tempo, each engine's VOICE knobs, the delay lines' times and
   SYNC (with a LINE A ratio), the macros and the loop. Which lines are held, and their SPEED, aren't kept. Loading a preset replaces the loop you have now.
 - **FADERS links** are shared by all seven presets. They are stored whenever you save one, so after changing links, save
@@ -947,20 +946,20 @@ about 0.2 seconds. Hold two macro keys and their moves add.
 (There was a DIRT macro too; a preset's settings for it are still kept, unused, so presets load either way. DARK
 keeps what a preset had set for it.)
 
-**Keep a move:** while a macro key is held, press **HOLD** (OP2): the foot says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
+**Keep a move:** while a macro key is held, press **HOLD** (OP2): the label says `HOLD: KEEP` as a reminder, then `KEPT`. When you let go, its moves stay as the knobs' new values. Without it, everything glides back, so a move you didn't mean costs nothing. Kept one you regret? UNDO (hold SAVE, press OCT-) puts the four settings back.
 
-<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the record's label grown, with the macro SPACE's four moves listed on it"></p>
+<p align="center"><img src="img/screen-perform.png" width="240" alt="The PERFORM page: the four knobs in a row, and the macro SPACE's four moves listed under them"></p>
 
-**Change a macro:** open **PERFORM** (GLO). The record's label grows and lists the macro's four moves. KNOB 1 picks the
-key, KNOB 2 which of its four knobs (marked on the label), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
-+100 %). FADERS and PRESETS list their slots on the label in the same way.
+**Change a macro:** open **PERFORM** (GLO). It lists the macro's four moves. KNOB 1 picks the
+key, KNOB 2 which of its four knobs (marked in the list), KNOB 3 the setting it moves, KNOB 4 its depth (-100 % to
++100 %). FADERS and PRESETS list their slots in the same way.
 
 > **Try this:** hold SPIRAL and turn KNOB 1 all the way while the groove plays, then let go. The echoes run away
 > and come back.
 
 ## Loops
 
-<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording a loop: hits cut into the record's rim with the root letters C, F and G beside them, REC inverted in the corner"></p>
+<p align="center"><img src="img/screen-loop-rec.png" width="240" alt="Recording a loop: hits cut into the record's rim with the root letters F and G beside them, REC inverted on the label"></p>
 
 > **In short:** press REC, play roots in time, press REC again. PATTERN LOOP plays it back.
 
@@ -1020,7 +1019,7 @@ The FM-1's USB port is a USB device here: plug it into a computer. Other gear (a
 into the **TRS MIDI input**.
 
 - **Clock:** Soft Wax follows a MIDI clock's tempo. Start plays from the top, Continue from where it is, Stop stops,
-  and Song Position is followed. The corner shows `USB CLOCK` or `TRS CLOCK`.
+  and Song Position is followed. The tempo on the label is inverted while it is.
 - **Notes**, any channel: a chord you play is a stab, and its lowest note is the root. With PLAY on and a pattern other
   than HAND, the notes set the groove's root instead, as the keys do.
 - **Fixed CCs**, any channel:
@@ -1061,9 +1060,9 @@ Firmware 1.0 doesn't know these four: it shows such a link as OFF and keeps the 
 On FADERS, turn KNOB 3 first and the CC goes to what it says, one of the four keys included.
 
 **What a CC moves:** when a CC (a FADERS link, MIDI LEARN's or the fixed ones) moves a setting that isn't on the page
-showing, the corners show that setting's page for a moment: its four dials, the one moved marked, its whole name at
+showing, the corners show that setting's page for a moment: its four knobs, the one moved marked, its value on the label, its whole name at
 the foot. Then the page you were on comes back. So with a faderbank such as a 16n you see what each fader sets as you
-move it. FADERS keeps its own corners (IN shows the CC that came in).
+move it. FADERS keeps its own page (IN shows the CC that came in).
 
 ### MIDI out
 
@@ -1115,8 +1114,8 @@ notes come back to Soft Wax too: set its clock send off, or Soft Wax follows it.
 Hold **SAVE** and press **SEQ**: the USB-C port becomes the host of a USB MIDI device (a synth, a drum machine, a
 USB-to-MIDI cable into DIN or TRS gear), as Tessera's USB HOST does. MIDI OUT's clock and notes then go to that
 device instead of a computer, so Soft Wax is the clock master; the device's own MIDI (notes, a clock) comes in as from a
-computer. Up to four devices, on a powered hub: each part goes to the one MIDI, PART and LANE name. The corner says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
-device), `LOW SPD` (too old a device: not supported) or `LOST`, and the foot reads `USB HOST` while one is connected
+computer. Up to four devices, on a powered hub: each part goes to the one MIDI, PART and LANE name. The label says what the port found: `HOST ON`, `MIDI OK` (a device found), `NO MIDI` (it isn't a USB MIDI
+device), `LOW SPD` (too old a device: not supported) or `LOST`, and under it `USB HOST` once one is connected
 (`HOST: NONE` before). **SAVE + SEQ** again: `NO HOST`, back to the computer.
 
 - **Power:** the FM-1 doesn't power the device. Give it its own supply or batteries, or use a powered USB hub: the FM-1
@@ -1178,7 +1177,7 @@ replaces all seven in the simulator. A damaged file changes nothing.
 
 ## Tips
 
-- **Watch the load.** ABOUT shows the audio's load, and so does the top left corner once it is high. The FM engine with many notes is the heaviest. If it
+- **Watch the load.** **SAVE** held shows the audio's load, and so does ABOUT; once it is high, a small bar shows at the right edge. The FM engine with many notes is the heaviest. If it
   gets too high, the oldest fading notes are cut short to make room. Held notes never are, so past 100 % with nothing
   left to cut, use fewer NOTES or another engine.
 - **Dub mixing:** mute lines on LINES and bring them back. The loops keep running underneath.
