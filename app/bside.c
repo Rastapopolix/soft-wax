@@ -299,7 +299,7 @@ static const char *wb_page_name(const Record *r)        /* the page at the foot;
 {
     if (r->bar_mark && r->k_mark && wb_page < PAGES) return PAGE_NAME[wb_page];
     if ((r->knobs_on || r->tabs_on) && r->k_tab_n) return r->k_tabs[r->k_tab_on];
-    return sw_page < PAGES ? PAGE_NAME[sw_page] : "";
+    return sw_page < PAGES ? PAGE_NAME[sw_page] : sw_page == PG_PERFORM ? "PERFORM" : "";
 }
 static const char *wb_whole(const Record *r, int i)
 {
@@ -307,10 +307,13 @@ static const char *wb_whole(const Record *r, int i)
         {"INVERSION", "INVERT"}, {"ECHO CUTOFF", "CUTOFF"}, {"ECHO RESO", "RESO"}, {"ECHO DRIVE", "DRIVE"}, {"STAB LEVEL", "STABS"}, {"DRUM LEVEL", "DRUMS"}, {"BASS LEVEL", "BASS"}, {"PAD LEVEL", "PAD"},
         {"ENV AMOUNT", "ENV AMT"}, {"F ATTACK", "ATTACK"}, {"F DECAY", "DECAY"}, {"F SUSTAIN", "SUS"}, {"F RELEASE", "RELEASE"}, {"SUSTAIN", "SUS"}, {"REVERB DECAY", "DECAY"}, {"SATURATE", "SATUR"},
         {"DRUM BANK", "BANK"}, {"DRUM X", "X"}, {"DRUM Y", "Y"}, {"DRUM DENSITY", "DENSITY"}, {"KICK LEVEL", "KICK"}, {"SNARE LEVEL", "SNARE"}, {"HATS LEVEL", "HATS"}, {"PERC LEVEL", "PERC"},
-        {"SNARE SEND", "SNARE"}, {"HATS SEND", "HATS"}, {"PERC SEND", "PERC"}, {"EUCLID HATS", "EUC HATS"}, {"EUCLID PERC", "EUC PERC"}, {"EUCLID TURN", "TURN"}, {"DRUM FILL", "FILL"}, {"CHORDS OUT", "CHORDS"}};
+        {"SNARE SEND", "SNARE"}, {"HATS SEND", "HATS"}, {"PERC SEND", "PERC"}, {"EUCLID HATS", "EUC HATS"}, {"EUCLID PERC", "EUC PERC"}, {"EUCLID TURN", "TURN"}, {"DRUM FILL", "FILL"}, {"CHORDS OUT", "CHORDS"},
+        {"BASS PLACE", "PLACE"}, {"BASS NOTE", "NOTE"}, {"NOTE LENGTH", "LENGTH"}, {"DRUM LANES", "LANES"}, {"HATS CH", "HAT CH"}, {"PERC CH", "PRC CH"}, {"SNARE NOTE", "SNR NOTE"},
+        {"HATS NOTE", "HAT NT"}, {"PERC NOTE", "PRC NT"}, {"DRUM CC", "DRM CC"}, {"CHORD CC", "CHD CC"}};
     const uint32_t pg = r->knobs_on ? wb_page : sw_page, k = pg * 4u + (uint32_t)i;
     const char *n, *w;
     uint32_t j;
+    if (pg == PG_PERFORM && !strcmp_(r->k_label[i], "DPTH")) return "DEPTH";
     if (pg >= PG_PRESETS || !r->k_label[i][0] || strcmp_(r->k_label[i], sw_knob_short(k))) return r->k_label[i];   /* (a macro's, a line's: as they come) */
     n = sw_knob_name(k); w = PAGE_NAME[pg];
     for (j = 0; j < sizeof WHOLE / sizeof *WHOLE; j++) if (!strcmp_(n, WHOLE[j][0])) return WHOLE[j][1];
@@ -319,6 +322,15 @@ static const char *wb_whole(const Record *r, int i)
     for (j = 0; w[j] && w[j] != ' ' && n[j] == w[j]; j++) {}
     if (j && (!w[j] || w[j] == ' ') && n[j] == ' ') n += j + 1u;
     return n;
+}
+static const char *wb_four(const Record *r, int i)      /* the same where four stand in a row (the pictures, TIME): whole in four letters, or four of it, without the page's word */
+{
+    static const char *const FOUR[][2] = {{"ROUTE", "ROUT"}, {"DENSITY", "DENS"}, {"LENGTH", "LEN"}, {"OCTAVE", "OCT"}};
+    const char *n = wb_whole(r, i);
+    uint32_t j;
+    if (str_len(n) <= 4u) return n;
+    for (j = 0; j < sizeof FOUR / sizeof *FOUR; j++) if (!strcmp_(n, FOUR[j][0])) return FOUR[j][1];
+    return r->k_label[i];
 }
 static const char *wb_says(const Record *r, int i)
 {
@@ -469,7 +481,7 @@ static void wb_knobs(const Record *r)                   /* the row of four: rows
     for (i = 0; i < 4; i++) {
         const int on = wb_pr_on() && wb_pr_box() == i ? wb_pr_lit() : r->k_mark == i + 1;
         if (!r->k_label[i][0]) continue;
-        wb_text(15 + 30 * i - wb_tw(r->k_label[i]) / 2, 12, r->k_label[i], on ? WB_INK : WB_DIM);
+        wb_text(15 + 30 * i - wb_tw(wb_four(r, i)) / 2, 12, wb_four(r, i), on ? WB_INK : WB_DIM);
         if (r->k_list[i]) {
             WB_SAY(x[i], 21, w[i], 15, 0);
             if (on) wb_box(x[i], 21, w[i], 15, WB_INK); else wb_frame(x[i], 21, w[i], 15, WB_INK);
@@ -488,6 +500,20 @@ static void wb_head(const char *t, const char *tempo)
     if (sw_groove) for (i = 0; i < 4; i++) wb_box(120 - w - 7 + i, 1 + i, 1, 7 - 2 * i, WB_INK);
     wb_box(0, 9, 120, 1, WB_INK);
 }
+static void wb_row(const Record *r, int i, char *t)     /* a list's row; what a fader or a macro's knob sets by its whole name */
+{
+    uint32_t j, k, to = K_COUNT, at = knob[K_FD_SLOT];
+    char u[32];
+    str_cpy(t, r->b_line[i], 20);
+    if (r->b_inv) return;
+    if (sw_page == PG_PERFORM) to = i < 4 ? mc_dest[mc_edit_key][i] : K_COUNT;
+    else if (sw_page == PG_FADERS) { k = (at < 1u ? 0u : at + 3u > FD_SLOTS ? FD_SLOTS - 4u : at - 1u) + (uint32_t)i; if (k < FD_SLOTS && fd_cc[k] <= 127u) to = fd_tgt[k]; }
+    if (to >= K_FD_SLOT || !sw_knob_name(to)[0]) return;
+    for (j = 0; t[j] && t[j] != ' '; j++) {}
+    if (sw_page == PG_PERFORM) { str_cpy(u, sw_knob_name(to), 20); str_cpy(u + str_len(u), t + j, 8); }   /* (FDBK 60: FEEDBACK 60) */
+    else { str_cpy(u, t, j + 2u); str_cpy(u + str_len(u), sw_knob_name(to), 20); }                        /* (33 ESND: 33 ECHO SEND) */
+    if (str_len(u) <= 16u) str_cpy(t, u, 20);
+}
 static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRESETS, TIME; a page button held: its pages */
 {
     const int k = r->knobs_on && !r->b_inv, top = k ? 54 : 20, step = k ? 13 : 17;
@@ -497,7 +523,9 @@ static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRES
     for (i = 0; i < (r->b_inv ? 5 : 4); i++) {
         const int y = top + step * i;
         if (!r->b_line[i][0]) continue;
-        if (i == r->b_sel) { wb_box(6, y - 2, 108, 11, WB_INK); wb_text(10, y, r->b_line[i], WB_BG); } else wb_text(10, y, r->b_line[i], WB_INK);
+        char t[20];
+        wb_row(r, i, t);
+        if (i == r->b_sel) { wb_box(6, y - 2, 108, 11, WB_INK); wb_text(10, y, t, WB_BG); } else wb_text(10, y, t, WB_INK);
         if (!r->b_inv && sw_page == PG_PRESETS) {        /* the one last loaded or saved: LOADED, or EDITED since */
             const char *s = pr_slot_state(r->b_line[i][0] >= 'A' ? (uint32_t)(r->b_line[i][0] - 'A') + PR_SLOTS : (uint32_t)(r->b_line[i][0] - '1'));
             if (s[0]) wb_text(112 - wb_tw(s + 1), y, s + 1, i == r->b_sel ? WB_BG : WB_INK);
