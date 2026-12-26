@@ -433,13 +433,16 @@ static void wb_foot(const Record *r)                    /* every page's, the sam
     if (at > 1u) for (i = 0; i < 3; i++) wb_box(x - 5 + i, 116 - i, 1, 1 + 2 * i, WB_DIM);
     if (at < n) for (i = 0; i < 3; i++) wb_box(x + w + 4 - i, 116 - i, 1, 1 + 2 * i, WB_DIM);
 }
-static void wb_load(const Record *r)                    /* the load, while it is high: under the label, not in the page's place */
+/* the load (Theo 2026-12-27: always on the record, since a dense dub sits over the line all the time): only a small bar at the right edge
+ * while it is high, dim; it blinks, bright, once there is hardly any room left. The number: on SAVE HELD, and on ABOUT */
+#define WB_HOT 96u
+static void wb_load(const Record *r)
 {
-    char t[12];
-    int w;
-    if (!r->corner2[0]) return;
-    str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); w = wb_tw(t);
-    wb_box(WB_C - w / 2 - 3, 85, w + 6, 11, WB_BG); wb_tag(WB_C - w / 2, 87, t, WB_INK);
+    static uint32_t hot;
+    const uint32_t cpu = sw_cpu_peak_q8 * 100u >> 8;
+    if (!wb_y0) hot = cpu >= (hot ? WB_HOT - 4u : WB_HOT);   /* (once a frame) */
+    if (!r->corner2[0] || (hot && (fm1_ms / 400u & 1u))) return;
+    wb_box(117, 56, 2, 7, hot ? WB_INK : WB_DIM);           /* (upright: the squares round the rim are places) */
 }
 static void wb_word(const Record *r)                    /* what just happened (UNDO, DICE, a look), over the label */
 {
@@ -596,6 +599,11 @@ static void wb_card(const Record *r)                    /* the help cards, ABOUT
         return;
     }
     wb_tag(2, 2, r->h_title, WB_INK);
+    if (sv_card) {                                       /* (SAVE HELD: the load beside it) */
+        char t[12];
+        str_cpy(t, "LOAD ", 8); fmt_int(t + 5, (int32_t)(sw_cpu_peak_q8 * 100u >> 8)); str_cpy(t + str_len(t), "%", 2);
+        wb_text(118 - wb_tw(t), 2, t, WB_DIM);
+    }
     wb_box(0, 11, 120, 1, WB_INK);
     for (i = 0; i < HELP_LINES; i++) wb_text(2, 18 + 12 * i, r->h_line[i], WB_INK);
     wb_box(0, 109, 120, 1, WB_INK);
@@ -736,7 +744,7 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     wb_corners(r);
     wb_foot(r);
     wb_load(r);
-    if (!r->corner2[0] && (sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
+    if ((sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
         const int w = wb_tw("OFF: MIXER");
         wb_box(WB_C - w / 2 - 2, 86, w + 4, 9, WB_BG); wb_text(WB_C - w / 2, 87, "OFF: MIXER", WB_DIM);
     }
