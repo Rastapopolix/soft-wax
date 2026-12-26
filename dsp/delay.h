@@ -10,7 +10,11 @@
 
 #define LINES 4
 #define POOL_SAMPLES 153600         /* the PC's pool: 300 KiB of 16-bit samples at 22.05 kHz, 6.97 s for the four lines.
-                                     * The FM-1's is what its audio arena holds (about 6 s): delay_init takes it */
+                                     * The FM-1's is what its audio arena holds (POOL_FM1): delay_init takes it */
+
+#define POOL_FM1 91200              /* the FM-1's: 182,400 B, 1.034 s a line. The same in every build (both sides, the browser's), so a
+                                     * preset's long echoes are halved at the same tempo in all (app.c ln_max_s); build.yml fails
+                                     * a build whose arena is smaller */
 
 /* (ADRIFT after the count: app's ROUTE numbers MULTI..CROSS, PING, ADRIFT, kept in presets by number) */
 enum { DM_MULTI, DM_DUAL, DM_CASCADE, DM_CROSS, DM_MODES, DM_ADRIFT = DM_MODES };

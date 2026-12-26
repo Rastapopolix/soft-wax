@@ -3,6 +3,7 @@
  * screen draws it. Nothing off the screen, over another word or run into it; a box clear of the next and of its own word; a
  * number never cut to another number; the name at the foot the turned knob's, whole. -v: each word that was shortened. */
 #include <stdio.h>
+extern double fabs(double);
 #include <sys/mman.h>
 uint32_t sim_room = 0x40000u;
 int sim_erase(uint32_t o) { return 0; }
@@ -25,9 +26,20 @@ static void bad(int k, const char *a, const char *b)
 }
 static int number(const char *s) { return (*s >= '0' && *s <= '9') || ((*s == '+' || *s == '-' || *s == '.') && s[1] >= '0' && s[1] <= '9'); }
 static double val(const char *s) { double v = 0, f = 0; int n = *s == '-'; if (*s == '-' || *s == '+') s++; for (; (*s >= '0' && *s <= '9') || *s == '.'; s++) { if (*s == '.') f = 1; else { v = v * 10 + (*s - '0'); if (f) f *= 10; } } if (f > 1) v /= f; return n ? -v : v; }
+/* a time in bars: 1/2D/2, 1/4D, 1 BAR/4, BAR/4 (a halved one may be shown as the time it is) */
+static double bars(const char *s)
+{
+    double v = 1; int n;
+    if (!strncmp(s, "1 BAR", 5)) s += 5; else if (!strncmp(s, "BAR", 3)) s += 3;
+    else if (!strncmp(s, "1/", 2) && sscanf(s + 2, "%d", &n) == 1) { v /= n; for (s += 2; *s >= '0' && *s <= '9'; s++) {} } else return -1;
+    if (*s == 'D') { v *= 1.5; s++; } else if (*s == 'T') { v /= 1.5; s++; }
+    if (*s == '/' && sscanf(s + 1, "%d", &n) == 1) { v /= n; for (s++; *s >= '0' && *s <= '9'; s++) {} }
+    return *s ? -1 : v;
+}
 static void cut(const char *a, const char *b)
 {
     if (!on_) return;
+    if (bars(a) > 0 && fabs(bars(a) - bars(b)) < 1e-9) return;
     if (number(a) && strcmp(a, "1 BAR/2")) {   /* (half a bar: BAR/2) */
         double u = val(a), v = val(b); const char *p = a, *q = b;
         if (strstr(a, "MS") && strchr(b, 'S') && !strstr(b, "MS")) v *= 1000;

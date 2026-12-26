@@ -68,6 +68,15 @@ jobs:
             echo "::notice title=size::$line"
             echo "- $line" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: The echo's memory
+        run: |
+          python3 - build.log <<'P'
+          import re, sys
+          have = int(re.search(r"arena (\d+) B", open(sys.argv[1]).read())[1])
+          need = 2 * int(re.search(r"define POOL_FM1 (\d+)", open("dsp/delay.h").read())[1])
+          print(f"echo: {have} B, needs {need}")
+          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two sides would halve echoes at different tempos")
+          P
       - name: Audio code placement
         if: always()
         run: |
@@ -86,6 +95,15 @@ jobs:
         if: always()
         run: |
           grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build-b.log | head -20 | while IFS= read -r line; do echo "::notice title=size, B side::$line"; done
+      - name: The echo's memory, B side
+        run: |
+          python3 - build-b.log <<'P'
+          import re, sys
+          have = int(re.search(r"arena (\d+) B", open(sys.argv[1]).read())[1])
+          need = 2 * int(re.search(r"define POOL_FM1 (\d+)", open("dsp/delay.h").read())[1])
+          print(f"echo: {have} B, needs {need}")
+          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two sides would halve echoes at different tempos")
+          P
       - uses: actions/upload-artifact@v4
         if: always()
         with:

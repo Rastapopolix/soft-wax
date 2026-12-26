@@ -11,7 +11,7 @@
 enum { WB_BG, WB_INK, WB_DIM, WB_FAINT, WB_LINE, WB_LINED = WB_LINE + 4, WB_N = WB_LINED + 4 };
 static uint16_t *wb_p; static int wb_y0;               /* the half being drawn: its pixels, its first row, cells */
 static uint16_t wb_c[WB_N];                             /* the inks, as the panel takes them; a line's own (A .. D) and its dim */
-static uint16_t wb_pol[1653] REC_POOL;                  /* a cell of an eighth of the disc: its angle (1024 a turn), its distance (quarter cells) << 8 */
+static uint16_t wb_pol[1653] REC_LOW;                   /* a cell of an eighth of the disc: its angle (1024 a turn), its distance (quarter cells) << 8 */
 static uint8_t wb_have;
 static const uint8_t WB_R[4] = {49, 42, 35, 28};        /* A .. D, five cells wide */
 #define WB_C 60
@@ -78,12 +78,20 @@ static const char *const WB_SHORT[][2] = {
     {"SYNCED", "SYNC"}, {"NORMAL", "NORM"}, {"REVERSE", "REV"}, {"HOLD+R", "H+R"}, {"BURN+R", "B+R"}, {"HOLD+P", "H+P"}, {"BURN+P", "B+P"},
     {"CASCADE", "CASC"}, {"ADRIFT", "DRIFT"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
     {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "DONE"}, {"LOCKED", "LOCK"},
-    {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
+    {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"1 BAR/4", "BAR/4"}, {"1 BAR/8", "BAR/8"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
 static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
 {
     uint32_t n = 0, i, j;
     if (str_len(s) <= m) { str_cpy(d, s, 16); return; }  /* (it fits: as it is, its spaces too) */
     for (i = 0; i < sizeof WB_SHORT / sizeof *WB_SHORT; i++) if (!strcmp_(s, WB_SHORT[i][0]) && str_len(WB_SHORT[i][1]) <= m) { str_cpy(d, WB_SHORT[i][1], 16); return; }
+    if (s[0] == '1' && s[1] == '/') {                    /* a time halved to fit the echo (1/2D/2): the time it is, 1/4D */
+        uint32_t v = 0, f = 0, e;
+        char c = 0;
+        for (i = 2; s[i] >= '0' && s[i] <= '9'; i++) v = v * 10u + (uint32_t)(s[i] - '0');
+        if (s[i] == 'D' || s[i] == 'T') c = s[i++];
+        if (s[i] == '/') for (i++; s[i] >= '0' && s[i] <= '9'; i++) f = f * 10u + (uint32_t)(s[i] - '0');
+        if (f && !s[i]) { str_cpy(d, "1/", 3); fmt_int(d + 2, (int32_t)(v * f)); e = str_len(d); d[e] = c; d[e + 1u] = 0; return; }
+    }
     n = str_len(s);
     if (n == m + 1u && s[0] >= '0' && s[0] <= '9' && s[n - 1u] == 'S' && s[n - 2u] != 'M' && s[n - 2u] != ' ') { str_cpy(d, s, 16); d[m] = 0; return; }   /* 16 BARS: 16 BAR */
     n = 0;
