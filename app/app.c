@@ -124,6 +124,10 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define SW_DEVICE 1
 #define SW_VOICES 10                    /* a 6-note chord and the last one's release (the PC has 16) */
 #define SW_HOT __attribute__((noinline, section(".audio_text"), aligned(16)))
+/* The low SRAM bank after the flash driver (29 KB, app.ld): the main loop's own buffers, out of the full .bss. Not the
+ * pool: that is the echo's too, and each 8 B there is a sample off every line. Loaded with the RAM tables at boot, as
+ * zeros. */
+#define SW_LOW __attribute__((section(".dsp_tables.wax")))
 #define SW_POOL __attribute__((section(".pool")))   /* (dsp.h: buffers set before they are read, out of the full .bss) */
 #include "../dsp/chord.c"
 #include "../dsp/delay.c"
@@ -139,7 +143,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 
 extern uint8_t _resource_start[], _resource_end[];     /* the audio working arena (app.ld): the delay's pool */
 static Engine E;
-static Record REC;                                      /* the main screen (record.c) */
+static Record REC SW_LOW;                               /* the main screen (record.c) */
 static volatile uint32_t sw_cpu_q8, sw_cpu_peak_q8;     /* the audio's load: 256 = all of a block's time */
 
 /* ---- the knob pages: eight pages of four knobs. SELECT turns the pages; ALGORITHM is CHORD and PRESETS ENGINE on
@@ -2301,7 +2305,7 @@ static void un_load_keep(void);                         /* (a load: the sound be
  * now (INIT never touches it); CLEAR's brings the loop back, the sound as it is. Not kept at power-off ---- */
 enum { UN_NONE, UN_INIT, UN_CLEAR, UN_BCLEAR, UN_KEEP, UN_ROLL, UN_LOAD };
 static uint8_t un_kind;                                 /* what the buffer undoes */
-static uint8_t un_buf[PR_SLOT_LEN];                     /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
+static uint8_t un_buf[PR_SLOT_LEN] SW_LOW;              /* INIT's: the sound as a slot (pr_pack); CLEAR's: the loop */
 #define UN_LOOP (4u * LP_MAX + 6u)
 _Static_assert(UN_LOOP <= PR_SLOT_LEN, "the loop fits the undo's buffer");
 static void un_loop_out(uint8_t *b)                     /* the loop into b (UN_LOOP bytes) */
