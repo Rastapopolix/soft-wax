@@ -667,6 +667,10 @@ static uint32_t bt_places(void);
 static uint32_t bt_count(void);
 static uint32_t bt_edit_ms;                             /* BSTEP: the last edit (STEP, NOTE, LENGTH, FEEL turned, a key) */
 static uint32_t st_edit_ms;                             /* STEPS: the same (STEP, ROOT, LENGTH, VEL turned, a key) */
+/* a new step's pitch (Theo 2026-12-26): ROOT or NOTE turned up from none starts at the last one placed or changed, kept
+ * when PLACE moves on (one turned down to none on the way isn't it); before any, the chord's root, the bass's */
+static uint8_t st_last, bt_last, st_new, bt_new, pl_new;   /* (0: none yet; new: this place's was changed; pl_new: ROOT's or NOTE's setting + 1, just placed so: UNDO takes it off) */
+static uint32_t bt_hear_ms;                             /* BSTEP, stopped: a note to hear, though BASS LEVEL is OFF */
 static uint32_t st_hear;                                /* STEPS: ROOT turned stopped: the chord heard once it rests */
 static uint32_t st_keyed;                               /* STEPS: ROOT set by a key (already heard as it was pressed) */
 static int bt_still(void);
@@ -1112,7 +1116,10 @@ static void sw_apply(void)
     pd_octv = sw_octv;                                  /* (the OCT buttons' part of it, taken off the pad's notes again) */
     c->glide = 0.01f * fm_exp2f(0.25f * sw_kf[K_GLIDE]) * 0.5f;   /* 5 ms .. 320 ms (power-on 4: 10 ms, as before) */
     c->choke = kv[K_CHOKE];
-    E.bass.level = px_xg * 0.002f * sw_kf[K_BS_LEVEL] * (1.0f + 0.06f * fm_maxf(0.0f, sw_kf[K_BS_LEVEL] - 10.0f));   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20 */
+    {   /* BASS: LEVEL (0: off); 10 up a little steeper: +4 dB at 20. (OFF, a step on BSTEP while stopped: heard, at 10) */
+        const float lv = !kv[K_BS_LEVEL] && !sw_groove && bt_hear_ms && fm1_ms - bt_hear_ms < 800u ? 10.0f : sw_kf[K_BS_LEVEL];
+        E.bass.level = px_xg * 0.002f * lv * (1.0f + 0.06f * fm_maxf(0.0f, lv - 10.0f));
+    }
     E.bass.tone = 0.05f * sw_kf[K_BS_TONE];             /* BASS 2: TONE */
     E.bass.kg = 1.0f - fm_expf(-1.0f / (0.012f * fm_exp2f(0.235f * sw_kf[K_BS_SLIDE]) * SR));   /* BASS 3: SLIDE, 12 ms .. ~300 ms */
     {   /* MIXER: STABS and DRUMS, 16 as Soft Wax has always been, (k / 16)^2: 0 silent, 20 about +4 dB */
@@ -1426,6 +1433,7 @@ static void app_quiet(void) { sw_groove = 0; ev_put(EV_RELEASE, 0); }
 
 static volatile uint32_t sw_cores = 1;                  /* the cores the last audio block used */
 static uint32_t sw_init_ms;                             /* INIT pressed at (sw_init) */
+static uint8_t un_pl;                                   /* (it took a step just placed off) */
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
@@ -2163,7 +2171,7 @@ static void sw_draw(void)
 #if MELODEE_USB_HOST
     if (uh_said_ms && fm1_ms - uh_said_ms < 2000u) str_cpy(REC.corner[3], uh_said, 8); else
 #endif
-    str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo ? "UNDO" : "REDO") :
+    str_cpy(REC.corner[3], un_shown && fm1_ms - un_shown < 1500u ? (!un_ms ? "NO UNDO" : un_redo || un_pl ? "UNDO" : "REDO") :
             km_ms && fm1_ms - km_ms < 1500u ? (km == KM_MIXER ? "MUTE KEYS" : "PERF KEYS") : sw_init_ms && fm1_ms - sw_init_ms < 1500u ? "INIT" : dc_ms && fm1_ms - dc_ms < 1500u ? "DICE" : bs_roll_ms && fm1_ms - bs_roll_ms < 1500u ? "NEW LINE" : REC.purge ? "PURGE" : lp_arm ? "REC" : sw_groove ? "PLAY" : "", 10);   /* (10: MUTE KEYS whole; 9 cut KEYS PLAY to KEYS PLA) */
     REC.corner_inv = (uint8_t)(lp_arm && !REC.purge && !(sw_init_ms && fm1_ms - sw_init_ms < 1500u));
 #if MELODEE_USB_HOST
@@ -2356,7 +2364,12 @@ static void bs_reroll(int32_t st)                       /* SAVE + WANDER: st rol
 static void un_swap(void)                               /* UNDO, or REDO after one */
 {
     uint8_t *now = cv_work();                           /* (the canvas: free between two drawings, as for a save) */
-    un_ms = fm1_ms;
+    un_ms = fm1_ms; un_pl = 0;
+    if ((pl_new == K_ST_ROOT + 1u && sw_page == PG_STEPS) || (pl_new == K_BT_NOTE + 1u && sw_page == PG_BSTEPS)) {
+        const uint32_t k = pl_new - 1u;                 /* a step just turned up from none: off again (what else UNDO holds waits) */
+        pl_new = 0;
+        if (knob[k]) { knob[k] = 0; un_pl = 1; return; }
+    }
     if (un_kind == UN_INIT || un_kind == UN_LOAD) {     /* (INIT keeps the loop as it is now; a load brings its own back) */
         uint16_t key[K_FD_SLOT];
         pr_keys(key);
@@ -2516,12 +2529,15 @@ static void app_frame(uint32_t m)
         uint32_t at;
         if (knob[K_ST_STEP] >= lp_places()) knob[K_ST_STEP] = (uint8_t)(lp_places() - 1u);
         at = knob[K_ST_STEP];
+        {   static uint32_t from;                       /* PLACE moved on: the pitch left there is the next one's */
+            if (at != from) { if (st_new && lp_root[from]) st_last = (uint8_t)(lp_root[from] - 35u); st_new = 0; if (pl_new == K_ST_ROOT + 1u) pl_new = 0; from = at; } }
         if (knob[K_ST_ROOT] != kr || knob[K_ST_LEN] != kl || knob[K_ST_VEL] != kvl) {
             if (at == st_shown) {                       /* turned: written */
                 uint32_t was = lp_root[at];
                 lp_len[at] = (uint8_t)(knob[K_ST_LEN] + 1u);
                 lp_vel[at] = (uint8_t)(knob[K_ST_VEL] * 127u / 20u);
                 lp_root[at] = knob[K_ST_ROOT] ? (uint8_t)(knob[K_ST_ROOT] + 35u) : 0u;
+                if (lp_root[at] != was) st_new = 1;
                 if (lp_root[at] && !was) knob[K_PATTERN] = PAT_LOOP;   /* (a stab placed: PLAY plays the loop) */
                 if (lp_root[at] && lp_root[at] != was && knob[K_ST_ROOT] != kr && !st_keyed) st_hear = 1;   /* (ROOT turned: heard) */
             }
@@ -2577,7 +2593,7 @@ static void app_frame(uint32_t m)
                     E.chord.p.own = sw_own; E.chord.p.own_shift = (int)rt - (int)lp_root[at];
                 }
                 ev_put(EV_STAB, rt); nd_rel = 1; nd_rel_ms = fm1_ms;
-            } else if (pg == PG_BSTEPS + 1u && bt_note[at]) ev_put(EV_BASS, (uint32_t)bt_play_note_v(bt_note[at]));
+            } else if (pg == PG_BSTEPS + 1u && bt_note[at]) { bt_hear_ms = fm1_ms; ev_put(EV_BASS, (uint32_t)bt_play_note_v(bt_note[at])); }
         }
         if (nd_rel && fm1_ms - nd_rel_ms >= 250u) { nd_rel = 0; if (!notes && !sw_groove) ev_put(EV_RELEASE, 0); }
     }
@@ -2586,6 +2602,8 @@ static void app_frame(uint32_t m)
         uint32_t at, n = bt_places();
         if (knob[K_BT_STEP] >= n) knob[K_BT_STEP] = (uint8_t)(n - 1u);
         at = knob[K_BT_STEP];
+        {   static uint32_t from;                       /* (as STEPS') */
+            if (at != from) { if (bt_new && bt_note[from]) bt_last = bt_note[from]; bt_new = 0; if (pl_new == K_BT_NOTE + 1u) pl_new = 0; from = at; } }
         static uint8_t ks = 0xFF;
         if (sw_page == PG_BSTEPS && ks != 0xFF && (knob[K_BT_STEP] != ks || knob[K_BT_NOTE] != kn || knob[K_BT_LEN] != kl || knob[K_BT_FEEL] != kf)) bt_edit_ms = fm1_ms;   /* (an edit: the record stops at STEP a while) */
         ks = knob[K_BT_STEP];
@@ -2593,6 +2611,7 @@ static void app_frame(uint32_t m)
             if (at == bt_shown && sw_page == PG_BSTEPS) {   /* turned: written */
                 if (knob[K_BS_MODE] != BM_STEPS) { knob[K_BS_MODE] = BM_STEPS; bt_mode_seen = BM_STEPS; }   /* (in GEN: to STEPS, from what's placed) */
                 if (knob[K_BT_NOTE] && !bt_note[at] && bt_count() >= BT_NOTES) knob[K_BT_NOTE] = 0;   /* (full: what a preset keeps) */
+                if (knob[K_BT_NOTE] != bt_note[at]) { bt_new = 1; bt_hear_ms = fm1_ms; }
                 if (knob[K_BT_NOTE] != bt_note[at] && knob[K_BT_NOTE] && !sw_groove) ev_put(EV_BASS, (uint32_t)bt_play_note_v(knob[K_BT_NOTE]));
                 bt_len[at] = (uint8_t)(knob[K_BT_LEN] + 1u);
                 bt_feel[at] = knob[K_BT_FEEL];
@@ -2976,6 +2995,11 @@ static void app_frame(uint32_t m)
                 knob[k] = (uint8_t)v;
             } else {
                 v = (int32_t)knob[k] + st;
+                if ((k == K_ST_ROOT || k == K_BT_NOTE) && !knob[k] && st > 0) {   /* a new step: from the last pitch */
+                    v = st - 1 + (k == K_BT_NOTE ? bt_last ? (int32_t)bt_last : BT_ROOT : st_last ? (int32_t)st_last : (int32_t)sw_root - 35);
+                    if (v < 1) v = 1;
+                    pl_new = (uint8_t)(k + 1u);
+                }
                 v = v < 0 ? 0 : v > (int32_t)K_MAX[k] ? (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)v;
             }
@@ -3761,6 +3785,7 @@ static void bt_key_down(uint32_t i)
         if (!bt_note[at]) { bt_len[at] = (uint8_t)(knob[K_BT_LEN] + 1u); bt_feel[at] = 0; }
         bt_note[at] = (uint8_t)v;
         sw_turned = K_BT_NOTE + 1u; sw_turned_ms = fm1_ms;
+        bt_new = 1; bt_hear_ms = fm1_ms;
         ev_put(EV_BASS, (uint32_t)bt_play_note_v(v));
         return;
     }

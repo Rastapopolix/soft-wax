@@ -77,9 +77,27 @@ int main(void)
         turn(3, 3); frames(2);                          /* LENGTH: 4 16ths */
         CHECK(bt_len[0] == knob[K_BT_LEN] + 1u, "LENGTH writes the place (%u)", bt_len[0]);
         turn(1, 8); frames(2); turn(2, 5); frames(2);   /* STEP: place 9, NOTE up from none */
-        CHECK(bt_note[16] == 5u && knob[K_BT_STEP] == 16u, "NOTE turned at an empty place: a note there (%u)", bt_note[16]);
+        CHECK(bt_note[16] == BT_ROOT + 16 && knob[K_BT_STEP] == 16u, "NOTE turned at an empty place: a note there, from the last pitch (%u)", bt_note[16]);
         turn(2, -30); frames(2);
         CHECK(!bt_note[knob[K_BT_STEP]], "NOTE fully left: none");
+        turn(2, 1); CHECK(bt_note[16] == BT_ROOT + 12, "turned down to none, then up: the last pitch again, not the lowest (%u)", bt_note[16]);
+        turn(2, -2); turn(1, 1); turn(2, 1); CHECK(bt_note[18] == BT_ROOT + 10, "the next place: the pitch left at the one before (%u)", bt_note[18]);
+        fm1_in.buttons |= 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; frames(2); press(SW_BTN_OCTDN); frames(2);
+        fm1_in.buttons &= ~(1u << SW_BTN_SAVE); fm1_in.released |= 1u << SW_BTN_SAVE; frames(3);
+        CHECK(!bt_note[18] && bt_note[16] == BT_ROOT + 10, "SAVE + OCT-: the one just turned up, off again");
+        turn(1, 1); turn(1, -4); frames(2); CHECK(bt_note[12] == 0, "a place with none"); knob[K_BT_STEP] = 0; frames(3); knob[K_BT_STEP] = 12; frames(3); turn(2, 1);
+        CHECK(bt_note[12] == BT_ROOT + 10, "a note only visited isn't the last (%u, at 1:1 %u)", bt_note[12], bt_note[0]);
+        /* BASS LEVEL OFF, stopped: heard all the same, and gone after */
+        { static int32_t o[2 * BLOCK]; float pk = 0; knob[K_BS_LEVEL] = 0; frames(60); CHECK(E.bass.level == 0.0f, "BASS LEVEL OFF: silent at rest");
+          turn(2, 1); for (int b = 0; b < 40; b++) { app_audio_block(o, BLOCK, 0); if (E.bass.env * E.bass.level > pk) pk = E.bass.env * E.bass.level; }
+          CHECK(pk > 0.01f, "BASS LEVEL OFF: NOTE turned is heard (%.4f)", pk);
+          frames(60); CHECK(E.bass.level == 0.0f, "  and OFF again after"); turn(2, 1); sw_groove = 1; frames(1); CHECK(E.bass.level == 0.0f, "  PLAY: OFF at once"); sw_groove = 0; frames(2); knob[K_BS_LEVEL] = 12; frames(2); }
+        /* STEPS: the same with ROOT */
+        sw_page = PG_STEPS; lp_root[0] = lp_root[4] = lp_root[5] = lp_root[6] = 0; knob[K_ST_STEP] = 4; frames(3); sw_root = 50;
+        turn(2, 1); CHECK(lp_root[4] == 50u, "STEPS: the first, from the chord's root (%u)", lp_root[4]);
+        turn(2, 3); turn(1, 1); turn(2, 1); CHECK(lp_root[5] == 53u, "  the next, from the last (%u)", lp_root[5]);
+        turn(1, 1); turn(2, 4); CHECK(lp_root[6] == 56u, "  turned fast: from there on up (%u)", lp_root[6]);
+        lp_root[4] = lp_root[5] = lp_root[6] = 0; sw_root = 48; frames(3); sw_page = PG_BSTEPS; knob[K_PATTERN] = PAT_SKANK; frames(3);
     }
     {   /* playing: the places' notes, from the bass's root, and following it */
         for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
