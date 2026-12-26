@@ -843,7 +843,8 @@ static void pr_pend_frame(void)                         /* each frame: a save wa
     if (pr_pend >= 0 && fm1_ms - pr_quiet_ms >= 1500u) {
         uint32_t slot = (uint32_t)pr_pend;
         pr_pend = -1;
-        if (!pr_put_slot(slot, pr_pend_s)) { pr_msg = PM_FAILED; pr_msg_ms = fm1_ms; }
+        pr_msg = pr_put_slot(slot, pr_pend_s) ? PM_SAVED : PM_FAILED;   /* (it waited: now it says so, wherever you are) */
+        pr_msg_slot = (uint8_t)slot; pr_msg_ms = fm1_ms;
     }
     pr2_frame(fm1_ms - pr_quiet_ms >= 1500u);
     if (fm1_ms - pr_quiet_ms >= 1500u) {               /* (the log's waiting bytes, Theo 2026-12-22: a glitch each while playing) */
@@ -944,7 +945,7 @@ static void px_take(uint32_t slot)                      /* the load itself (a bu
     px_cur = pr_msg == PM_NOLOAD ? px_cur : pr_msg == PM_INIT ? 0xFF : (uint8_t)slot;
     sw_apply();                                         /* (settled first: VOICE's four come from the new engine's own) */
     pr_pack(cmp_a); cmp_have = 1; cmp_on = 0;
-    pr_msg_ms = fm1_ms;
+    pr_msg_slot = (uint8_t)slot; pr_msg_ms = fm1_ms;
 }
 static const char *pr_slot_state(uint32_t k)            /* PRESET's value: the one last loaded or saved, as it was, or changed since */
 {
@@ -962,6 +963,7 @@ static void px_frame(void)
 {
     uint32_t mode, left, beat;
     if (!px_wait) return;
+    if (pr_msg == PM_ATBAR) pr_msg_ms = fm1_ms;         /* (AT BAR stays until the bar: a slow one is longer than 1.5 s) */
     mode = knob[K_PR_MODE] < PX_MODES ? knob[K_PR_MODE] : PX_CUT;
     left = px_left(); beat = (4u * sw_f16) >> 8;
     if (!sw_groove || (int32_t)(sw_bars - px_bar) >= 0 || (sw_bars + 1u == px_bar && left < 1000u)) {
@@ -1022,7 +1024,7 @@ static void pr_frame(void)
             sw_apply();                                 /* (VOICE's four from the engine's own, at once) */
             pr_msg_ms = fm1_ms;
             sw_turned = K_PR_LOAD + 1u; sw_turned_ms = fm1_ms;
-        }
+        } else if (!px_wait) { pr_msg = PM_NOCMP; pr_msg_ms = fm1_ms; }   /* (nothing loaded or saved yet) */
     }
     px_frame();
     if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
@@ -1031,10 +1033,10 @@ static void pr_frame(void)
         if (!again && own) {
             if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
             else pr_msg = PM_SURE;
-            pr_msg_ms = fm1_ms;
+            pr_msg_slot = (uint8_t)slot; pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;
             turn_ms = fm1_ms;
-        }
+        } else if (!again) { pr_msg = PM_LOCKED; pr_msg_ms = fm1_ms; }   /* (a built-in sound) */
     }
     if (knob[K_PR_START] != pr_start) { pr_start = knob[K_PR_START]; pr_note(0x10u | pr_start); }
     {   /* MIDI OUT, PARTS, LANES: kept once a change has rested 1.5 s (a channel turned through: one record, not sixteen);
