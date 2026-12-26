@@ -3157,7 +3157,7 @@ static float sw_L[BLOCK] SW_POOL, sw_R[BLOCK] SW_POOL;   /* (the pool: written e
  * faulted or stalled, this core renders every voice: one core, as before. */
 static float sw_cl[BLOCK] SW_POOL, sw_cr[BLOCK] SW_POOL, sw_L1[BLOCK] SW_POOL, sw_R1[BLOCK] SW_POOL;   /* (the same) */
 static volatile int sw_held;                             /* (engine_held, read before CPU1 takes the voices) */
-static uint32_t sw_voice_t;                             /* a voice's time, the last block (TIMER4 ticks: the register, as fm1_ticks is in flash) */
+static uint32_t sw_voice_t;                             /* a voice's time, the last block (fm1_aw_ticks: inlined; fm1_ticks may be a call to flash) */
 static volatile uint32_t sw_side_t, sw_which1;          /* engine_side's, on CPU1; the voices CPU1 has this block, a bit each */
 static inline __attribute__((always_inline)) uint32_t sw_share(uint32_t n, uint32_t voice, uint32_t side)   /* of n voices, how many are CPU1's:
                                                          * (n - k) voices here, k and the side there, as near even as whole voices go */
@@ -3172,9 +3172,9 @@ static SW_HOT void sw_core1(void *ctx)                  /* CPU1: its half of the
     (void)ctx;
     for (int i = 0; i < BLOCK; i++) { sw_L1[i] = 0.0f; sw_R1[i] = 0.0f; }
     chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, sw_which1);
-    const uint32_t t = FM1_T4_CNT;
+    const uint32_t t = fm1_aw_ticks();
     engine_side(&E, sw_held);
-    sw_side_t = FM1_T4_CNT - t;
+    sw_side_t = fm1_aw_ticks() - t;
 }
 static SW_HOT void sw_render(void)
 {
@@ -3189,9 +3189,9 @@ static SW_HOT void sw_render(void)
     for (i = VOICES - 1; i >= 0 && k; i--) if (live >> i & 1u) { there |= 1u << i; k--; }
     sw_which1 = there;
     on1 = audio_worker_submit(sw_core1, 0);
-    t = FM1_T4_CNT;
+    t = fm1_aw_ticks();
     chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, on1 ? live & ~there : live);
-    t = FM1_T4_CNT - t;
+    t = fm1_aw_ticks() - t;
     if (on1 && n && t) sw_voice_t = t / n;
     if (on1 && audio_worker_join()) {
         for (i = 0; i < BLOCK; i++) { sw_cl[i] += sw_L1[i]; sw_cr[i] += sw_R1[i]; }
