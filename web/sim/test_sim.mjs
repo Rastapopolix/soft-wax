@@ -35,8 +35,8 @@ tap(ex, ex.web_keys, 1 << 7);                       // C4: a stab
 const stab = level(ex, 1);
 ok(stab > -50, `a key: a chord (${stab.toFixed(1)} dB)`);
 tap(ex, ex.web_buttons, 1 << 10);                   // PLAY
-const groove = level(ex, 3);
-ok(groove > -45 && ex.web_playing() === 1, `PLAY: the groove (${groove.toFixed(1)} dB)`);
+const groove = level(ex, 3);                        // (HAND: the stab's echoes; line C halved at power-on, as on the FM-1)
+ok(groove > -50 && ex.web_playing() === 1, `PLAY: the groove (${groove.toFixed(1)} dB)`);
 ok(ex.web_lit_buttons() & (1 << 10), "PLAY lit");
 ex.web_enc(3, 5); level(ex, 0.3);                    // KNOB 1 turned: the screen still draws
 tap(ex, ex.web_buttons, 1 << 7); level(ex, 0.3);     // SAVE tapped: PRESETS
