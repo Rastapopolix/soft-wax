@@ -109,6 +109,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/usbname_test
 	python3 tests/app_host.py tests/load_test.c build/load_test
 	./build/load_test
+	python3 tests/app_host.py tests/cores_test.c build/cores_test
+	./build/cores_test
 	python3 tests/app_host.py tests/sounds_test.c build/sounds_test
 	./build/sounds_test
 	python3 tests/app_host.py tests/lfo_test.c build/lfo_test
