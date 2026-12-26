@@ -198,6 +198,9 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   img.pix { width: 240px; }
 }
 @media (max-width: 480px) { img.pix { width: 100%; } }
+.shot:has(img + img) { display: flex; flex-wrap: wrap; gap: 24px; margin: 24px 0; } .shot:has(img + img) img.pix { width: 240px; margin: 0; }   /* several: side by side, at the FM-1's own size */
+@media (max-width: 560px) { .shot:has(img + img) { gap: 12px; } .shot:has(img + img) img.pix { width: calc(50% - 6px); } }
+@media print { .shot:has(img + img) img.pix { width: 160px; } }
 .get { font: 14px/1.4 var(--px); margin: -16px 0 32px; }
 .get a { text-decoration: none; padding: 2px 3px; border: 1px solid var(--ink); }
 /* printed (and tools/gen_pdf.py's PDF): paper, no menus, the pages flowing */
@@ -220,8 +223,8 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 }
 @media (max-width: 520px) { header.top { flex-wrap: wrap; gap: 12px; } header.top nav { flex-wrap: wrap; gap: 4px 12px; } }
 /* by day the screens in the DAY look: the firmware swaps its two colours, and so does this filter, dot for dot (not DAY's own
- * picture, the vinyls, or one that shows NIGHT; nor on the printed page) */
-@media screen { :root:not(.night) img[src*="/screen-"]:not(.as-is, [src*="-day."], [src*="-vinyl"]) { filter: url(#day-look); } }
+ * picture, the vinyls, MOSAIC, or one that shows NIGHT; nor on the printed page) */
+@media screen { :root:not(.night) img[src*="/screen-"]:not(.as-is, [src*="-day."], [src*="-vinyl"], [src*="-mosaic"]) { filter: url(#day-look); } }
 </style>
 </head>
 <body>
