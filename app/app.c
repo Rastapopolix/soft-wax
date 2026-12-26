@@ -137,6 +137,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../dsp/pad.c"
 #include "../dsp/engine.c"
 #define REC_POOL __attribute__((section(".pool")))
+#define REC_LOW SW_LOW                  /* (the screen's big tables: filled at boot, out of the echo's way) */
 #define REC_AUDIO SW_INLINE                             /* rec_cut, rec_stab: inside the audio's RAM code */
 #include "record.c"
 #include "boot.c"
@@ -1223,7 +1224,7 @@ static void sw_preset(void)
 static void sw_engine_init(void)
 {
     uint32_t bytes = (uint32_t)((uintptr_t)_resource_end - (uintptr_t)_resource_start);
-    uint32_t n = bytes / 2u > POOL_SAMPLES ? POOL_SAMPLES : bytes / 2u;
+    uint32_t n = bytes / 2u > POOL_FM1 ? POOL_FM1 : bytes / 2u;
     engine_init(&E, (int16_t *)_resource_start, (int)n);
     sw_preset();
 }

@@ -12,6 +12,9 @@
  * eighth of the screen (radius and angle of each pixel) gives every pixel's place on the record without trig.
  * Needs: <stdint.h>, fastmath.h (fm_*), mo_font.h (MO_FONT). REC_POOL places the tables (the FM-1: .pool). */
 
+#ifndef REC_LOW
+#define REC_LOW
+#endif
 #ifndef REC_POOL
 #define REC_POOL
 #endif
@@ -86,10 +89,10 @@ typedef struct {
 
 /* the octant table: pixels (ax, ay), 0 <= ay <= ax < 120 (pixel centres at + 0.5 from the centre):
  * radius x 2 (255: off the record), the angle from the x axis in 1/2048 turn (0 .. 256 = 45 degrees) */
-static uint8_t rec_r2[120 * 121 / 2] REC_POOL, rec_a[120 * 121 / 2] REC_POOL;
+static uint8_t rec_r2[120 * 121 / 2] REC_LOW, rec_a[120 * 121 / 2] REC_LOW;
 static uint8_t rec_ring[256];           /* by radius x 2: 0x80 a groove (low bits A..D), 0x40 its centre line,
                                          * 0x20 the dust's ground, 0x10 the label, 0x08 the hole */
-static uint8_t rec_tex[REC_LT * REC_LT] REC_POOL;   /* the label: 0 paper, 1 print as made; then (rec_strip) 0 print, else
+static uint8_t rec_tex[REC_LT * REC_LT] REC_LOW;    /* the label: 0 paper, 1 print as made; then (rec_strip) 0 print, else
                                          * the paper's own grain there, worked out once instead of every frame */
 static char rec_tex_for[24];
 static const uint8_t REC_BAYER[16] = {8, 136, 40, 168, 200, 72, 232, 104, 56, 184, 24, 152, 248, 120, 216, 88};
