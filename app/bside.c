@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax, the B side: the same record in Tessera's look (built with WAX_B 1: app_b.c). It takes rec_strip's place and
+ * Soft Wax, the screen: the record in Tessera's look (WAX_B 1: softwax.c; once "the B side"). It takes rec_strip's place and
  * reads the same Record; the sound, the settings and the presets are the A side's.
  *
  * Everything sits on Tessera's 120 x 120 grid, a cell 2 x 2 px, one 5 x 7 face, flat inks. The A side's grain becomes fills: a

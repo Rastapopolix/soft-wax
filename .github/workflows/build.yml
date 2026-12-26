@@ -55,70 +55,68 @@ jobs:
           if [ ! -d "$AC79_SDK/.git" ]; then
             git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$AC79_SDK"
           fi
+      # Two builds of one source (app/softwax.c): First Pressing, then Soft Wax. Each its own artifact with its own file, so
+      # nothing that takes one can pick up the other
+      - name: Build First Pressing (dual core)
+        env:
+          MELODEE_DUAL_CORE: '1'
+        run: |
+          set -o pipefail
+          python3 tessera/tools/build.py --app first-pressing 2>&1 | tee build-first-pressing.log
+          mkdir -p out/first-pressing && mv tessera/build/softwax-first-pressing*.fwsc out/first-pressing/
+      - name: Sizes as notices, First Pressing
+        if: always()
+        run: |
+          grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build-first-pressing.log | head -20 | while IFS= read -r line; do
+            echo "::notice title=size, First Pressing::$line"
+            echo "- First Pressing: $line" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: The echo's memory, First Pressing
+        run: |
+          python3 - build-first-pressing.log <<'P'
+          import re, sys
+          have = int(re.search(r"arena (\d+) B", open(sys.argv[1]).read())[1])
+          need = 2 * int(re.search(r"define POOL_FM1 (\d+)", open("dsp/delay.h").read())[1])
+          print(f"echo: {have} B, needs {need}")
+          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two pressings would halve echoes at different tempos")
+          P
       - name: Build Soft Wax (dual core)
         env:
           MELODEE_DUAL_CORE: '1'
         run: |
           set -o pipefail
           python3 tessera/tools/build.py --app . 2>&1 | tee build.log
-      - name: Sizes as notices
+          mkdir -p out/softwax && mv tessera/build/softwax*.fwsc out/softwax/
+      - name: Sizes as notices, Soft Wax
         if: always()
         run: |
           grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build.log | head -20 | while IFS= read -r line; do
-            echo "::notice title=size::$line"
-            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=size, Soft Wax::$line"
+            echo "- Soft Wax: $line" >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: The echo's memory
+      - name: The echo's memory, Soft Wax
         run: |
           python3 - build.log <<'P'
           import re, sys
           have = int(re.search(r"arena (\d+) B", open(sys.argv[1]).read())[1])
           need = 2 * int(re.search(r"define POOL_FM1 (\d+)", open("dsp/delay.h").read())[1])
           print(f"echo: {have} B, needs {need}")
-          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two sides would halve echoes at different tempos")
+          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two pressings would halve echoes at different tempos")
           P
       - name: Audio code placement
         if: always()
         run: |
           python3 tools/audio_calls.py tessera/build/melodee.dis | while IFS= read -r line; do echo "::notice title=audio::$line"; done
-      # The B side (bside/app.json, app/bside.c): the same source with Tessera's look. Its own artifact, so nothing that
-      # takes "softwax" (the dev pre-release, the site) can pick it up
-      - name: Keep the A side's package
-        run: mkdir -p keep && cp tessera/build/softwax*.fwsc keep/ && cp build.log keep/
-      - name: Build the B side
-        env:
-          MELODEE_DUAL_CORE: '1'
-        run: |
-          set -o pipefail
-          python3 tessera/tools/build.py --app bside 2>&1 | tee build-b.log
-      - name: The B side's sizes as notices
-        if: always()
-        run: |
-          grep -E "image [0-9]+ B|arena|stack audit|SRAM tail|ERROR|error" build-b.log | head -20 | while IFS= read -r line; do echo "::notice title=size, B side::$line"; done
-      - name: The echo's memory, B side
-        run: |
-          python3 - build-b.log <<'P'
-          import re, sys
-          have = int(re.search(r"arena (\d+) B", open(sys.argv[1]).read())[1])
-          need = 2 * int(re.search(r"define POOL_FM1 (\d+)", open("dsp/delay.h").read())[1])
-          print(f"echo: {have} B, needs {need}")
-          sys.exit(have < need and f"::error::the echo's memory is {have} B, POOL_FM1 needs {need}: the two sides would halve echoes at different tempos")
-          P
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: softwax-b
-          path: tessera/build/softwax-b*.fwsc
-      - name: The A side's package back
-        if: always()
-        run: rm -f tessera/build/softwax-b*.fwsc && cp keep/softwax*.fwsc tessera/build/
+          name: softwax-first-pressing
+          path: out/first-pressing
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: softwax
-          path: |
-            tessera/build/softwax*.fwsc
-            build.log
+          path: out/softwax
 
   # Every merge to main: the package on a pre-release named "dev" (one link for the newest build, replaced each
   # time): https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc
@@ -134,6 +132,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: softwax
+          path: pkg
+      - uses: actions/download-artifact@v4
+        with:
+          name: softwax-first-pressing
+          path: pkg-fp
       - name: Publish the dev pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,16 +144,19 @@ jobs:
           NUMBER: ${{ needs.build.outputs.number }}
         run: |
           set -e
-          f=$(find . -name 'softwax*.fwsc' | head -1)
-          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
-          cp "$f" softwax.fwsc
-          notes="Build $NUMBER, the newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc with the web installer's local file option."
+          for n in "pkg softwax" "pkg-fp softwax-first-pressing"; do
+            set -- $n
+            f=$(find "$1" -name 'softwax*.fwsc' | grep -v -- '-1core' | head -1)
+            [ -n "$f" ] || { echo "no package in $1"; exit 1; }
+            cp "$f" "$2.fwsc"
+          done
+          notes="Build $NUMBER, the newest Soft Wax build from main ($(echo "$GITHUB_SHA" | cut -c1-7), $(date -u '+%Y-%m-%d %H:%M UTC')). Not a release: replaced at every merge. Install softwax.fwsc (or softwax-first-pressing.fwsc, the record drawn in full) with the web installer's local file option."
           if gh release view dev >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
             gh release edit dev --prerelease --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
-            gh release upload dev softwax.fwsc --clobber
+            gh release upload dev softwax.fwsc softwax-first-pressing.fwsc --clobber
           else
-            gh release create dev softwax.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
+            gh release create dev softwax.fwsc softwax-first-pressing.fwsc --prerelease --target "$GITHUB_SHA" --title "Soft Wax build $NUMBER (dev)" --notes "$notes"
           fi
 
   # Every merge to main: the site (docs/) with the newest package beside it, so the install page
@@ -212,8 +218,8 @@ jobs:
       - if: steps.newest.outputs.go == '1'
         uses: actions/download-artifact@v4
         with:
-          name: softwax-b
-          path: pkg-b
+          name: softwax-first-pressing
+          path: pkg-fp
       - if: steps.newest.outputs.go == '1'
         uses: actions/download-artifact@v4
         with:
@@ -239,12 +245,12 @@ jobs:
           set -e
           mkdir -p site
           cp -r docs/. site/
-          f=$(find pkg -name 'softwax*.fwsc' | head -1)
-          [ -n "$f" ] || { echo "no package in the artifact"; exit 1; }
-          cp "$f" site/softwax.fwsc
-          f=$(find pkg-b -name 'softwax-b*.fwsc' | grep -v -- '-1core' | head -1)   # (the install page's B side)
-          [ -n "$f" ] || { echo "no B side package in the artifact"; exit 1; }
-          cp "$f" site/softwax-b.fwsc
+          for n in "pkg softwax" "pkg-fp softwax-first-pressing"; do
+            set -- $n
+            f=$(find "$1" -name 'softwax*.fwsc' | grep -v -- '-1core' | head -1)
+            [ -n "$f" ] || { echo "no package in $1"; exit 1; }
+            cp "$f" "site/$2.fwsc"
+          done
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       # The latest release (release.yml), beside the newest build: the install page offers it first. None yet: nothing
       - name: The latest release
@@ -259,10 +265,13 @@ jobs:
           case "$tag" in v[0-9]*) ;; *) echo "no release yet"; exit 0 ;; esac
           mkdir -p rel site/release
           gh release download "$tag" --pattern 'softwax-*.fwsc' --dir rel
-          f=$(ls rel/softwax-*.fwsc | grep -v -- '-1core' | head -1)
-          [ -n "$f" ] || { echo "no package on $tag"; exit 0; }
-          cp "$f" site/release/softwax.fwsc
-          printf '{"version":"%s","file":"%s","date":"%s"}\n' "${tag#v}" "$(basename "$f")" "$(gh api "repos/$GH_REPO/releases/latest" --jq .published_at | cut -c1-10)" > site/release/release.json
+          v=${tag#v}
+          [ -f "rel/softwax-$v.fwsc" ] || { echo "no package on $tag"; exit 0; }
+          cp "rel/softwax-$v.fwsc" site/release/softwax.fwsc
+          # (First Pressing: since 2.0. Before it, the release was that look itself)
+          fp=softwax-first-pressing-$v.fwsc
+          if [ -f "rel/$fp" ]; then cp "rel/$fp" site/release/softwax-first-pressing.fwsc; else fp=; fi
+          printf '{"version":"%s","file":"%s","firstPressing":"%s","date":"%s"}\n' "$v" "softwax-$v.fwsc" "$fp" "$(gh api "repos/$GH_REPO/releases/latest" --jq .published_at | cut -c1-10)" > site/release/release.json
           cat site/release/release.json
       - if: steps.newest.outputs.go == '1'
         uses: actions/upload-pages-artifact@v3
