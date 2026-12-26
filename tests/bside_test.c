@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     { int g = 0; for (int l = 0; l < 4; l++) for (int i = 0; i < 256; i++) g += REC.groove[l][i] >= 88u; CHECK(g > 20, "the echoes are cut into the grooves (%d)", g); }
     fm1_in.notes = 0; knob[K_LON_C] = 0; run(3000); shot("muted"); knob[K_LON_C] = 1; CHECK(!cells(), "playing: every cell whole");
     turn(0, 4); shot("dub"); CHECK(REC.k_mark == 1 && wb_page == PG_DUB && !wb_is_picture(&REC) && !cells(), "KNOB 1 turned on DUB: the record stays"); turn(1, -14); run(200); shot("dubdark"); CHECK(!cells(), "ECUT down");
-    sw_page = PG_DELAY; turn(1, 2); run(300); shot("echo"); CHECK(wb_page == PG_DELAY && wb_is_picture(&REC) && !cells(), "ECHO's picture"); turn(1, -2); run(100); sw_page = PG_LINES; turn(2, -1); run(700); shot("lines"); CHECK(wb_page == PG_LINES && !cells(), "LINES' picture"); turn(2, 1); run(100);
+    sw_page = PG_DELAY; turn(1, 2); run(300); shot("echo"); CHECK(wb_page == PG_DELAY && wb_is_picture(&REC) && !cells(), "ECHO's picture"); turn(1, -2); run(100); sw_page = PG_LINES; turn(2, -1); run(700); shot("lines"); CHECK(wb_page == PG_LINES && !wb_is_picture(&REC) && !cells(), "LINES keeps the record"); turn(2, 1); run(100);
     knob[K_BS_LEVEL] = 14; sw_page = PG_BASS; run(3000); turn(3, 1); turn(3, -1); run(900); shot("bass"); CHECK(wb_page == PG_BASS && REC.bass_on && !cells(), "BASS's picture"); knob[K_BS_LEVEL] = 0; run(100); shot("bassoff");
     sw_page = PG_MIXER; turn(1, 1); shot("turned"); CHECK(!cells(), "any other page's knob: on the label"); sw_page = PG_DUB; run(9000);
     for (int v = 1; v < 5; v++) { sw_vinyl = (uint8_t)v; run(100); char n[9]; sprintf(n, "look%d", v); shot(n); }

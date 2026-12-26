@@ -75,8 +75,9 @@ Tessera's look. Install either over the other at any time. It is a test build, s
 - At the bottom, the same on every page: the page's name, an arrow either side where SELECT has another page, over it a mark
   for each page its button has, this one longer. While you turn a knob, that knob's full name, for a second and a half. The
   pages with a list or a picture have their button at the top left (FX, GLO). A high load shows under the label.
-- On **ECHO**, **LINES** and **BASS** a turn opens a picture. ECHO's shows a stab and its echoes over two bars, as ROUTE feeds
-  the lines; LINES' the last bar of each line; BASS's the notes. DUB, the page to ride, keeps the record.
+- On **ECHO** a turn opens a picture: a stab and its echoes over two bars, as ROUTE feeds the lines. Every other page with
+  a record keeps it. On the **BASS** pages the notes are arcs on it, and `OFF: MIXER` under the label says the bass's
+  level is down.
 - On **PRESETS**, LOAD's or SAVE's box flashes three times when it is done, and the bottom line says it whole: `LOADED 3`,
   `SAVED IN 3`, `NOT SAVED: FAILED`. The preset last loaded or saved has `LOADED` on its line, or `EDITED` once you change it.
 - **SAVE + GLO** goes NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC. MOSAIC gives each line its own colour.

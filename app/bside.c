@@ -664,48 +664,14 @@ static void wb_echo(const Record *r)
     for (n = 0; n <= 8; n++) wb_px(4 + 14 * n, 107, n & 3 ? WB_FAINT : WB_INK);   /* (the beats) */
     if (hx < 118) { for (n = WB_TOP + 2; n < 105; n += 2) wb_px(hx, n, WB_INK); wb_box(hx - 1, WB_TOP, 3, 2, WB_INK); }
 }
-/* LINES: the grooves unrolled, the last bar of each line up to the needle */
-static void wb_lines(const Record *r)
-{
-    const uint32_t rot = (r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn) >> 8;
-    int l, x;
-    for (l = 0; l < 4; l++) {
-        const int y = WB_TOP + 1 + 14 * l, off = r->muted >> l & 1;
-        const uint32_t c = off ? WB_FAINT : WB_LINE + (uint32_t)l;
-        const char t[2] = {(char)('A' + l), 0};
-        if (r->hold >> l & 1) { wb_box(2, y + 1, 7, 9, c); wb_text(3, y + 2, t, WB_BG); } else wb_text(3, y + 2, t, c);
-        for (x = 14; x < 116; x++) {
-            const uint32_t v = r->groove[l][(rot - (uint32_t)(115 - x) * 256u / 102u) & 255u];
-            const int h = v < 14u ? 0 : v > 170u ? 10 : 1 + (int)(v / 19u);
-            wb_px(x, y + 11, (115 - x) % 25 ? WB_FAINT : WB_DIM);
-            if (h) wb_fill(x, y + 11 - h, 1, h, v >= 150u ? 0u : v >= 60u ? 1u : 2u, c);
-        }
-    }
-    wb_box(116, WB_TOP + 1, 1, 56, WB_INK); wb_box(115, WB_TOP, 3, 2, WB_INK);
-}
-/* BASS: the bar's notes as blocks, higher the higher, the one sounding solid */
-static void wb_bass(const Record *r)
-{
-    const int now = r->pos_drawn >> 11, hx = 4 + (int)((uint32_t)r->pos_drawn * 112u >> 16);
-    int s, x, y;
-    if (!r->bass_on) { wb_text(WB_C - wb_tw("LEVEL 0: MIXER") / 2, 76, "LEVEL 0: MIXER", WB_DIM); return; }
-    for (s = 0; s < 32; s += 2) wb_px(4 + 7 * s / 2, 106, s & 7 ? WB_FAINT : WB_INK);
-    for (s = 0; s < 32; s++) if (r->blen[s]) {
-        const int a = 4 + 7 * s / 2, live = sw_groove && now >= s && now < s + 2 * r->blen[s], h = 98 - 6 * (r->bdeg[s] > 7 ? 7 : r->bdeg[s]);
-        int w = 7 * r->blen[s] - 2;
-        if (a + w > 116) w = 116 - a;
-        for (y = h; y < h + 5; y++) for (x = a; x < a + w; x++) if (live || (x + y & 1)) wb_px(x, y, live ? WB_INK : WB_LINE + 2u);
-    }
-    if (sw_groove) { wb_box(hx, WB_TOP + 1, 1, 54, WB_INK); wb_box(hx - 1, WB_TOP, 3, 2, WB_INK); }
-}
-static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES || wb_page == PG_BASS || wb_page == PG_BASS2 || wb_page == PG_BASS3); }
+static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && wb_page == PG_DELAY; }
 static void wb_picture(const Record *r)
 {
     int i;
     wb_head(wb_button(wb_page), r->tempo);
     wb_knobs(r);
     for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM);
-    if (wb_page == PG_DELAY) wb_echo(r); else if (wb_page == PG_LINES) wb_lines(r); else wb_bass(r);
+    wb_echo(r);
     wb_box(0, 109, 120, 1, WB_INK);
     wb_foot(r);
 }
@@ -770,6 +736,10 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     wb_corners(r);
     wb_foot(r);
     wb_load(r);
+    if (!r->corner2[0] && (sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
+        const int w = wb_tw("OFF: MIXER");
+        wb_box(WB_C - w / 2 - 2, 86, w + 4, 9, WB_BG); wb_text(WB_C - w / 2, 87, "OFF: MIXER", WB_DIM);
+    }
     wb_pips(r);
     wb_word(r);
 }
