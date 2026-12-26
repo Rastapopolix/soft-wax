@@ -122,10 +122,13 @@ contrast.
 - Level, pan and feedback for each line; the LFOs on the delay; the reverb's type
 - Screen reader words
 
-## The B side
-A second build of the same source, with its screen in Tessera's look (`app/bside.c` in place of the record's own drawing,
-behind `WAX_B`). The sound, the settings and the presets are the same. `./build.sh` builds the A side;
-`python3 tessera/tools/build.py --app bside` the B side. A test build so far.
+## The two pressings
+Two builds of the same source, with the same sound, keys, settings and presets, and the same identity, so either installs over the other:
+
+| | Screen | Build |
+| --- | --- | --- |
+| **Soft Wax** | Tessera's look (`app/bside.c`, behind `WAX_B`) | `./build.sh` (`app.json`) |
+| **Soft Wax, First Pressing** | the record drawn in full (`app/record.c`), as in 1.0 to 1.3 | `./build.sh first-pressing` (`first-pressing/app.json`) |
 
 ## Building the demos
 

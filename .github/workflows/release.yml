@@ -3,7 +3,7 @@ name: Release
 # A release of Soft Wax: push a tag vX.Y (v1.0, v1.1, v1.0.1; v1.1-rc1 for a release candidate). This builds the
 # package with tessera/tools/build.py --release X.Y (version string vX.Y; the identity stays app.json's FM-1_382, so
 # the installers take it as Soft Wax), shows "X.Y BUILD n" (X.Y.Z: "X.Y.Z BLD n") at power-on, on ABOUT and on PRESETS, and publishes a GitHub
-# release with the package, the app, SHA256SUMS and the licence files. A plain vX.Y is a full release (not a
+# release with the two packages (Soft Wax; First Pressing, first-pressing/app.json), their apps, SHA256SUMS and the licence files. A plain vX.Y is a full release (not a
 # pre-release), so it becomes the repository's latest release and the Firmware Hub and other lists take it; a
 # -suffix one is a pre-release. Then the site is rebuilt, and the install page offers the release first.
 #
@@ -97,8 +97,11 @@ jobs:
           V: ${{ steps.v.outputs.version }}
         run: |
           set -o pipefail
+          # First Pressing first, its files put aside (each build writes its own release-$V folder), then Soft Wax
+          python3 tessera/tools/build.py --app first-pressing --release "$V" 2>&1 | tee build-first-pressing.log
+          mkdir -p fp && cp "tessera/build/release-$V/softwax-first-pressing-$V.fwsc" "tessera/build/release-$V/softwax-first-pressing-$V-app.bin" fp/
           python3 tessera/tools/build.py --app . --release "$V" 2>&1 | tee build.log
-          grep -E "image [0-9]+ B|arena|package" build.log | while IFS= read -r line; do echo "::notice title=size::$line"; done
+          grep -hE "image [0-9]+ B|arena|package" build-first-pressing.log build.log | while IFS= read -r line; do echo "::notice title=size::$line"; done
       - name: Gather the release
         env:
           V: ${{ steps.v.outputs.version }}
@@ -108,8 +111,10 @@ jobs:
           [ -f "$rel/softwax-$V.fwsc" ] || { echo "::error::no softwax-$V.fwsc in $rel"; ls -R tessera/build | head -40; exit 1; }
           cp README.md "$rel/README.md"
           cp "docs/releases/$V.md" "$rel/RELEASE_NOTES.md" 2>/dev/null || true
+          cp fp/* "$rel/"
+          (cd "$rel" && sha256sum softwax-"$V".fwsc softwax-"$V"-app.bin softwax-first-pressing-"$V".fwsc softwax-first-pressing-"$V"-app.bin > SHA256SUMS)
           mkdir -p out
-          cp "$rel/softwax-$V.fwsc" "$rel/softwax-$V-app.bin" "$rel/SHA256SUMS" out/
+          cp "$rel"/softwax-*.fwsc "$rel"/softwax-*-app.bin "$rel/SHA256SUMS" out/
           (cd tessera/build && zip -qr "../../out/softwax-$V.zip" "release-$V")
           ls -l out
       - uses: actions/upload-artifact@v4
@@ -118,6 +123,7 @@ jobs:
           path: |
             out/
             build.log
+            build-first-pressing.log
       - name: Publish the release
         if: steps.v.outputs.publish == '1'
         env:

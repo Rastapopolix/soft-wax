@@ -1,6 +1,6 @@
 {
   "name": "softwax",
-  "source": "app/app.c",
+  "source": "app/softwax.c",
   "include": ["app", "dsp", "tessera/firmware/src/x0x"],
   "generate": [["tools/gen_ui_palettes.py", "{gen}/ui_palettes.h"],
                ["tools/gen_aa_keycaps.py", "{gen}/ui_keycaps.h"],
