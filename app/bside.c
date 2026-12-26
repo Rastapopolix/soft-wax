@@ -664,33 +664,14 @@ static void wb_echo(const Record *r)
     for (n = 0; n <= 8; n++) wb_px(4 + 14 * n, 107, n & 3 ? WB_FAINT : WB_INK);   /* (the beats) */
     if (hx < 118) { for (n = WB_TOP + 2; n < 105; n += 2) wb_px(hx, n, WB_INK); wb_box(hx - 1, WB_TOP, 3, 2, WB_INK); }
 }
-/* LINES: the grooves unrolled, the last bar of each line up to the needle */
-static void wb_lines(const Record *r)
-{
-    const uint32_t rot = (r->view >= 0 ? (uint32_t)r->view & 0xFFFFu : r->pos_drawn) >> 8;
-    int l, x;
-    for (l = 0; l < 4; l++) {
-        const int y = WB_TOP + 1 + 14 * l, off = r->muted >> l & 1;
-        const uint32_t c = off ? WB_FAINT : WB_LINE + (uint32_t)l;
-        const char t[2] = {(char)('A' + l), 0};
-        if (r->hold >> l & 1) { wb_box(2, y + 1, 7, 9, c); wb_text(3, y + 2, t, WB_BG); } else wb_text(3, y + 2, t, c);
-        for (x = 14; x < 116; x++) {
-            const uint32_t v = r->groove[l][(rot - (uint32_t)(115 - x) * 256u / 102u) & 255u];
-            const int h = v < 14u ? 0 : v > 170u ? 10 : 1 + (int)(v / 19u);
-            wb_px(x, y + 11, (115 - x) % 25 ? WB_FAINT : WB_DIM);
-            if (h) wb_fill(x, y + 11 - h, 1, h, v >= 150u ? 0u : v >= 60u ? 1u : 2u, c);
-        }
-    }
-    wb_box(116, WB_TOP + 1, 1, 56, WB_INK); wb_box(115, WB_TOP, 3, 2, WB_INK);
-}
-static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES); }
+static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && wb_page == PG_DELAY; }
 static void wb_picture(const Record *r)
 {
     int i;
     wb_head(wb_button(wb_page), r->tempo);
     wb_knobs(r);
     for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM);
-    if (wb_page == PG_DELAY) wb_echo(r); else wb_lines(r);
+    wb_echo(r);
     wb_box(0, 109, 120, 1, WB_INK);
     wb_foot(r);
 }
