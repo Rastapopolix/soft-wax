@@ -4,8 +4,7 @@
   python3 tools/logo.py      writes into docs/img (needs Pillow):
   logo.svg, logo.png (1200 x 1200)   the picture
   icon.svg, icon.png (512 x 512)     the same stroke drawn for 64 pixels and less: no words, no dirt, four grooves
-  icon-night.svg, icon-night.png     side B's icon, for the site by night: the family's logo, white on black
-  hub-card.png (960 x 960)           the picture at the size of Tessera's card for the FM-1 Firmware Hub"""
+  icon-night.svg, icon-night.png     side B's icon, for the site by night: the family's logo, white on black"""
 import math
 import re
 from pathlib import Path
@@ -100,4 +99,3 @@ picture(240, on, 5).save(out / "logo.png")
 picture(32, icon, 16).save(out / "icon.png")
 night_svg("icon-night.svg")
 night_picture(512).save(out / "icon-night.png")
-picture(240, on, 4).save(out / "hub-card.png")
