@@ -135,12 +135,12 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	python3 tools/gen_dust.py --check
 	python3 tests/site_test.py
 
-# the guide's screens, from the firmware as it plays (needs clang, Pillow)
+# the guide's screens, from Soft Wax as it plays (needs clang, Pillow). First Pressing's (docs/img/fp-*.png) are 1.3's
 screens: tests/app_host.py tests/screens.c app/*.c
-	python3 tests/app_host.py tests/screens.c build/screens
+	WAX_B=1 python3 tests/app_host.py tests/screens.c build/screens
 	@mkdir -p build/shots
 	./build/screens build/shots
-	python3 -c "import glob, os; from PIL import Image; [Image.open(f).convert('P', palette=Image.ADAPTIVE, colors=3 if 'vinyl' in f else 2).save('docs/img/' + os.path.basename(f)[:-3] + 'png') for f in glob.glob('build/shots/*.ppm')]"
+	python3 -c "import glob, os; from PIL import Image; [Image.open(f).quantize(16, dither=Image.Dither.NONE).save('docs/img/' + os.path.basename(f)[:-3] + 'png', optimize=True) for f in glob.glob('build/shots/*.ppm')]"
 
 clean:
 	rm -rf build out

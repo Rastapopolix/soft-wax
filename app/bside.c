@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Soft Wax, the B side: the same record in Tessera's look (built with WAX_B 1: app_b.c). It takes rec_strip's place and
+ * Soft Wax, the screen: the record in Tessera's look (WAX_B 1: softwax.c; once "the B side"). It takes rec_strip's place and
  * reads the same Record; the sound, the settings and the presets are the A side's.
  *
  * Everything sits on Tessera's 120 x 120 grid, a cell 2 x 2 px, one 5 x 7 face, flat inks. The A side's grain becomes fills: a
@@ -243,6 +243,11 @@ static void wb_label(const Record *r, uint32_t pos, float ang)
     int x, y, on = r->knobs_on && r->k_mark && !r->bar_mark && r->k_val[r->k_mark - 1][0];
     wb_disc(WB_C, WB_C, 20, WB_BG); wb_disc(WB_C, WB_C, 19, WB_INK);
     if (on && !(r->corner[3][0] && sw_word(fm1_ms))) { wb_value(r->k_val[r->k_mark - 1]); return; }   /* the knob turning: its value */
+    if (mc_held && r->knobs_on && !r->k_mark && r->k_tab_n == 2u) {   /* a macro held: that HOLD keeps its moves, then that it has (Theo: say it where it is used) */
+        if (r->k_tabs[1][0] == 'K') wb_text(WB_C - wb_tw("KEPT") / 2, 57, "KEPT", WB_BG);
+        else { wb_text(WB_C - wb_tw("HOLD:") / 2, 51, "HOLD:", WB_BG); wb_text(WB_C - wb_tw("KEEP") / 2, 62, "KEEP", WB_BG); }
+        return;
+    }
     if (r->mark) {                                       /* SAVE + OCT+: the herdboy, as printed */
         for (y = 0; y < MARK_LABEL_N; y++) for (x = 0; x < MARK_LABEL_N; x++) {
             const int px = 120 - MARK_LABEL_N / 2 + x, py = 120 - MARK_LABEL_N / 2 + y - 2 * wb_y0, u = 2 * x + 1 - MARK_LABEL_N, w = 2 * y + 1 - MARK_LABEL_N;

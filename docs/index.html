@@ -8,7 +8,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Soft Wax">
 <meta property="og:description" content="Dub chords and a four-line delay for the M-VAVE FM-1.">
-<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/logo.png">
+<meta property="og:image" content="https://rastapopolix.github.io/soft-wax/img/share.png">
 <script>try { if (localStorage.getItem("softwax-theme") === "night") document.documentElement.className = "night"; } catch (e) {}</script>
 <style>
 @font-face { font-family: "Tessera Mono"; font-display: block; src: url("tessera-mono.woff") format("woff"); }
@@ -124,7 +124,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 @media (max-width: 520px) { footer .credit { flex-wrap: wrap; } footer .credit img.rider { width: 172px; } }
 /* by day the screens in the DAY look: the firmware swaps its two colours, and so does this filter, dot for dot (not DAY's own
  * picture, the vinyls, or one that shows NIGHT; nor on the printed page) */
-@media screen { :root:not(.night) img[src*="/screen-"]:not(.as-is, [src*="-day."], [src*="-vinyl"]) { filter: url(#day-look); } }
+@media screen { :root:not(.night) img[src*="/screen-"]:not(.as-is, [src*="-day."], [src*="-vinyl"], [src*="-mosaic"]) { filter: url(#day-look); } }
 </style>
 </head>
 <body>
@@ -148,13 +148,13 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
       <a class="btn" href="sim/">TRY IN THE BROWSER</a>
       <a class="btn" href="manual/">MANUAL</a>
     </div>
-    <p class="note">Soft Wax 1.3. Installs from the browser over USB.</p>
+    <p class="note">Soft Wax 2.0. Installs from the browser over USB.</p>
   </div>
 </div>
 
 <figure class="tour">
   <a class="film" id="film" href="https://www.youtube.com/watch?v=oNbP4YoLAOc" aria-label="Play the Soft Wax 1.0 tour video"><img src="img/tour-thumb.png" alt="" width="1280" height="720"><span class="play">PLAY THE TOUR</span></a>
-  <figcaption>The Soft Wax 1.0 tour. Plays here, from YouTube. <a href="https://www.youtube.com/watch?v=oNbP4YoLAOc">Watch it on YouTube</a>.</figcaption>
+  <figcaption>The Soft Wax 1.0 tour, on the screen that is now First Pressing. Plays here, from YouTube. <a href="https://www.youtube.com/watch?v=oNbP4YoLAOc">Watch it on YouTube</a>.</figcaption>
 </figure>
 
 <section aria-labelledby="what">
@@ -170,23 +170,29 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
   <h2 id="screen" class="px"><span class="no">02</span>THE SCREEN</h2>
   <p>These are the FM-1's own screens, drawn by the firmware as it plays. The marks in the grooves are the echoes you hear.</p>
   <div class="screens">
-    <figure><img class="pix" src="img/screen-record.png" alt="The record: four rings of echo marks under a needle, the chord on the label" width="240" height="240" loading="lazy">
-      <figcaption><b>THE RECORD</b>The needle is now. The four grooves are the delay's lines, A outermost.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-knobs.png" alt="Four dials in the corners while FEEDBACK turns" width="240" height="240" loading="lazy">
-      <figcaption><b>A PAGE</b>Turn a knob and its page shows in the corners, then fades back to the record. A small map of the page stays at the top and bottom.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-record.png" alt="The record: four rings of echo marks under a needle, the chord and tempo on the label, four knobs in the corners" width="240" height="240" loading="lazy">
+      <figcaption><b>THE RECORD</b>The needle is now. The four grooves are the delay's lines, A outermost. The corners are the page's four knobs.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-knobs.png" alt="FEEDBACK turning: 63.6 % on the label, its dial marked, its name at the foot" width="240" height="240" loading="lazy">
+      <figcaption><b>A KNOB</b>Turn one and its value is on the label, its full name at the foot.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-echo.png" alt="The ECHO page: four knobs in a row over a picture of a stab and its echoes" width="240" height="240" loading="lazy">
+      <figcaption><b>THE ECHOES</b>ECHO draws a stab and what the four lines make of it.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-time.png" alt="The TIME page: a list of the four lines and their times" width="240" height="240" loading="lazy">
+      <figcaption><b>THE LINES</b>TIME lists all four: in time, by a ratio of A, or held and pitched.</figcaption></figure>
     <figure><img class="pix" src="img/screen-loop-rec.png" alt="Loop hits cut into the record's rim with root letters" width="240" height="240" loading="lazy">
       <figcaption><b>RECORDING</b>Roots you play are cut into the rim, quantised, with their letters.</figcaption></figure>
     <figure><img class="pix" src="img/screen-steps.png" alt="The record stopped at one step for editing" width="240" height="240" loading="lazy">
       <figcaption><b>STEPS</b>The record stops. Scratch it a 16th at a time to edit the loop.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-bass.png" alt="The BASS page: the bar's notes as arcs inside the grooves" width="240" height="240" loading="lazy">
+      <figcaption><b>THE BASS</b>Its notes are arcs, turning with the record.</figcaption></figure>
     <figure><img class="pix" src="img/screen-sounds.png" alt="The PRESETS page: slot 7 empty, then the built-in sounds A DUB STAB, B DEEP and C GLASS" width="240" height="240" loading="lazy">
       <figcaption><b>PRESETS</b>Seven of your own, then ten built-in sounds to start from. The last one comes back when you switch on.</figcaption></figure>
   </div>
-  <h3 class="px" style="margin-top:56px">FIVE PRESSINGS</h3>
-  <p>Hold SAVE and press GLO to change the look: night, day, then the record pressed in coloured vinyl. The label and the writing stay paper white; only the grooves take the colour. The last one you picked comes back at power-on.</p>
+  <h3 class="px" style="margin-top:56px">SIX LOOKS</h3>
+  <p>Hold SAVE and press GLO to change the look: night, day, the record pressed in three coloured vinyls, then MOSAIC, with a colour for each line. The last one you picked comes back at power-on.</p>
   <div class="screens">
-    <figure><img class="pix as-is" src="img/screen-record.png" alt="The record at night: paper-white grooves on black" width="240" height="240" loading="lazy">
+    <figure><img class="pix as-is" src="img/screen-record.png" alt="The record at night: paper white on black" width="240" height="240" loading="lazy">
       <figcaption><b>NIGHT</b>Paper on black, as it starts.</figcaption></figure>
-    <figure><img class="pix" src="img/screen-day.png" alt="The record by day: black grooves on paper" width="240" height="240" loading="lazy">
+    <figure><img class="pix" src="img/screen-day.png" alt="The record by day: black on paper" width="240" height="240" loading="lazy">
       <figcaption><b>DAY</b>Black on paper, for a sunny room.</figcaption></figure>
     <figure><img class="pix" src="img/screen-vinyl.png" alt="The record pressed in oxblood red vinyl, the label paper white" width="240" height="240" loading="lazy">
       <figcaption><b>OXBLOOD</b>A deep red pressing.</figcaption></figure>
@@ -194,6 +200,18 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
       <figcaption><b>BOTTLE</b>Bottle green.</figcaption></figure>
     <figure><img class="pix" src="img/screen-vinyl-dubblue.png" alt="The record pressed in dub blue vinyl, the label paper white" width="240" height="240" loading="lazy">
       <figcaption><b>DUB BLUE</b>A dubplate blue.</figcaption></figure>
+    <figure><img class="pix" src="img/screen-mosaic.png" alt="The record in MOSAIC: line A yellow, B blue, C pink, D green" width="240" height="240" loading="lazy">
+      <figcaption><b>MOSAIC</b>Each line in its own colour, so you see which one echoes.</figcaption></figure>
+  </div>
+  <h3 class="px" style="margin-top:56px" id="first-pressing">FIRST PRESSING</h3>
+  <p>The screen Soft Wax had from 1.0 to 1.3: the record drawn in full, worn grooves and all. It has the same sound, keys and presets, and the <a href="install/">install page</a> has both.</p>
+  <div class="screens">
+    <figure><img class="pix" src="img/fp-record.png" alt="First Pressing: the record drawn in full in dither, the page, engine, route and tempo in the corners" width="240" height="240" loading="lazy">
+      <figcaption><b>THE RECORD</b>Every groove, as worn as your echoes.</figcaption></figure>
+    <figure><img class="pix" src="img/fp-knobs.png" alt="First Pressing while a knob turns: four brush-stroke dials" width="240" height="240" loading="lazy">
+      <figcaption><b>A PAGE</b>Four dials, each a brush stroke.</figcaption></figure>
+    <figure><img class="pix" src="img/fp-vinyl.png" alt="First Pressing in oxblood vinyl" width="240" height="240" loading="lazy">
+      <figcaption><b>OXBLOOD</b>One of its three vinyls.</figcaption></figure>
   </div>
 </section>
 
@@ -224,7 +242,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
     <tr><th>ENV</th><td>The movement. SHAPE and F.ENV: the level's and the filter's envelopes. LFO, LFO 2 and LFO 3: three LFOs, each smooth, straight or random, free or locked to the bar, on the synth (cutoff, pitch, pan, level ...) or on the echoes' send, feedback, cutoff and resonance and the reverb, for slow throws by themselves.</td></tr>
     <tr><th>SEL</th><td>The notes. CHORD: engine, chord, spread, inversion. SCALE: build a chord from a scale, 2 to 8 notes. KEYS: transpose, glide, choke, and KEYS MODE: in NOTES the white keys play the scale and the keys you hold are your own voicing, which a recorded loop keeps. ANSWER: a delay for the notes, each stab played again in time, a few times, up or down the scale or an octave, softer each time. PAD: the chord you play held under the stabs, swelling in (its level on MIXER), with its own octave (two down to two up), pitch (a fifth either way) and tone.</td></tr>
     <tr><th>GLO</th><td>PERFORM: set the macros. FADERS: link a 16n or any MIDI controller. USB IN: a computer's audio into the echoes and the reverb. MIDI OUT: Soft Wax's clock and notes to the computer, so it can lead.</td></tr>
-    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: TAP tempo with REC, the look with GLO (night, day, coloured vinyl), MIDI LEARN, INIT with PURGE, and UNDO with OCT- to take back the last INIT or loop clear.</td></tr>
+    <tr><th>SAVE</th><td>Tapped: PRESETS. Held: TAP tempo with REC, the look with GLO (night, day, coloured vinyl, MOSAIC), MIDI LEARN, INIT with PURGE, and UNDO with OCT- to take back the last INIT or loop clear.</td></tr>
     <tr><th>HELP</th><td>Hold OCT+ and turn any knob: what it does, in large type, its value left alone. Hold OCT- and turn: fine steps. Hold a page button: its pages, any knob picks one.</td></tr>
   </table>
   <p style="margin-top:32px">Every page and setting is in the <a href="manual/">manual</a>. For beside the FM-1, every button and knob on two printed pages: the <a href="cheatsheet/">cheat sheet</a> (<a href="cheatsheet/softwax-cheatsheet.pdf">PDF</a>, A4).</p>
@@ -239,8 +257,9 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 <section aria-labelledby="state">
   <h2 id="state" class="px"><span class="no">06</span>STATE</h2>
   <div class="status">
-    <span class="px">1.3 / THE CURRENT RELEASE</span>
-    New in 1.3: the bass is on ARP, beside SEQ, PLAY and REC, and the drums are on LFO. In 1.2.1: line D is heard on MULTI, the route at power-on. In 1.2: the pad's chord on Just Friends and W/, and an octave setting for each. Since 1.1: a monome crow on
+    <span class="px">2.0 / THE CURRENT RELEASE</span>
+    New in 2.0: a new screen, larger and clearer, with the page's four knobs always in the corners, and MOSAIC. Your presets carry over, and the screen as it was is
+    <a href="#first-pressing">First Pressing</a>. In 1.3: the bass is on ARP, beside SEQ, PLAY and REC, and the drums are on LFO. In 1.2.1: line D is heard on MULTI, the route at power-on. In 1.2: the pad's chord on Just Friends and W/, and an octave setting for each. Since 1.1: a monome crow on
     the USB host (pulses and pitch out, two inputs in, Just Friends and W/ over its ii), pages that stay on the screen
     longer, a kick in the song's key, and faders that work the dub moves
     (<a href="https://github.com/Rastapopolix/soft-wax/releases/latest">release notes</a>).
@@ -253,7 +272,7 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
 <!-- the row of projects: the same on every project's page, from Tessera's site (tessera web/family/family.js); the links show if it can't load -->
 <section aria-labelledby="family">
   <h2 id="family" class="px"><span class="no">07</span>THE WHOLE FAMILY</h2>
-  <div data-family="soft-wax"><p><a href="https://rastapopolix.github.io/tessera/">Tessera</a>, <a href="https://rastapopolix.github.io/reel/">Reel</a>, <a href="https://rastapopolix.github.io/rinse/">Rinse</a>, <a href="https://rastapopolix.github.io/insular/">Insular</a>, <a href="https://rastapopolix.github.io/tessera/plugin/">Cosmati</a>, <a href="https://rastapopolix.github.io/spalla/">Spalla</a>.</p></div>
+  <div data-family="soft-wax"><p><a href="https://rastapopolix.github.io/tessera/">Tessera</a>, <a href="https://rastapopolix.github.io/reel/">Reel</a>, <a href="https://rastapopolix.github.io/rinse/">Rinse</a>, <a href="https://rastapopolix.github.io/insular/">Insular</a>, <a href="https://rastapopolix.github.io/tessera/plugin/">Cosmati</a>, <a href="https://rastapopolix.github.io/spalla/">Spalla</a>, <a href="https://rastapopolix.github.io/carpincho/">Carpincho</a>, <a href="https://rastapopolix.github.io/ferric/">Ferric</a>, <a href="https://rastapopolix.github.io/achuma/">Achuma</a>, <a href="https://rastapopolix.github.io/wasen/">Wasen</a>.</p></div>
   <script async src="https://rastapopolix.github.io/tessera/family/family.js"></script>
 </section>
 
@@ -323,10 +342,10 @@ footer .credit img.rider { width: auto; height: auto; align-self: stretch; aspec
   const sw = document.getElementById("theme");
   const named = () => {
     sw.textContent = root.className === "night" ? "DAY" : "NIGHT";
-    for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = root.className === "night" ? "img/icon-night.svg" : "img/icon.svg";   /* the tab: side B's icon by night */
+    for (const i of document.querySelectorAll('link[rel="icon"], .brand img')) i[i.tagName === "LINK" ? "href" : "src"] = root.className === "night" ? "img/icon-night.svg" : "img/icon.svg";   /* the tab: the other icon by night */
     const src = root.className === "night" ? "img/oxherder-night.png" : "img/logo.svg";
     if (!logo.src.endsWith(src)) logo.src = src;
-    /* night turns the record over to the oxherder (not "side B": that is the other build, on the install page) */
+    /* night turns the record over to the oxherder (the logo's own other side) */
     logo.alt = root.className === "night" ? "Soft Wax by night: a herder riding an ox home, on the label of a record drawn in one brush stroke" : "Soft Wax: a worn record drawn in one brush stroke";
   };
   named();

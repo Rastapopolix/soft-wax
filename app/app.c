@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Soft Wax: the FM-1 firmware's unity build, on Tessera's platform (the tessera/ submodule).
- *   python3 tessera/tools/build.py --app .        (app.json: identity FM-1_382, package softwax)
+ *   python3 tessera/tools/build.py --app .                (app.json, softwax.c: Soft Wax, identity FM-1_382, package softwax)
+ *   python3 tessera/tools/build.py --app first-pressing   (this file by itself: First Pressing, package softwax-first-pressing)
  *
  * The platform's files come from Tessera (boot, the audio interrupt, USB and TRS MIDI, the update entry, flash, the
  * LCD and the 5 x 7 face); this file defines the app_* hooks they call.
@@ -1820,7 +1821,11 @@ static void sw_about(void)                              /* the name, the build, 
         return;
     }
     str_cpy(REC.h_title, "SOFT WAX", sizeof REC.h_title);
+#if WAX_B
     str_cpy(t, SW_BUILD "\nLOAD ", sizeof t);
+#else
+    str_cpy(t, "FIRST PRESSING\n" SW_BUILD "\nLOAD ", sizeof t);
+#endif
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
