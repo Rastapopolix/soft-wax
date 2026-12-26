@@ -152,9 +152,15 @@ int main(int argc, char **argv)
             if (at < 38 || at > 86 || ((REC.big || wb_is_picture(&REC)) && (at < 59 || at > 61))) bad(6, n, "not at the foot");
         }
     }
-    /* the load high: under the label, the page still named (Theo 2026-12-26: on SEL only the load showed) */
-    { uint32_t p; for (p = PG_CHORD; p <= PG_PAD3; p++) { int load = 0, name = 0; sw_page = p; snprintf(where, 40, "%s, the load high", PAGE_NAME[p]); draw(PAGE_NAME[p], 0); str_cpy(REC.corner2, "LOAD", 10); str_cpy(REC.corner[0], "100%", 9); nw = 0;
-        { static uint16_t px[240 * 120]; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; } for (int i = 0; i < nw; i++) { load |= !strcmp(W[i].s, "LOAD 100%"); name |= W[i].y >= 112 && !strcmp(W[i].s, PAGE_NAME[p]); } look(PAGE_NAME[p]); if (!load || !name) bad(6, "LOAD", PAGE_NAME[p]); } }
+    /* the load (Theo 2026-12-27): no word on the record; a small bar at the right edge while it is high, blinking when there is no room; its number on SAVE HELD */
+    { static uint16_t px[240 * 120]; uint32_t p, t; for (p = PG_CHORD; p <= PG_PAD3; p++) for (uint32_t hot = 0; hot < 3u; hot++) { int seen = 0, word = 0, name = 0;
+        sw_page = p; snprintf(where, 40, "%s, the load %s", PAGE_NAME[p], hot ? hot > 1u ? "at the top" : "high" : "low"); draw(PAGE_NAME[p], 0);
+        str_cpy(REC.corner2, hot ? "LOAD" : "", 10); sw_cpu_peak_q8 = hot ? hot > 1u ? 256u : 230u : 150u;
+        for (t = 0; t < 8u; t++) { for (int i = 0; i < 240 * 120; i++) px[i] = wb_c[WB_BG]; fm1_ms += 200u; nw = 0; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; seen += px[118 * 240 + 234] == wb_c[hot > 1u ? WB_INK : WB_DIM] && px[118 * 240 + 234] != wb_c[WB_BG];
+            for (int i = 0; i < nw; i++) { word |= !strncmp(W[i].s, "LOAD", 4); name |= W[i].y >= 112 && !strcmp(W[i].s, PAGE_NAME[p]); } }
+        look(PAGE_NAME[p]); if (word || !name || seen != (hot ? hot > 1u ? 4 : 8 : 0)) { char q[24]; snprintf(q, 24, "seen %d of 8", seen); bad(6, "the load's bar", q); } } REC.corner2[0] = 0; }
+    { int load = 0; sw_page = PG_DUB; frames(4); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; frames(60); snprintf(where, 40, "SAVE held"); nw = 0; sw_frame_ms = 0; sw_cpu_peak_q8 = 256u; on_ = 1; sw_draw(); on_ = 0; look(0);
+      for (int i = 0; i < nw; i++) load |= !strcmp(W[i].s, "LOAD 100%"); if (!load) bad(6, "LOAD", "not on SAVE HELD"); fm1_in.buttons = 0; fm1_in.released |= 1u << SW_BTN_SAVE; frames(20); }
     /* STEPS, BSTEP: PLACE turned, its name; a moment later the page's, with all four labels */
     for (uint32_t q = 0; q < 2u; q++) {
         const uint32_t p = q ? PG_BSTEPS : PG_STEPS; int low = 0;

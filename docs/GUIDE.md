@@ -74,7 +74,8 @@ Tessera's look. Install either over the other at any time. It is a test build, s
 - A loud echo is solid in its groove, a fading one striped, then dotted, then a line.
 - At the bottom, the same on every page: the page's name, an arrow either side where SELECT has another page, over it a mark
   for each page its button has, this one longer. While you turn a knob, that knob's full name, for a second and a half. The
-  pages with a list or a picture have their button at the top left (FX, GLO). A high load shows under the label.
+  pages with a list or a picture have their button at the top left (FX, GLO). A high load is a small bar at the right
+  edge, which blinks when there is hardly any room left. **SAVE** held shows the load as a number, and so does ABOUT.
 - On **ECHO** a turn opens a picture: a stab and its echoes over two bars, as ROUTE feeds the lines. Every other page with
   a record keeps it. On the **BASS** pages the notes are arcs on it, and `OFF: MIXER` under the label says the bass's
   level is down.
