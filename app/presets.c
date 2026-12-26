@@ -638,7 +638,7 @@ static void pr_boot(void)
         (void)pr_write(im);
     }
 }
-static uint8_t pr_pend_s[PR_SLOT_LEN];                 /* a save made while playing (pr_save, below) */
+static uint8_t pr_pend_s[PR_SLOT_LEN] SW_LOW;          /* a save made while playing (pr_save, below) */
 static int32_t pr_pend = -1;                            /* the slot waiting, or -1 */
 static uint8_t pr_last_due, pr_mode_due;               /* POWER ON LAST's slot, PRESET LOAD: to the log once PLAY rests */
 static uint32_t pr_playing(void);
