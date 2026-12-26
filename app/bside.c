@@ -236,6 +236,7 @@ static void wb_value(const char *s)                     /* on the label, whole: 
     }
     wb_text(WB_C - wb_tw(s) / 2, 57, s, WB_BG);
 }
+static int wb_is_picture(const Record *r);
 static void wb_label(const Record *r, uint32_t pos, float ang)
 {
     char a[16], b[16];
@@ -300,12 +301,17 @@ static void wb_watch(const Record *r)
     }
     m = r->k_mark; pg = wb_page;
 }
-static int wb_named(const Record *r) { return r->knobs_on && r->k_mark && r->k_tab_n && (!r->bar_mark || (wb_moved_ms && fm1_ms - wb_moved_ms < 1500u)); }
+#define WB_NAMED_MS 1500u                               /* a knob's name stays at the foot this long after its last click: then the page's again */
+static int wb_named(const Record *r)
+{
+    if (!r->knobs_on || !r->k_mark || !r->k_tab_n || (r->big && (r->b_inv || (sw_page != PG_TIME && sw_page != PG_FADERS)))) return 0;
+    return r->bar_mark ? wb_moved_ms && fm1_ms - wb_moved_ms < WB_NAMED_MS : fm1_ms - sw_turned_ms < WB_NAMED_MS;
+}
 /* what a corner says: the setting's whole name where there is room (Theo 2026-12-26: PSWL, PMOV said nothing), without the page's own
  * word (on PAD: OCTAVE, not PAD OCTAVE); else its four letters. Above, half the width each; below, what the page's name leaves */
 static const char *wb_page_name(const Record *r)        /* the page at the foot; "": none */
 {
-    if (r->bar_mark && r->k_mark && wb_page < PAGES) return PAGE_NAME[wb_page];
+    if (r->knobs_on && r->k_mark && wb_page < PAGES) return PAGE_NAME[wb_page];
     if ((r->knobs_on || r->tabs_on) && r->k_tab_n) return r->k_tabs[r->k_tab_on];
     return sw_page < PAGES ? PAGE_NAME[sw_page] : sw_page == PG_PERFORM ? "PERFORM" : "";
 }
@@ -387,43 +393,45 @@ static void wb_pips(const Record *r)
 {
     const uint32_t pg = r->knobs_on && !r->big && !r->map_on ? wb_page : sw_page;
     uint32_t b, i, n = 0, at = 0;
-    int x;
+    int x, step;
     for (b = 0; b < PB_COUNT && !at; b++) if ((at = pb_at(b, pg)) != 0u) for (n = 0; n < PB_MAX && PB_LIST[b][n] != 0xFF; n++) {}
 #ifdef WB_CHECK
     wb_marks = n; wb_mark = at;
 #endif
     if (!at || n < 2u) return;
-    x = WB_C - ((int)n * 4 + 1) / 2;
-    wb_box(x - 2, 107, (int)n * 4 + 5, 4, WB_BG);
-    for (i = 1; i <= n; i++) { wb_box(x, 108, i == at ? 5 : 2, 2, i == at ? WB_INK : WB_DIM); x += i == at ? 7 : 4; }
+    step = n > 9u ? 3 : 4;                               /* (GLO's thirteen: closer, clear of the low corners' boxes) */
+    x = WB_C - ((int)n * step + 1) / 2;
+    wb_box(x - 1, 108, (int)n * step + 3, 3, WB_BG);
+    for (i = 1; i <= n; i++) { wb_box(x, 108, i == at ? step + 1 : 2, 2, i == at ? WB_INK : WB_DIM); x += i == at ? step + 3 : step; }
 }
-static void wb_foot(const Record *r)                    /* the knob turning, its whole name; else between the low corners the page */
+static void wb_foot(const Record *r)                    /* every page's, the same: the knob turning, its whole name; else the page in the middle, an arrow where SELECT has more */
 {
-    char t[16];
+    char t[24];
+    const int plain = r->big || wb_is_picture(r);        /* (no low corners) */
+    const uint32_t pg = r->knobs_on && !r->big ? wb_page : sw_page;
     const char *s = "";
-    int a, b, w;
+    uint32_t q, at = 0, n = 0;
+    int a, b, w, x, i;
     if (wb_named(r)) {
         s = r->k_tabs[r->k_tab_on]; w = wb_tw(s);
         wb_box(WB_C - w / 2 - 4, 111, w + 8, 9, WB_BG); wb_text(WB_C - w / 2, 113, s, WB_INK);
         return;
     }
-    s = wb_page_name(r);
+    s = plain ? pg < PAGES ? PAGE_NAME[pg] : pg == PG_PERFORM ? "PERFORM" : "" : wb_page_name(r);
     if (!s[0]) return;
-    a = r->k_label[2][0] ? wb_tw(wb_says(r, 2)) + 3 : 0; b = r->k_label[3][0] ? 117 - wb_tw(wb_says(r, 3)) : 120;
-    if (wb_tw(s) > b - a - 12) { char u[16]; str_cpy(u, s, 16); wb_fit(t, u, (uint32_t)(b - a - 11) / 6u, 1); s = t; }
-    w = wb_tw(s);
-    wb_box((a + b - w) / 2 - 6, 111, w + 12, 9, WB_BG);
-    wb_text((a + b - w) / 2, 113, s, r->knobs_on && !r->bar_mark ? WB_INK : WB_DIM);
-    {   /* SELECT has more, that way: Tessera's arrows */
-        const uint32_t pg = r->knobs_on ? wb_page : sw_page;
-        uint32_t q, at = 0;
-        int x;
-        for (q = 0; q < PB_COUNT && !at; q++) at = pb_at(q, pg);
-        if (!at) return;
-        q--;
-        if (at > 1u) for (x = 0; x < 3; x++) wb_box((a + b - w) / 2 - 5 + x, 116 - x, 1, 1 + 2 * x, WB_DIM);
-        if (at < PB_MAX && PB_LIST[q][at] != 0xFF) for (x = 0; x < 3; x++) wb_box((a + b - w) / 2 + w + 4 - x, 116 - x, 1, 1 + 2 * x, WB_DIM);
-    }
+    for (q = 0; q < PB_COUNT && !at; q++) if ((at = pb_at(q, pg)) != 0u) while (n < PB_MAX && PB_LIST[q][n] != 0xFF) n++;
+    a = !plain && r->k_label[2][0] ? wb_tw(wb_says(r, 2)) + 3 : 0; b = !plain && r->k_label[3][0] ? 117 - wb_tw(wb_says(r, 3)) : 120;
+    str_cpy(t, s, 16);
+    if (wb_tw(s) > b - a - 12) wb_fit(t, s, (uint32_t)(b - a - 11) / 6u, 1);
+    w = wb_tw(t);
+    x = WB_C - w / 2;                                    /* in the middle; a long low corner moves it over */
+    if (x + w + 6 > b) x = b - w - 6;
+    if (x - 6 < a) x = a + 6;
+    wb_box(x - 6, 111, w + 12, 9, WB_BG);
+    wb_text(x, 113, t, WB_INK);
+    if (!at) return;
+    if (at > 1u) for (i = 0; i < 3; i++) wb_box(x - 5 + i, 116 - i, 1, 1 + 2 * i, WB_DIM);
+    if (at < n) for (i = 0; i < 3; i++) wb_box(x + w + 4 - i, 116 - i, 1, 1 + 2 * i, WB_DIM);
 }
 static void wb_load(const Record *r)                    /* the load, while it is high: under the label, not in the page's place */
 {
@@ -433,7 +441,6 @@ static void wb_load(const Record *r)                    /* the load, while it is
     str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); w = wb_tw(t);
     wb_box(WB_C - w / 2 - 3, 85, w + 6, 11, WB_BG); wb_tag(WB_C - w / 2, 87, t, WB_INK);
 }
-static int wb_is_picture(const Record *r);
 static void wb_word(const Record *r)                    /* what just happened (UNDO, DICE, a look), over the label */
 {
     const char *s = r->corner[3];
@@ -500,6 +507,13 @@ static void wb_knobs(const Record *r)                   /* the row of four: rows
         if (on) wb_tag(x[i], 39, v[i], WB_INK); else wb_text(x[i], 39, v[i], WB_INK);
     }
 }
+static const char *wb_button(uint32_t pg)               /* the button a page is under, as the panel has it */
+{
+    static const char *const B[PB_COUNT] = {"FX", "EDIT", "HOME", "SEL", "ARP", "ENV", "LFO", "GLO", "SEQ"};
+    uint32_t b;
+    for (b = 0; b < PB_COUNT; b++) if (pb_at(b, pg)) return B[b];
+    return "";
+}
 static void wb_head(const char *t, const char *tempo)
 {
     int i;
@@ -526,7 +540,7 @@ static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRES
 {
     const int k = r->knobs_on && !r->b_inv, top = k ? 54 : 20, step = k ? 13 : 17;
     int i;
-    wb_head(r->b_inv ? "PAGES" : r->b_title, r->tempo);
+    wb_head(r->b_inv ? "PAGES" : sw_page == PG_PRESETS || sw_page == PG_PERFORM ? r->b_title : wb_button(sw_page), r->tempo);
     if (k) { wb_knobs(r); for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM); }
     for (i = 0; i < (r->b_inv ? 5 : 4); i++) {
         const int y = top + step * i;
@@ -549,7 +563,12 @@ static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRES
         char s[20] = "1 SAVES ON STOP";
         s[0] = (char)('1' + pr_pend);
         wb_text(2, 112, s, WB_INK);
-    } else wb_text(2, 112, r->b_foot, WB_DIM);
+    } else if (r->b_inv || sw_page == PG_PRESETS) wb_text(2, 112, r->b_foot, WB_DIM);
+    else {                                             /* (what holding a key does: where the lists have no value under them) */
+        for (i = 0; i < 3 && (r->k_list[i] || !r->k_label[i][0]); i++) {}
+        if (k && i == 3 && (r->k_list[3] || !r->k_label[3][0] || wb_tw(r->b_foot) + 2 + wb_tw(r->k_val[3]) <= 120)) wb_text(0, 39, r->b_foot, WB_DIM);
+        wb_foot(r);
+    }
 }
 static void wb_card(const Record *r)                    /* the help cards, ABOUT, its code, its pictures */
 {
@@ -679,30 +698,16 @@ static void wb_bass(const Record *r)
     }
     if (sw_groove) { wb_box(hx, WB_TOP + 1, 1, 54, WB_INK); wb_box(hx - 1, WB_TOP, 3, 2, WB_INK); }
 }
-static void wb_tabs(const Record *r)                    /* the knob turned, in full, as Reel's; else the button's pages, from the left, the shown one inverted */
-{
-    int i, x, a = 0;
-    wb_box(0, 109, 120, 1, WB_INK);
-    if (r->k_mark) { const char *s = r->k_tabs[r->k_tab_on]; wb_text(WB_C - wb_tw(s) / 2, 112, s, WB_INK); return; }
-    for (;; a++) { for (x = 2, i = a; i <= r->k_tab_on; i++) x += wb_tw(r->k_tabs[i]) + 5; if (x - 5 <= 114 || a >= r->k_tab_on) break; }
-    for (x = a ? 6 : 2, i = a; i < r->k_tab_n; i++) {
-        const int w = wb_tw(r->k_tabs[i]);
-        if (x + w > (i + 1 < r->k_tab_n ? 114 : 119)) break;
-        if (i == r->k_tab_on) wb_tag(x, 112, r->k_tabs[i], WB_INK); else wb_text(x, 112, r->k_tabs[i], WB_DIM);
-        x += w + 5;
-    }
-    if (a) for (x = 0; x < 3; x++) wb_box(x, 115 - x, 1, 1 + 2 * x, WB_DIM);
-    if (i < r->k_tab_n) for (x = 0; x < 3; x++) wb_box(119 - x, 115 - x, 1, 1 + 2 * x, WB_DIM);
-}
 static int wb_is_picture(const Record *r) { return r->knobs_on && !r->big && (wb_page == PG_DELAY || wb_page == PG_LINES || wb_page == PG_BASS || wb_page == PG_BASS2 || wb_page == PG_BASS3); }
 static void wb_picture(const Record *r)
 {
     int i;
-    wb_head(PAGE_NAME[wb_page], r->tempo);
+    wb_head(wb_button(wb_page), r->tempo);
     wb_knobs(r);
     for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM);
     if (wb_page == PG_DELAY) wb_echo(r); else if (wb_page == PG_LINES) wb_lines(r); else wb_bass(r);
-    wb_tabs(r);
+    wb_box(0, 109, 120, 1, WB_INK);
+    wb_foot(r);
 }
 
 /* ---- the power-on: the needle comes down, the record turns once under it, and the four lines are cut in one stroke whose ends

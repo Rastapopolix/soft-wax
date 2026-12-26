@@ -72,8 +72,9 @@ Tessera's look. Install either over the other at any time. It is a test build, s
 - The page's four knobs are in the corners, named without the page's own word (on PAD, OCTAVE is PAD OCTAVE): a dial for an
   amount, a box for a choice. The one you turn shows its value on the label.
 - A loud echo is solid in its groove, a fading one striped, then dotted, then a line.
-- At the bottom: the page's name, an arrow either side where SELECT has another page, over it a mark for each page its
-  button has, this one longer. While you turn a knob, that knob's full name. A high load shows under the label.
+- At the bottom, the same on every page: the page's name, an arrow either side where SELECT has another page, over it a mark
+  for each page its button has, this one longer. While you turn a knob, that knob's full name, for a second and a half. The
+  pages with a list or a picture have their button at the top left (FX, GLO). A high load shows under the label.
 - On **ECHO**, **LINES** and **BASS** a turn opens a picture. ECHO's shows a stab and its echoes over two bars, as ROUTE feeds
   the lines; LINES' the last bar of each line; BASS's the notes. DUB, the page to ride, keeps the record.
 - On **PRESETS**, LOAD's or SAVE's box flashes three times when it is done, and the bottom line says it whole: `LOADED 3`,

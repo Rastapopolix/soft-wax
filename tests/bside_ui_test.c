@@ -139,6 +139,19 @@ int main(int argc, char **argv)
           if (b <= PB_COUNT && at && pb_at(3, p)) for (uint32_t j = 0; j < 4u; j++) if (strcmp(wb_says(&REC, (int)j), wb_whole(&REC, (int)j))) bad(6, wb_whole(&REC, (int)j), "SEL's pages: whole words");
           if (at && (wb_marks != n || wb_mark != at)) bad(6, PAGE_NAME[p], "the marks for its button's pages"); }
     }
+    /* arriving by SELECT: every page's name on the same row, in the middle or as near as its low corners let it, whatever kind of page
+     * (Theo 2026-12-26: from ECHO to TIME to TAPE the name was in three places); a knob turned: its name, then the page's again */
+    for (uint32_t b = 0; b < PB_COUNT; b++) for (uint32_t q = 0; q < PB_MAX && PB_LIST[b][q] != 0xFF; q++) {
+        const uint32_t p = PB_LIST[b][q]; const char *n = PAGE_NAME[p]; int at = 0, tip = 0;
+        if (p == PG_ABOUT || p == PG_STEPS || p == PG_BSTEPS) continue;
+        for (uint32_t m = 0; m < 2u; m++) {
+            sw_page = p; sw_turned = 0; sw_turned_ms = fm1_ms; frames(4);
+            if (m) { if (p >= PG_PRESETS || sw_spare(p * 4u)) continue; sw_turned = p * 4u + 1u; sw_turned_ms = fm1_ms; frames(95); }
+            snprintf(where, 40, "%s, %s", n, m ? "a knob let go" : "just opened"); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0);
+            for (at = 0, tip = 0; tip < nw; tip++) if (W[tip].y == 113 && !strcmp(W[tip].s, n)) at = W[tip].x + W[tip].w / 2;
+            if (at < 38 || at > 86 || ((REC.big || wb_is_picture(&REC)) && (at < 59 || at > 61))) bad(6, n, "not at the foot");
+        }
+    }
     /* the load high: under the label, the page still named (Theo 2026-12-26: on SEL only the load showed) */
     { uint32_t p; for (p = PG_CHORD; p <= PG_PAD3; p++) { int load = 0, name = 0; sw_page = p; snprintf(where, 40, "%s, the load high", PAGE_NAME[p]); draw(PAGE_NAME[p], 0); str_cpy(REC.corner2, "LOAD", 10); str_cpy(REC.corner[0], "100%", 9); nw = 0;
         { static uint16_t px[240 * 120]; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; } for (int i = 0; i < nw; i++) { load |= !strcmp(W[i].s, "LOAD 100%"); name |= W[i].y >= 112 && !strcmp(W[i].s, PAGE_NAME[p]); } look(PAGE_NAME[p]); if (!load || !name) bad(6, "LOAD", PAGE_NAME[p]); } }
