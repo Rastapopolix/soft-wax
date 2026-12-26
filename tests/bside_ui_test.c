@@ -123,15 +123,20 @@ int main(int argc, char **argv)
         if (REC.knobs_on || REC.big) { bad(6, "not at rest", ""); continue; }
         for (uint32_t j = 0; j < 4u; j++) if (strcmp(REC.k_label[j], sw_knob_short(p * 4u + j))) bad(6, sw_knob_short(p * 4u + j), REC.k_label[j]);
         { uint32_t n = 0, at = 0, b; for (b = 0; b < PB_COUNT && !at; b++) if ((at = pb_at(b, p)) != 0u) while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
+          if (REC.corner2[0] == 0) for (uint32_t j = 0; j < 4u; j++) { int seen = !REC.k_label[j][0]; for (int i = 0; i < nw; i++) seen |= !strcmp(W[i].s, wb_says(&REC, (int)j)); if (!seen) bad(6, wb_says(&REC, (int)j), "a corner's word not drawn"); }
+          if (b <= PB_COUNT && at && pb_at(3, p)) for (uint32_t j = 0; j < 4u; j++) if (strcmp(wb_says(&REC, (int)j), wb_whole(&REC, (int)j))) bad(6, wb_whole(&REC, (int)j), "SEL's pages: whole words");
           if (at && (wb_marks != n || wb_mark != at)) bad(6, PAGE_NAME[p], "the marks for its button's pages"); }
     }
+    /* the load high: under the label, the page still named (Theo 2026-12-26: on SEL only the load showed) */
+    { uint32_t p; for (p = PG_CHORD; p <= PG_PAD3; p++) { int load = 0, name = 0; sw_page = p; snprintf(where, 40, "%s, the load high", PAGE_NAME[p]); draw(PAGE_NAME[p], 0); str_cpy(REC.corner2, "LOAD", 10); str_cpy(REC.corner[0], "100%", 9); nw = 0;
+        { static uint16_t px[240 * 120]; on_ = 1; wb_strip(&REC, px, 0); on_ = 0; } for (int i = 0; i < nw; i++) { load |= !strcmp(W[i].s, "LOAD 100%"); name |= W[i].y >= 112 && !strcmp(W[i].s, PAGE_NAME[p]); } look(PAGE_NAME[p]); if (!load || !name) bad(6, "LOAD", PAGE_NAME[p]); } }
     /* STEPS, BSTEP: PLACE turned, its name; a moment later the page's, with all four labels */
     for (uint32_t q = 0; q < 2u; q++) {
         const uint32_t p = q ? PG_BSTEPS : PG_STEPS; int low = 0;
         sw_page = p; sw_turned = 0; sw_turned_ms = 0; frames(20); snprintf(where, 40, "%s", PAGE_NAME[p]);
         fm1_in.enc_steps[2] += 1; frames(6); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(sw_knob_name(p * 4u));
         frames(120); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(PAGE_NAME[p]);
-        for (int i = 0; i < nw; i++) low += !strcmp(W[i].s, sw_knob_short(p * 4u + 2u)) || !strcmp(W[i].s, sw_knob_short(p * 4u + 3u));
+        for (int i = 0; i < nw; i++) low += !strcmp(W[i].s, wb_says(&REC, 2)) || !strcmp(W[i].s, wb_says(&REC, 3));
         if (low != 2) bad(6, "its lower labels", "gone");
     }
     /* a page button held: its list, each page lit; and the pages opened by it, one press each */

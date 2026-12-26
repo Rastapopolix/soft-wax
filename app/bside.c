@@ -293,6 +293,45 @@ static void wb_watch(const Record *r)
     m = r->k_mark; pg = wb_page;
 }
 static int wb_named(const Record *r) { return r->knobs_on && r->k_mark && r->k_tab_n && (!r->bar_mark || (wb_moved_ms && fm1_ms - wb_moved_ms < 1500u)); }
+/* what a corner says: the setting's whole name where there is room (Theo 2026-12-26: PSWL, PMOV said nothing), without the page's own
+ * word (on PAD: OCTAVE, not PAD OCTAVE); else its four letters. Above, half the width each; below, what the page's name leaves */
+static const char *wb_page_name(const Record *r)        /* the page at the foot; "": none */
+{
+    if (r->bar_mark && r->k_mark && wb_page < PAGES) return PAGE_NAME[wb_page];
+    if ((r->knobs_on || r->tabs_on) && r->k_tab_n) return r->k_tabs[r->k_tab_on];
+    return sw_page < PAGES ? PAGE_NAME[sw_page] : "";
+}
+static const char *wb_whole(const Record *r, int i)
+{
+    static const char *const WHOLE[][2] = {             /* (its page says the rest) */
+        {"INVERSION", "INVERT"}, {"ECHO CUTOFF", "CUTOFF"}, {"ECHO RESO", "RESO"}, {"ECHO DRIVE", "DRIVE"}, {"STAB LEVEL", "STABS"}, {"DRUM LEVEL", "DRUMS"}, {"BASS LEVEL", "BASS"}, {"PAD LEVEL", "PAD"},
+        {"ENV AMOUNT", "ENV AMT"}, {"F ATTACK", "ATTACK"}, {"F DECAY", "DECAY"}, {"F SUSTAIN", "SUS"}, {"F RELEASE", "RELEASE"}, {"SUSTAIN", "SUS"}, {"REVERB DECAY", "DECAY"}, {"SATURATE", "SATUR"},
+        {"DRUM BANK", "BANK"}, {"DRUM X", "X"}, {"DRUM Y", "Y"}, {"DRUM DENSITY", "DENSITY"}, {"KICK LEVEL", "KICK"}, {"SNARE LEVEL", "SNARE"}, {"HATS LEVEL", "HATS"}, {"PERC LEVEL", "PERC"},
+        {"SNARE SEND", "SNARE"}, {"HATS SEND", "HATS"}, {"PERC SEND", "PERC"}, {"EUCLID HATS", "EUC HATS"}, {"EUCLID PERC", "EUC PERC"}, {"EUCLID TURN", "TURN"}, {"DRUM FILL", "FILL"}, {"CHORDS OUT", "CHORDS"}};
+    const uint32_t pg = r->knobs_on ? wb_page : sw_page, k = pg * 4u + (uint32_t)i;
+    const char *n, *w;
+    uint32_t j;
+    if (pg >= PG_PRESETS || !r->k_label[i][0] || strcmp_(r->k_label[i], sw_knob_short(k))) return r->k_label[i];   /* (a macro's, a line's: as they come) */
+    n = sw_knob_name(k); w = PAGE_NAME[pg];
+    for (j = 0; j < sizeof WHOLE / sizeof *WHOLE; j++) if (!strcmp_(n, WHOLE[j][0])) return WHOLE[j][1];
+    for (j = 0; w[j] && n[j] == w[j]; j++) {}            /* (LFO 2 RATE on LFO 2: RATE) */
+    if (j && !w[j] && n[j] == ' ') return n + j + 1u;
+    for (j = 0; w[j] && w[j] != ' ' && n[j] == w[j]; j++) {}
+    if (j && (!w[j] || w[j] == ' ') && n[j] == ' ') n += j + 1u;
+    return n;
+}
+static const char *wb_says(const Record *r, int i)
+{
+    const char *a = wb_whole(r, i & 2), *b = wb_whole(r, (i & 2) + 1), *me = i & 1 ? b : a, *sa = r->k_label[i & 2], *sb = r->k_label[(i & 2) + 1];
+    int room;
+    if (i < 2) return wb_tw(me) <= 53 ? me : r->k_label[i];
+    room = 104 - wb_tw(wb_page_name(r));                 /* (its arrows and the gaps with it) */
+    if (wb_tw(a) + wb_tw(b) <= room) return me;
+    if (wb_tw(a) >= wb_tw(b) ? wb_tw(sa) + wb_tw(b) <= room : 0) return i & 1 ? b : sa;   /* (the longer one short) */
+    if (wb_tw(a) + wb_tw(sb) <= room) return i & 1 ? sb : a;
+    if (wb_tw(sa) + wb_tw(b) <= room) return i & 1 ? b : sa;
+    return r->k_label[i];
+}
 static void wb_corners(const Record *r)                 /* the page's four, as Reel's deck and Rinse's rings have them */
 {
     char v[16];
@@ -302,9 +341,10 @@ static void wb_corners(const Record *r)                 /* the page's four, as R
         int w;
         if (!r->k_label[i][0]) continue;
         if (!low || !wb_named(r)) {                      /* (a knob turning: its whole name has the foot to itself, as on the pictures) */
-            w = wb_tw(r->k_label[i]);
+            const char *n = wb_says(r, i);
+            w = wb_tw(n);
             wb_box(right ? 119 - w : 0, low ? 112 : 0, w + 1, 8, WB_BG);
-            wb_text(right ? 120 - w : 0, low ? 113 : 0, r->k_label[i], WB_INK);
+            wb_text(right ? 120 - w : 0, low ? 113 : 0, n, WB_INK);
         }
         wb_fit(v, r->k_val[i], r->k_list[i] ? 6 : 5, 0); w = wb_tw(v);
         if (r->k_list[i]) {
@@ -347,16 +387,31 @@ static void wb_foot(const Record *r)                    /* the knob turning, its
         wb_box(WB_C - w / 2 - 4, 111, w + 8, 9, WB_BG); wb_text(WB_C - w / 2, 113, s, WB_INK);
         return;
     }
-    if (r->corner2[0]) { str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); s = t; }   /* (the load, while it is high) */
-    else if (r->bar_mark && r->k_mark && wb_page < PAGES) s = PAGE_NAME[wb_page];
-    else if ((r->knobs_on || r->tabs_on) && r->k_tab_n) s = r->k_tabs[r->k_tab_on];
-    else if (sw_page < PAGES) s = PAGE_NAME[sw_page];    /* (at rest: where it is) */
+    s = wb_page_name(r);
     if (!s[0]) return;
-    a = r->k_label[2][0] ? wb_tw(r->k_label[2]) + 3 : 0; b = r->k_label[3][0] ? 117 - wb_tw(r->k_label[3]) : 120;
-    if (wb_tw(s) > b - a - 2) { char u[16]; str_cpy(u, s, 16); wb_fit(t, u, (uint32_t)(b - a - 1) / 6u, 1); s = t; }
+    a = r->k_label[2][0] ? wb_tw(wb_says(r, 2)) + 3 : 0; b = r->k_label[3][0] ? 117 - wb_tw(wb_says(r, 3)) : 120;
+    if (wb_tw(s) > b - a - 12) { char u[16]; str_cpy(u, s, 16); wb_fit(t, u, (uint32_t)(b - a - 11) / 6u, 1); s = t; }
     w = wb_tw(s);
-    wb_box((a + b - w) / 2 - 3, 111, w + 6, 9, WB_BG);
+    wb_box((a + b - w) / 2 - 6, 111, w + 12, 9, WB_BG);
     wb_text((a + b - w) / 2, 113, s, r->knobs_on && !r->bar_mark ? WB_INK : WB_DIM);
+    {   /* SELECT has more, that way: Tessera's arrows */
+        const uint32_t pg = r->knobs_on ? wb_page : sw_page;
+        uint32_t q, at = 0;
+        int x;
+        for (q = 0; q < PB_COUNT && !at; q++) at = pb_at(q, pg);
+        if (!at) return;
+        q--;
+        if (at > 1u) for (x = 0; x < 3; x++) wb_box((a + b - w) / 2 - 5 + x, 116 - x, 1, 1 + 2 * x, WB_DIM);
+        if (at < PB_MAX && PB_LIST[q][at] != 0xFF) for (x = 0; x < 3; x++) wb_box((a + b - w) / 2 + w + 4 - x, 116 - x, 1, 1 + 2 * x, WB_DIM);
+    }
+}
+static void wb_load(const Record *r)                    /* the load, while it is high: under the label, not in the page's place */
+{
+    char t[12];
+    int w;
+    if (!r->corner2[0]) return;
+    str_cpy(t, "LOAD ", 8); str_cpy(t + 5, r->corner[0], 6); w = wb_tw(t);
+    wb_box(WB_C - w / 2 - 3, 85, w + 6, 11, WB_BG); wb_tag(WB_C - w / 2, 87, t, WB_INK);
 }
 static int wb_is_picture(const Record *r);
 static void wb_word(const Record *r)                    /* what just happened (UNDO, DICE, a look), over the label */
@@ -673,6 +728,7 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     if (!r->bar_mark) wb_letters(r);
     wb_corners(r);
     wb_foot(r);
+    wb_load(r);
     wb_pips(r);
     wb_word(r);
 }
