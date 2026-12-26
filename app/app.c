@@ -3150,19 +3150,31 @@ static uint32_t rv_lead16(uint32_t ms)                 /* how far the record tur
     return (uint32_t)(d * 65536.0f) & 0xFFFFu;
 }
 static float sw_L[BLOCK] SW_POOL, sw_R[BLOCK] SW_POOL;   /* (the pool: written each block before read; .bss is full) */
-/* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders the odd ones
- * while this core renders the even ones. CPU1 runs only RAM code: this kernel and chord_voices are in
+/* The chord's voices are most of the audio's time, so the FM-1's second core (CPU1) renders some of them while this core
+ * renders the rest: as many as let both finish together (sw_share). It was half each, but CPU1 has the drums, bass, pad,
+ * reverb and tape too, so this core waited for it (Theo 2026-12-26: LOAD 88 % and over on SEL's pages). CPU1 runs only RAM code: this kernel and chord_voices are in
  * .audio_text, with every helper inlined (tools/audio_calls.py checks it). If CPU1 is offline, busy,
  * faulted or stalled, this core renders every voice: one core, as before. */
 static float sw_cl[BLOCK] SW_POOL, sw_cr[BLOCK] SW_POOL, sw_L1[BLOCK] SW_POOL, sw_R1[BLOCK] SW_POOL;   /* (the same) */
 static volatile int sw_held;                             /* (engine_held, read before CPU1 takes the voices) */
+static uint32_t sw_voice_t;                             /* a voice's time, the last block (fm1_aw_ticks: inlined; fm1_ticks may be a call to flash) */
+static volatile uint32_t sw_side_t, sw_which1;          /* engine_side's, on CPU1; the voices CPU1 has this block, a bit each */
+static inline __attribute__((always_inline)) uint32_t sw_share(uint32_t n, uint32_t voice, uint32_t side)   /* of n voices, how many are CPU1's:
+                                                         * (n - k) voices here, k and the side there, as near even as whole voices go */
+{
+    const uint32_t all = n * voice;
+    if (!voice) return n >> 1;                          /* (not timed yet) */
+    return all <= side ? 0u : (all - side + voice - 1u) / (2u * voice);   /* (a half: here, it is the core whose time is sure) */
+}
 static SW_HOT void sw_core1(void *ctx)                  /* CPU1: its half of the voices, then the drums, bass, pad, the
                                                          * last block's reverb and tape (engine_side) */
 {
     (void)ctx;
     for (int i = 0; i < BLOCK; i++) { sw_L1[i] = 0.0f; sw_R1[i] = 0.0f; }
-    chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, 1, 2);
+    chord_voices(&E.chord, sw_L1, sw_R1, BLOCK, sw_which1);
+    const uint32_t t = fm1_aw_ticks();
     engine_side(&E, sw_held);
+    sw_side_t = fm1_aw_ticks() - t;
 }
 static SW_HOT void sw_render(void)
 {
@@ -3171,8 +3183,16 @@ static SW_HOT void sw_render(void)
     chord_prep(&E.chord, BLOCK);                        /* control rate: before CPU1 reads it */
     sw_held = engine_held(&E);
     reverb_ready(&E.reverb);                            /* (so CPU1 never sets the reverb up from flash) */
+    uint32_t live = 0, there = 0, n = 0, k, t;
+    for (i = 0; i < VOICES; i++) if (E.chord.v[i].on) { live |= 1u << i; n++; }
+    k = sw_share(n, sw_voice_t, sw_side_t); n -= k;      /* (n: this core's) */
+    for (i = VOICES - 1; i >= 0 && k; i--) if (live >> i & 1u) { there |= 1u << i; k--; }
+    sw_which1 = there;
     on1 = audio_worker_submit(sw_core1, 0);
-    chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, 0, on1 ? 2 : 1);
+    t = fm1_aw_ticks();
+    chord_voices(&E.chord, sw_cl, sw_cr, BLOCK, on1 ? live & ~there : live);
+    t = fm1_aw_ticks() - t;
+    if (on1 && n && t) sw_voice_t = t / n;
     if (on1 && audio_worker_join()) {
         for (i = 0; i < BLOCK; i++) { sw_cl[i] += sw_L1[i]; sw_cr[i] += sw_R1[i]; }
         sw_cores = 2;

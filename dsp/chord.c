@@ -418,7 +418,7 @@ SW_HOT void chord_prep(Chord *c, int n)
 
 /* the voices first, first + step, .. into L, R (adds). On the FM-1 the odd ones run on CPU1 beside the even ones:
  * a voice touches only its own state (its own noise too) and the block's values, read-only */
-SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int step)
+SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, uint32_t which)
 {
     const ChordParams *p = &c->p;
     const ChordBlock *b = &c->blk;
@@ -427,9 +427,9 @@ SW_HOT void chord_voices(Chord *c, float *L, float *R, int n, int first, int ste
     const float fbk = b->fbk, kidc = b->kidc, pdc = b->pdc, cdc = b->cdc, k = b->k, gain = b->gain;
     const float dg = b->dg, tb = b->tb, dn = b->dn;
     const int ftype = p->ftype;
-    for (int vi = first; vi < VOICES; vi += step) {
+    for (int vi = 0; vi < VOICES; vi++) {
         Voice *v = &c->v[vi];
-        if (!v->on) continue;
+        if (!v->on || !(which >> vi & 1u)) continue;
         if (v->note != v->to) {                                /* chord_retune: a glide, p->glide a third of the way */
             float d = v->to - v->note;
             if (fm_fabsf(d) < 0.01f) v->note = v->to;
@@ -643,6 +643,6 @@ SW_HOT void chord_grit(Chord *c, float *L, float *R, int n)
 SW_HOT void chord_block(Chord *c, float *L, float *R, int n)
 {
     chord_prep(c, n);
-    chord_voices(c, L, R, n, 0, 1);
+    chord_voices(c, L, R, n, ~0u);
     chord_grit(c, L, R, n);
 }

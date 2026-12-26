@@ -29,7 +29,7 @@ static float stab_comb(float cutoff, float reso, double *peak)   /* noise throug
     *peak = 0;
     for (int b = 0, i = 0; b < (N + 8192) / BLOCK; b++) {
         for (int k = 0; k < BLOCK; k++) L[k] = R[k] = 0.0f;
-        chord_prep(&c, BLOCK); chord_voices(&c, L, R, BLOCK, 0, 1);
+        chord_prep(&c, BLOCK); chord_voices(&c, L, R, BLOCK, ~0u);
         for (int k = 0; k < BLOCK; k++) {
             if (!isfinite(L[k])) *peak = 1e9;
             if (fabs(L[k]) > *peak) *peak = fabs(L[k]);

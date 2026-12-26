@@ -120,7 +120,7 @@ int  chord_shed(Chord *c, int max);                                /* fading not
 void chord_retune(Chord *c);                                      /* the sounding chord glides to the params' notes */
 void chord_block(Chord *c, float *L, float *R, int n);            /* adds into L, R: the three below */
 void chord_prep(Chord *c, int n);                                  /* the block's control-rate values */
-void chord_voices(Chord *c, float *L, float *R, int n, int first, int step);   /* those voices, adds into L, R */
+void chord_voices(Chord *c, float *L, float *R, int n, uint32_t which);   /* those voices (a bit each), adds into L, R */
 void chord_grit(Chord *c, float *L, float *R, int n);              /* GRIT on the sum, in place */
 void wt_build(int16_t *out, float *tmp, int table);                /* WAVE: a table's cycles into out (WT_LEN), tmp 256 floats */
 
