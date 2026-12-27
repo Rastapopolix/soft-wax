@@ -4,6 +4,8 @@
 
 Dub chords and a four-line delay for the M-VAVE FM-1.
 
+Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instruments for the M-VAVE FM-1. Not sure which one? [Pick by what you want to do](https://rastapopolix.github.io/#pick).
+
 The name is a nod to Hard Wax, the Berlin record shop at the heart of dub techno. The *soft* is for software. Soft Wax
 has no connection to the shop, just respect.
 
