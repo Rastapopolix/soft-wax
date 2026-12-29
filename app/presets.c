@@ -982,7 +982,7 @@ static void px_frame(void)
     mode = knob[K_PR_MODE] < PX_MODES ? knob[K_PR_MODE] : PX_CUT;
     left = px_left(); beat = (4u * sw_f16) >> 8;
     if (!sw_groove || (int32_t)(sw_bars - px_bar) >= 0 || (sw_bars + 1u == px_bar && left < 1000u)) {
-        if (mode == PX_GLIDE) px_glide((uint32_t)((float)(16u * sw_f16) * (1000.0f / (256.0f * 44100.0f))));
+        if (mode == PX_GLIDE) px_glide((uint32_t)((float)(16u * sw_f16) * (1000.0f / (256.0f * WX_SRF))));
         if (mode == PX_MIX) {                           /* the old kit as it is, its hits from its settings now */
             dr_now(&d2_set); memcpy(&d2, &E.drums, sizeof d2);
             d2.thrown = 0; d2_lvl = E.drums.level; d2_bar = px_bar; d2_pend = 0;
