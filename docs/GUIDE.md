@@ -241,7 +241,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
 | **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes |
-| **ARP** | BASS, BASS 2, BASS 3, BSTEP: the bass |
+| **ARP** | BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement |
 | **LFO** | DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums |
 | **GLO** | PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT |
@@ -708,7 +708,7 @@ and without its PAD PITCH (0).
 ### ARP: BASS
 
 > **In short:** the bass has its own button, ARP, beside SEQ, PLAY and REC, which records it. BASS says what the line is (made for you, or your own steps), BASS 2
-> shapes the made line, BASS 3 how either sounds, BSTEP is your own steps.
+> shapes the made line, BASS 3 how either sounds, BASS 4 picks the sound and the way the line is made, BSTEP is your own steps.
 
 A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's
 groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on
@@ -766,6 +766,25 @@ How the bass sounds, whichever line plays. The arcs show here too.
 | 2 | BASS SLIDE | How long each note glides into the next: 12 ms (a quick slur) to about 300 ms. |
 | 3 | BASS OCTAVE | **-1**, **0** or **+1**: the whole line. +1 helps on small speakers. |
 | 4 | BASS TONE | Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above). |
+
+### ARP again: BASS 4
+
+Which bass it is, and how GEN makes its line. At power-on, the round sine and the wandering line Soft Wax has always had.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | BASS SOUND | **SUB** (power-on): the round sine. **PLUCK**: a bright knock that falls at once into a round low end. **ACID**: a saw through a resonant filter that opens on every note and shuts again. |
+| 2 | BASS BITE | How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it says `NOT SUB`: there is no filter to open. |
+| 3 | BASS DECAY | How long that filter takes to shut: **40 MS** to **1.3 S**. |
+| 4 | BASS GEN | How BASS MODE's GEN makes the line. **WANDER** (power-on): leaps away from the root and back. **EUCLID**: the same notes, evenly spaced: BASS DENSITY is how many a bar, BASS GRID the places they share. **DRIFT**: up or down the scale one step at a time, and home by the end of the phrase; BASS WANDER is how far up it may go, to the octave. On STEPS it says `GEN ONLY`. |
+
+BASS TONE (BASS 3) is where PLUCK's and ACID's filter comes to rest, and an LFO on B TONE moves it. BASS ACCENT matters more with
+them: a softer note opens the filter less. SAVE and BASS WANDER roll a new line for all three.
+
+A preset keeps all four. One from before BASS 4 loads with SUB and WANDER, as it was; an earlier Soft Wax plays a new one's bass as SUB and WANDER.
+
+> **Try this:** BASS SOUND ACID, BASS BITE about 14, DECAY about 200 MS, BASS GEN DRIFT, BASS GRID 1/16, BASS SLIDE about 6: a line
+> that climbs and falls under the stabs. Then LFO 2 on **B TONE** at 8 BARS, a little DEPTH.
 
 ### ARP again: BSTEP
 
