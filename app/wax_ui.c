@@ -16,6 +16,8 @@
 #ifndef WX_SR
 #define WX_SR 44100u                    /* the rate, frames a second (a host can set its own: Andamento's 48 kHz) */
 #define WX_SRF 44100.0f
+#define WX_BPM_F16 169344000u           /* WX_SR * 60 * 256 / 4: a 16th's frames (Q8) at 1 BPM; at N BPM, this / N */
+#define WX_MS50 2205                    /* 50 ms in frames */
 #endif
 #ifndef WB_STRIPS
 #define WB_STRIPS 0                     /* the record pages as the bar laid flat, for two 128 x 64 screens (bside.c): Andamento's; off on the FM-1 */
@@ -3095,8 +3097,8 @@ static void app_frame(uint32_t m)
     if (sw_cc_rev) { sw_rev = sw_cc_rev == 2u; sw_cc_rev = 0; }
     {   /* GROOVE's TEMPO: turned, it sets the tempo (not while a clock is followed); else it shows TAP's or the clock's */
         static uint32_t shown = 999u;
-        uint32_t f = sw_f16, bpm = (169344000u + f / 2u) / f, kb = bpm < 40u ? 0u : bpm > 240u ? 200u : bpm - 40u;
-        if (shown != 999u && knob[K_TEMPO] != shown && !sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);
+        uint32_t f = sw_f16, bpm = (WX_BPM_F16 + f / 2u) / f, kb = bpm < 40u ? 0u : bpm > 240u ? 200u : bpm - 40u;
+        if (shown != 999u && knob[K_TEMPO] != shown && !sw_sync) sw_f16 = WX_BPM_F16 / (knob[K_TEMPO] + 40u);
         else knob[K_TEMPO] = (uint8_t)kb;
         shown = knob[K_TEMPO];
     }
@@ -3469,7 +3471,7 @@ static void sw_drum(uint32_t k, float vel)              /* a drum: Soft Wax's (L
     mo_drum_lane(k, &ch, &nt);
     mo_dnote[k] = (uint8_t)nt; mo_dch[k] = (uint8_t)ch; mo_dto[k] = (uint8_t)mo_bits(mp_dev(to));
     mo_send_to(mo_dto[k], 0x90u | ch, nt, (uint32_t)(vel * 127.0f));
-    mo_dn |= (uint8_t)(1u << k); mo_dn_left = 2205;     /* (50 ms) */
+    mo_dn |= (uint8_t)(1u << k); mo_dn_left = WX_MS50;   /* (50 ms) */
 }
 /* the pad's held chord out (PARTS: PAD OUT MIDI or BOTH; its notes as given, OCTAVE and PITCH on, not thinned by an
  * overload) on PAD CH. Each block, its changes only: a note it no longer has off, a new one on; one the chords share

@@ -443,7 +443,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
         }
         ln_rev[i] = s[PS_LN + 12u + i] != 0;
     }
-    if (!sw_sync) sw_f16 = 169344000u / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
+    if (!sw_sync) sw_f16 = WX_BPM_F16 / (knob[K_TEMPO] + 40u);   /* (a clock followed keeps its tempo) */
     route_shown = knob[K_ROUTE];                        /* (a ROUTE turned to would set the lines' times to its own) */
     for (i = 0; i < MC_SLOTS * 4u; i++) {
         uint32_t k = v2 ? pr_knob_id(s[PS2_MCT + i]) : pr_knob_of(key, pr_r16(s + PS_MCT + 2u * i));
