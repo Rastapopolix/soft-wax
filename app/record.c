@@ -75,7 +75,7 @@ typedef struct {
     uint8_t h_name;                     /* help 3: the foot is a picture's name (REC_RIM_SEMI), not KNOB 1: BACK */
     const uint8_t *h_pic;               /* help 3: the picture (176 x 176, one bit a pixel; 0: the mark, MARK_ABOUT) */
     uint8_t h_day;                      /* DAY: the disc is black, so the code gets its own light ground */
-    char h_title[14], h_line[HELP_LINES][18];
+    char h_title[14], h_line[HELP_LINES][21];
     uint8_t k_outline;                  /* 1: no patch behind a corner, its ink ringed in black (the grooves show) */
     uint8_t map_on;                     /* the page's knobs, small, beside the corners' words while no dial shows (Theo: B) */
     char k_map[4][16];
