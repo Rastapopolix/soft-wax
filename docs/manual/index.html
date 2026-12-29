@@ -208,7 +208,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
 <tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes</td></tr>
-<tr><td><b>ARP</b></td><td>BASS, BASS 2, BASS 3, BSTEP: the bass</td></tr>
+<tr><td><b>ARP</b></td><td>BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement</td></tr>
 <tr><td><b>LFO</b></td><td>DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums</td></tr>
 <tr><td><b>GLO</b></td><td>PERFORM, FADERS, USB IN, MIDI, PART, LANE, ABOUT</td></tr>
@@ -438,7 +438,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>Try this, dreamier:</b> PAD SWELL long, PAD SPREAD 16, PAD GLIDE about 2 S, then turn PAD PITCH to SEMI DN and back over a held chord: the whole bed sinks a semitone and rises again, Yagya-style.</p></blockquote>
 <p>A preset keeps EVOLVE, PAD PHRASE, GLIDE, SPREAD and PITCH's semitones. A preset from before PAD 3 loads with EVOLVE off; one from before GLIDE and SPREAD loads them as at power-on. Earlier Soft Wax builds load a newer preset without these, and without its PAD PITCH (0).</p>
 <h3 id="arp-bass">ARP: BASS</h3>
-<blockquote><p><b>In short:</b> the bass has its own button, ARP, beside SEQ, PLAY and REC, which records it. BASS says what the line is (made for you, or your own steps), BASS 2 shapes the made line, BASS 3 how either sounds, BSTEP is your own steps.</p></blockquote>
+<blockquote><p><b>In short:</b> the bass has its own button, ARP, beside SEQ, PLAY and REC, which records it. BASS says what the line is (made for you, or your own steps), BASS 2 shapes the made line, BASS 3 how either sounds, BASS 4 picks the sound and the way the line is made, BSTEP is your own steps.</p></blockquote>
 <p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on MIXER) to start it.</p>
 <p>When the drums play a kick, the bass dips under it by itself, as a sidechain compressor keyed by the kick would: down about 8 dB at once, back over about a tenth of a second. The two don't fight over the low end, so BASS LEVEL can go higher. With no kick (DRUM BANK OFF, the drums muted, or KICK LEVEL at 0), nothing dips.</p>
 <p>Each bar starts on the root. The rest of the phrase is drawn once and then repeats exactly, so it locks with the groove. A new root (a key, the LOOP, MIDI in) moves the same phrase to it.</p>
@@ -468,6 +468,17 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td>2</td><td>BASS SLIDE</td><td>How long each note glides into the next: 12 ms (a quick slur) to about 300 ms.</td></tr>
 <tr><td>3</td><td>BASS OCTAVE</td><td><b>-1</b>, <b>0</b> or <b>+1</b>: the whole line. +1 helps on small speakers.</td></tr>
 <tr><td>4</td><td>BASS TONE</td><td>Dark (a low-pass at 200 Hz, little octave) to bright (1.2 kHz, more of the octave above).</td></tr></table></div>
+<h3 id="arp-again-bass-4">ARP again: BASS 4</h3>
+<p>Which bass it is, and how GEN makes its line. At power-on, the round sine and the wandering line Soft Wax has always had.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>BASS SOUND</td><td><b>SUB</b> (power-on): the round sine. <b>PLUCK</b>: a bright knock that falls at once into a round low end. <b>ACID</b>: a saw through a resonant filter that opens on every note and shuts again.</td></tr>
+<tr><td>2</td><td>BASS BITE</td><td>How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it says <code>NOT SUB</code>: there is no filter to open.</td></tr>
+<tr><td>3</td><td>BASS DECAY</td><td>How long that filter takes to shut: <b>40 MS</b> to <b>1.3 S</b>.</td></tr>
+<tr><td>4</td><td>BASS GEN</td><td>How BASS MODE's GEN makes the line. <b>WANDER</b> (power-on): leaps away from the root and back. <b>EUCLID</b>: the same notes, evenly spaced: BASS DENSITY is how many a bar, BASS GRID the places they share. <b>DRIFT</b>: up or down the scale one step at a time, and home by the end of the phrase; BASS WANDER is how far up it may go, to the octave. On STEPS it says <code>GEN ONLY</code>.</td></tr></table></div>
+<p>BASS TONE (BASS 3) is where PLUCK's and ACID's filter comes to rest, and an LFO on B TONE moves it. BASS ACCENT matters more with them: a softer note opens the filter less. SAVE and BASS WANDER roll a new line for all three.</p>
+<p>A preset keeps all four. One from before BASS 4 loads with SUB and WANDER, as it was; an earlier Soft Wax plays a new one's bass as SUB and WANDER.</p>
+<blockquote><p><b>Try this:</b> BASS SOUND ACID, BASS BITE about 14, DECAY about 200 MS, BASS GEN DRIFT, BASS GRID 1/16, BASS SLIDE about 6: a line that climbs and falls under the stabs. Then LFO 2 on <b>B TONE</b> at 8 BARS, a little DEPTH.</p></blockquote>
 <h3 id="arp-again-bstep">ARP again: BSTEP</h3>
 <p>Your own bass line, a 16th at a time, or a 32nd: BASS STEPS. It plays when BASS MODE (BASS) is on STEPS, and placing a note here turns it to STEPS. Stopped, the record stops with the place under the needle, and shows that bar's notes as arcs. Turning BASS PLACE stopped, the needle ticks over each place it passes, and where it comes to rest the place's note plays briefly (the needle drop), so you hear what is there. With PLAY on it turns with the bass, the bar playing's notes going round; turn a knob or press a key and it stops at BASS PLACE for 2 seconds, so you see the place you're changing, then turns on.</p>
 <p>Each note is kept as an interval from the bass's root, so the line follows the chords as the made line does: BASS FOLLOW's ROOT, BAR and PEDAL work the same. BASS PHRASE sets its length (1, 2 or 4 bars), BASS OCTAVE moves it all, and BASS LEVEL, TONE, SLIDE and ACCENT shape it as they do the made line.</p>
