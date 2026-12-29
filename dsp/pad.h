@@ -18,8 +18,14 @@ typedef struct {
     float note;                                           /* the chord's note (MIDI), before shift */
     float ph[2], inc[2];                                  /* the two saws' phases, and their steps this block */
     float env, gate;
+    float pe;                                             /* PAD PLAY's own envelope: open 1, shut 0 (HOLD: 1) */
+    float lf[2];                                          /* STRINGS' vibrato, a saw each; GLASS's shimmer: phases */
+    float lr[2];                                          /* .. their rates (pad_init) */
+    float mo[2];                                          /* .. this block's */
 } PadVoice;
 
+enum { PS_SAW, PS_STRINGS, PS_GLASS, PS_SOUNDS };           /* PAD SOUND, kept by number */
+enum { PP_HOLD, PP_PULSE, PP_UP, PP_DOWN, PP_RND, PP_N };  /* PAD PLAY, kept by number: held; all at once; one at a time */
 typedef struct {
     float level;                                          /* 0..1 (0: off; a chord then starts nothing) */
     float tone;                                           /* 0 dark (250 Hz) .. 1 open (4 kHz) */
@@ -42,6 +48,11 @@ typedef struct {
     float drift;                                          /* the detune's slow wobble, its phase (0..1) */
     float y[2];                                           /* the last half-rate sample, each side (interpolated from) */
     Rng rng;
+    int sound;                                            /* PAD SOUND */
+    float hp[2];                                          /* STRINGS: the lows it leaves out, each side */
+    float pa, pr, kh;                                     /* PLAY opening and shutting, STRINGS' low cut: set once (pad_init), so pad_block stays small: it is in the RAM the echoes use */
+    int play, left, fresh;                                /* PAD PLAY; samples the notes stay open; opened this block already */
+    float at;                                             /* the ARP's note now, as in want (PULSE: every one) */
 } Pad;
 
 void pad_init(Pad *p);
@@ -53,5 +64,7 @@ int  pad_count(const Pad *p);                             /* the notes sounding 
 void pad_cut(Pad *p);                                     /* silent now, every note (PRESET LOAD MIX: once faded) */
 void pad_shed(Pad *p, int max);                           /* down to max notes now (an overload), the highest go */
 void pad_room(Pad *p, int room);                          /* room back after an overload: the chord's notes back in */
+void pad_step(Pad *p, uint32_t n, int hold);              /* PAD PLAY's nth step: open for hold samples */
+int  pad_open(const Pad *p, float note);                  /* is this note open now (PAD OUT, JF, W/ follow it) */
 void pad_block(Pad *p, float *L, float *R, float *rv, int n);   /* adds into L, R and its send into rv (mono) */
 #endif

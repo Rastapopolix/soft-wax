@@ -207,7 +207,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>HOME</b></td><td>DUB, the riding page (at power-on), then MIXER</td></tr>
 <tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
-<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes</td></tr>
+<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4: the notes</td></tr>
 <tr><td><b>ARP</b></td><td>BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement</td></tr>
 <tr><td><b>LFO</b></td><td>DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums</td></tr>
@@ -437,6 +437,17 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <blockquote><p><b>Try this:</b> PATTERN SKANK, a pad as above, PAD EVOLVE about 12 at 8 BARS: every few bars the bed shifts to a related chord over the same bass and comes home at the top of the phrase.</p></blockquote>
 <blockquote><p><b>Try this, dreamier:</b> PAD SWELL long, PAD SPREAD 16, PAD GLIDE about 2 S, then turn PAD PITCH to SEMI DN and back over a held chord: the whole bed sinks a semitone and rises again, Yagya-style.</p></blockquote>
 <p>A preset keeps EVOLVE, PAD PHRASE, GLIDE, SPREAD and PITCH's semitones. A preset from before PAD 3 loads with EVOLVE off; one from before GLIDE and SPREAD loads them as at power-on. Earlier Soft Wax builds load a newer preset without these, and without its PAD PITCH (0).</p>
+<h3 id="sel-pad-4">SEL: PAD 4</h3>
+<p>What the pad sounds like, and whether it holds its chord or plays it in time. At power-on, the held saws it has always had.</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>PAD SOUND</td><td><b>SAW</b> (power-on): two soft saws a note. <b>STRINGS</b>: brighter and thinner, every saw with a slow vibrato of its own. <b>GLASS</b>: clear tones with bells over them that come and go.</td></tr>
+<tr><td>2</td><td>PAD PLAY</td><td><b>HOLD</b> (power-on): the chord held. <b>PULSE</b>: the whole chord opens and shuts in time. <b>ARP UP</b>, <b>ARP DN</b>, <b>ARP RND</b>: a note at a time, low to high, high to low, or at random (never the same note twice running).</td></tr>
+<tr><td>3</td><td>PAD RATE</td><td>How often it opens: <b>1/16</b>, <b>1/8</b>, <b>3/16</b>, <b>1/4</b>, <b>1/2</b> or <b>1 BAR</b>. 3/16 starts over on each bar. On HOLD it says <code>NOT HOLD</code>: nothing opens or shuts.</td></tr>
+<tr><td>4</td><td>PAD GATE</td><td>How long each opening lasts, from a tick to nearly joined to the next. On HOLD, the same.</td></tr></table></div>
+<p>PULSE and ARP open and shut the chord the pad is holding, so everything else about the pad still works: EVOLVE moves the chord underneath, PAD NOTES is how many notes the ARP has to walk through, and PAD SWELL is how slowly the whole comes in from silence. SWING moves them with the drums. They run with PLAY stopped too, under a chord you hold. The pad's MIDI notes, Just Friends and W/ open and shut with it.</p>
+<blockquote><p><b>Try this:</b> PAD SOUND GLASS, PAD PLAY ARP RND, PAD RATE 1/16, PAD NOTES 4, and PAD EVOLVE about 12 over a slow loop.</p></blockquote>
+<p>A preset keeps all four. One from before PAD 4 loads with SAW and HOLD, as it was; an earlier Soft Wax loads a new one with its pad as SAW, held.</p>
 <h3 id="arp-bass">ARP: BASS</h3>
 <blockquote><p><b>In short:</b> the bass has its own button, ARP, beside SEQ, PLAY and REC, which records it. BASS says what the line is (made for you, or your own steps), BASS 2 shapes the made line, BASS 3 how either sounds, BASS 4 picks the sound and the way the line is made, BSTEP is your own steps.</p></blockquote>
 <p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on MIXER) to start it.</p>

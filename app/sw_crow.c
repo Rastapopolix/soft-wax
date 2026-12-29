@@ -206,6 +206,7 @@ static void cw_pad_want(uint32_t m)                     /* module m's voices to 
     uint32_t n = 0, i, j, v, k;
     if (sw_kv[K_CW_JF + m] == CI_PAD && E.pad.keep > 0 && !(mu_on & MU_PAD))
         for (i = 0; i < (uint32_t)E.pad.nwant && i < (uint32_t)E.pad.max && i < PAD_NOTES; i++) {
+            if (!pad_open(&E.pad, E.pad.want[i])) continue;   /* (PAD PLAY) */
             const float x = E.pad.want[i] + E.pad.shift + 0.5f;
             if (x < 0.0f || x >= 128.0f) continue;
             k = (uint32_t)((int32_t)x + 12 * ((int32_t)sw_kv[K_CW_JFOCT + m] - 2) + CW_PB);
