@@ -1993,6 +1993,9 @@ static void sw_draw(void)
     uint32_t moved = sw_page != seen_page || pb_list != seen_list || pb_help != seen_help;   /* a page, the list, a card */
     if (now - sw_frame_ms < (moved ? 8u : 33u)) return; /* about 30 frames a second; a move drawn at once (the next UI frame) */
     seen_page = sw_page; seen_list = pb_list; seen_help = pb_help;
+#if WB_STRIPS
+    boot_done = 1;                                      /* (the strips: no power-on record, it would be cut in two) */
+#endif
     if (!boot_done) {
         if (!boot_ms) boot_ms = now;
         if (now - boot_ms >= (sw_day ? BOOT_FLOOD : BOOT_END) || fm1_in.notes || fm1_in.buttons || sw_turned_ms || sw_groove) boot_done = 1;

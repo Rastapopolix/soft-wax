@@ -40,6 +40,7 @@ def main():
                               T / "firmware/src/x0x")]
     s = subprocess.run(["clang", "-E", "-P", "-ffreestanding", "-fno-builtin", "-std=gnu11", "-w", "-DMELODEE_DUAL_CORE=1",
                         *(["-DWAX_B=1", *([] if wasm else ["-DWB_CHECK=1"])] if os.environ.get("WAX_B") == "1" else []),   # (Soft Wax, app/bside.c; without: First Pressing)
+                        *(["-DWB_STRIPS=1"] if os.environ.get("WB_STRIPS") == "1" else []),   # (the strips: Andamento's screens)
                         *inc, str(ROOT / "app/app.c")], check=True, capture_output=True, text=True).stdout
     s = re.sub(r"__asm__\s*(volatile)?\s*\((?:[^()]|\([^()]*\))*\)\s*;", ";", s)
     s = re.sub(r"__attribute__\s*\(\(\s*section\(\"[^\"]*\"\)\s*\)\)", "", s)
@@ -63,6 +64,8 @@ def main():
     for f in ("app/app.c", "app/wax_ui.c", "app/presets.c", "app/boot.c", "app/mark.h", "app/dice.c", "app/dice_level.h", "app/rec_dust.h", "app/record.c", "dsp/dsp.h", "dsp/pad.h"):
         for n, v in re.findall(r"^#define (\w+) ([^\n/]*)", (ROOT / f).read_text(), re.M):
             defs[n] = v.strip()
+    if os.environ.get("WB_STRIPS") == "1":
+        defs["WB_STRIPS"] = "1"                                                 # (the test sees the strips' switch as the firmware had it)
     rgb = re.search(r"^#define RGB\(.*$", (T / "firmware/src/gfx.c").read_text(), re.M).group(0)
     s += "\n" + rgb
     s += "\n" + "".join(f"#undef {n}\n#define {n} {v}\n" for n, v in defs.items())

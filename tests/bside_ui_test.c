@@ -40,6 +40,9 @@ static void cut(const char *a, const char *b)
 {
     if (!on_) return;
     if (bars(a) > 0 && fabs(bars(a) - bars(b)) < 1e-9) return;
+#if WB_STRIPS
+    if (strlen(a) == 5 && !strcmp(a + 2, "/16") && !strncmp(a, b, 2) && !b[2]) return;   /* (the strips' row: 10/16 hits as 10) */
+#endif
     if (number(a) && strcmp(a, "1 BAR/2")) {   /* (half a bar: BAR/2) */
         double u = val(a), v = val(b); const char *p = a, *q = b;
         if (strstr(a, "MS") && strchr(b, 'S') && !strstr(b, "MS")) v *= 1000;
@@ -135,8 +138,14 @@ int main(int argc, char **argv)
         if (REC.knobs_on || REC.big) { bad(6, "not at rest", ""); continue; }
         for (uint32_t j = 0; j < 4u; j++) if (strcmp(REC.k_label[j], sw_knob_short(p * 4u + j))) bad(6, sw_knob_short(p * 4u + j), REC.k_label[j]);
         { uint32_t n = 0, at = 0, b; for (b = 0; b < PB_COUNT && !at; b++) if ((at = pb_at(b, p)) != 0u) while (n < PB_MAX && PB_LIST[b][n] != 0xFF) n++;
+#if WB_STRIPS                                           /* (Andamento's strips: the row of four's words, on the dial screen) */
+          if (REC.corner2[0] == 0) for (uint32_t j = 0; j < 4u; j++) { int seen = !REC.k_label[j][0]; for (int i = 0; i < nw; i++) seen |= W[i].y < 48 && !strcmp(W[i].s, wb_four(&REC, (int)j)); if (!seen) bad(6, wb_four(&REC, (int)j), "a knob's word not drawn"); }
+#else
           if (REC.corner2[0] == 0) for (uint32_t j = 0; j < 4u; j++) { int seen = !REC.k_label[j][0]; for (int i = 0; i < nw; i++) seen |= !strcmp(W[i].s, wb_says(&REC, (int)j)); if (!seen) bad(6, wb_says(&REC, (int)j), "a corner's word not drawn"); }
+#endif
+#if !WB_STRIPS
           if (b <= PB_COUNT && at && pb_at(3, p)) for (uint32_t j = 0; j < 4u; j++) if (strcmp(wb_says(&REC, (int)j), wb_whole(&REC, (int)j))) bad(6, wb_whole(&REC, (int)j), "SEL's pages: whole words");
+#endif
           if (at && (wb_marks != n || wb_mark != at)) bad(6, PAGE_NAME[p], "the marks for its button's pages"); }
     }
     /* arriving by SELECT: every page's name on the same row, in the middle or as near as its low corners let it, whatever kind of page
@@ -164,7 +173,7 @@ int main(int argc, char **argv)
     /* a macro held: HOLD: KEEP on the label; HOLD pressed: KEPT */
     { static const char *const SAYS[2][2] = {{"HOLD:", "KEEP"}, {"KEPT", "KEPT"}}; sw_page = PG_DUB; sw_turned = 0; sw_turned_ms = 0; frames(20); fm1_in.notes = 1u << 13; fm1_in.notes_pressed |= 1u << 13; frames(20);
       for (int k = 0; k < 2; k++) { int a = 0, b = 0; snprintf(where, 40, "a macro held%s", k ? ", kept" : ""); if (k) { fm1_in.notes |= 1u << 3; fm1_in.notes_pressed |= 1u << 3; frames(6); fm1_in.notes &= ~(1u << 3); frames(3); }
-        nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0); for (int i = 0; i < nw; i++) { a |= !strcmp(W[i].s, SAYS[k][0]); b |= !strcmp(W[i].s, SAYS[k][1]); } if (!a || !b) bad(6, SAYS[k][0], "not on the label"); }
+        nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0); for (int i = 0; i < nw; i++) { a |= !strcmp(W[i].s, SAYS[k][0]) || (WB_STRIPS && !strncmp(W[i].s, SAYS[k][0], strlen(SAYS[k][0]))); b |= !strcmp(W[i].s, SAYS[k][1]) || (WB_STRIPS && strstr(W[i].s, SAYS[k][1]) != 0); } if (!a || !b) bad(6, SAYS[k][0], "not on the label"); }
       fm1_in.notes = 0; frames(30); }
     /* STEPS, BSTEP: PLACE turned, its name; a moment later the page's, with all four labels */
     for (uint32_t q = 0; q < 2u; q++) {
@@ -172,7 +181,7 @@ int main(int argc, char **argv)
         sw_page = p; sw_turned = 0; sw_turned_ms = 0; frames(20); snprintf(where, 40, "%s", PAGE_NAME[p]);
         fm1_in.enc_steps[2] += 1; frames(6); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(sw_knob_name(p * 4u));
         frames(120); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(PAGE_NAME[p]);
-        for (int i = 0; i < nw; i++) low += !strcmp(W[i].s, wb_says(&REC, 2)) || !strcmp(W[i].s, wb_says(&REC, 3));
+        for (int i = 0; i < nw; i++) low += WB_STRIPS ? !strcmp(W[i].s, wb_four(&REC, 2)) || !strcmp(W[i].s, wb_four(&REC, 3)) : !strcmp(W[i].s, wb_says(&REC, 2)) || !strcmp(W[i].s, wb_says(&REC, 3));
         if (low != 2) bad(6, "its lower labels", "gone");
     }
     /* a page button held: its list, each page lit; and the pages opened by it, one press each */
