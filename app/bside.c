@@ -749,7 +749,7 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     wb_corners(r);
     wb_foot(r);
     wb_load(r);
-    if ((sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
+    if ((sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3 || sw_page == PG_BASS4) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
         const int w = wb_tw("OFF: MIXER");
         wb_box(WB_C - w / 2 - 2, 86, w + 4, 9, WB_BG); wb_text(WB_C - w / 2, 87, "OFF: MIXER", WB_DIM);
     }

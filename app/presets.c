@@ -70,7 +70,7 @@ static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_
 /* a v5 slot (tag 0x5E, 2026-12-19): as v4 up to PS2_KNOB, then no IDs: a byte a setting, in PR5_ORDER's order (s[1]:
  * how many), then the eighths of PR5_FINE's settings, 3 bits each in its order (s[PS5_FINE_N]: how many), then
  * PS5_ARR for small arrays; engines five and six and the loop's voicings where v3 has them. PR_EXTRA's four are in the
- * list now: PS3_EXTRA's bytes are free (502: the FINE count; 503: the bass roll; 504: OCT- / OCT+; 505 spare) */
+ * list now: PS3_EXTRA's bytes are free (502: the FINE count; 503: the bass roll; 504: OCT- / OCT+; 505: BASS GEN; none spare) */
 #define PS5_TAG 0x5Eu
 #define PS5_KNOB PS2_KNOB
 #define PS5_N 200u                                      /* the settings a v5 slot has room for */
@@ -81,6 +81,7 @@ static uint32_t pr_fine_id(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR_
 #define PS5_FINE_N PS3_EXTRA
 #define PS5_ROLL 503u                                   /* the bass line's roll (SAVE + WANDER; 2026-12-21): 0, the first line, in slots from before */
 #define PS5_OCT 504u                                    /* OCT- / OCT+ (2026-12-23): sw_octv + 3, 1 .. 4; 0 in slots from before: no octave */
+#define PS5_GEN 505u                                    /* BASS GEN (2026-12-29), as it is: 0, the walk, in slots from before. (The last spare byte: PR5_ORDER had room for three) */
 _Static_assert(PS5_ARR + PS5_ARR_N <= PS_MORE, "a v5 slot's settings, eighths and arrays");
 /* each setting's place in a v5 slot: its ID. FIXED: only ever append (a new setting's ID, at the end), never reorder or
  * remove. A setting retired keeps its place (written as 0, read as nothing, or through pr_knob_id's old IDs) */
@@ -89,12 +90,12 @@ static const uint8_t PR5_ORDER[] = {
     37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
     67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
     103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
-    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152};
+    126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155};
 _Static_assert(sizeof PR5_ORDER <= PS5_N, "the settings fit a v5 slot");
 /* FIXED as PR5_ORDER: the IDs whose eighths a v5 slot keeps (a new FINE setting: append its ID) */
 static const uint8_t PR5_FINE[] = {
     1, 2, 3, 4, 13, 96, 103, 105, 109, 110, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54,
-    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33, 131, 132, 138, 140, 141, 142, 146, 147, 148, 149};
+    57, 58, 59, 60, 61, 62, 63, 64, 74, 75, 76, 118, 98, 99, 100, 127, 130, 33, 131, 132, 138, 140, 141, 142, 146, 147, 148, 149, 154, 155};
 _Static_assert(sizeof PR5_FINE <= PS5_FINE, "the FINE settings fit a v5 slot");
 static uint32_t pr5_fine_at(uint32_t id) { uint32_t i; for (i = 0; i < sizeof PR5_FINE; i++) if (PR5_FINE[i] == id) return i; return PS5_FINE; }
 /* a v6 slot (tag 0x5F, 2026-12-19): as v5, with room for PS6_N settings and PS6_FINE eighths (v5 kept room for 200 and
@@ -194,7 +195,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 153 (152: KICK TUNE; 148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 156, but PR5_ORDER is FULL (PS6_N): the next setting needs a new slot version (153-155: BASS 4; 152: KICK TUNE; 148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 #define MC_ROW(m) ((m) == 3u ? 4u : (m) == 4u ? 3u : (m))   /* a preset's macro m: its row in mc_dest (DARK 4th, DIRT 5th there) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
@@ -230,6 +231,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_EU_HATS] = 123, [K_EU_PERC] = 124, [K_EU_TURN] = 125, [K_DR_FILL] = 126,
     [K_PD_LEVEL] = 127, [K_PD_OCT] = 128, [K_PD_PITCH] = 145, [K_PD_MOVE] = 138, [K_PD_RATE] = 139, [K_PD_SWELL] = 140, [K_PD_DUCK] = 141, [K_PD_TONE] = 130,
     [K_PD_EVOLVE] = 143, [K_PD_EPHRASE] = 144, [K_PD_GLIDE] = 146, [K_PD_SPREAD] = 147,   /* (PAD 3) */
+    [K_BS_SOUND] = 153, [K_BS_BITE] = 154, [K_BS_DECAY] = 155,   /* (BASS 4, 2026-12-29; its GEN has no ID: PS5_GEN) */
     [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot
@@ -254,6 +256,7 @@ static void pr_pack_base(uint8_t *s)                    /* all but the knobs: as
     s[3] = sw_trim ? (uint8_t)(128 + sw_trim) : 0u;     /* the synth's level (DICE's): 0 none, else 128 + half dB (a v3 slot's spare byte) */
     s[PS5_ROLL] = bs_roll;                              /* (an older build: a spare byte, not read) */
     s[PS5_OCT] = (uint8_t)(sw_octv + 3);                /* (likewise) */
+    s[PS5_GEN] = knob[K_BS_GEN];                        /* (likewise) */
     for (i = 0; i < 3u; i++) pr_w16(s + PS3_VOX + 2u * i, lp_vmask[i]);
     for (i = 0; i < ENG_TYPES; i++) {
         for (j = 0; j < 4u; j++) s[ps_v(i) + j] = vknob[i][j];
@@ -391,6 +394,7 @@ static void pr_unpack(const uint8_t *s, const uint16_t *key)    /* over the powe
     knob[K_KK_TUNE] = 0;                                /* (a slot from before KICK TUNE: its kick as it was made, not power-on's KEY) */
     if (v3 && s[3]) { int32_t t = (int32_t)s[3] - 128; sw_trim = (int8_t)(t < -24 ? -24 : t > 24 ? 24 : t); }   /* (older slots: 0, no trim) */
     if (v5) bs_roll = s[PS5_ROLL];                      /* (a v5 or v6 slot from before: 0, the first line) */
+    if (v5) knob[K_BS_GEN] = s[PS5_GEN] < BG_N ? s[PS5_GEN] : BG_WANDER;   /* (a slot from before: 0, the line it had) */
     if (v5 && s[PS5_OCT] >= 1u && s[PS5_OCT] <= 4u) sw_octv = (int8_t)((int)s[PS5_OCT] - 3);   /* (sw_init: 0) */
     if (v5) {
         uint32_t nf = s[PS5_FINE_N] > sizeof PR5_FINE ? sizeof PR5_FINE : s[PS5_FINE_N], fat = v6 ? PS6_FINE_AT : PS5_FINE_AT;
