@@ -51,7 +51,7 @@ static void pad_want(Pad *p, const float *notes, int n)  /* the chord's notes, k
 }
 static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the notes picked: PAD NOTES, or fewer if an overload left less room */
 {
-    float s[PAD_NOTES];
+    float s[PAD_NOTES], on = 0.0f;
     int room = p->room < PAD_NOTES ? p->room : PAD_NOTES, m, j;
     if (p->max < room) room = p->max < 1 ? 1 : p->max;
     if (notes != p->want) pad_want(p, notes, n);
@@ -62,6 +62,7 @@ static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the no
         for (j = 0; j < m; j++) keep |= fm_fabsf(v->note - s[j]) < 0.01f;
         if (!keep) v->gate = 0.0f;
     }
+    for (int k = 0; k < PAD_V; k++) if (p->v[k].env > on) on = p->v[k].env;
     for (j = 0; j < m; j++) {
         int k, at = -1;
         for (k = 0; k < PAD_V; k++)                       /* still sounding (or fading): it goes on */
@@ -75,23 +76,52 @@ static void pad_move(Pad *p, const float *notes, int n)  /* the voices to the no
             v->note = s[j];
             v->ph[0] = 0.5f + 0.5f * rng_f(&p->rng);
             v->ph[1] = 0.5f + 0.5f * rng_f(&p->rng);
+            if (v->env <= 0.0f) v->pe = 0.0f;
+            if (p->play != PP_HOLD && on > v->env) { v->env = on; v->pe = 0.0f; }   /* (pulsed, a new chord comes in at the last one's level: SWELL is the whole's, from silence) */
         }
         v->gate = 1.0f;
+        if (p->play == PP_HOLD) v->pe = 1.0f;
     }
+}
+
+int pad_open(const Pad *p, float note) { return p->play == PP_HOLD || (p->left > 0 && (p->play == PP_PULSE || fm_fabsf(note - p->at) < 0.01f)); }
+
+/* the notes held stay held (the chord, EVOLVE, SWELL as ever); PLAY only opens and shuts them. The ARP goes by the step's
+ * number, not by a count of its own, so a bar plays the same each time round */
+void pad_step(Pad *p, uint32_t n, int hold)
+{
+    float s[PAD_NOTES];
+    int m = 0, i, j;
+    if (p->play == PP_HOLD || p->fresh || p->keep <= 0) return;
+    for (i = 0; i < PAD_V && m < PAD_NOTES; i++) if (p->v[i].gate > 0.0f) s[m++] = p->v[i].note;   /* (what an overload left) */
+    if (!m) for (i = 0; i < p->nwant && i < p->max; i++) s[m++] = p->want[i];   /* (silent here, its notes out) */
+    if (!m) return;
+    for (i = 1; i < m; i++) for (j = i; j > 0 && s[j] < s[j - 1]; j--) { float t = s[j]; s[j] = s[j - 1]; s[j - 1] = t; }
+    i = (int)(n % (uint32_t)m);
+    if (p->play == PP_DOWN) i = m - 1 - i;
+    else if (p->play == PP_RND) {
+        uint32_t h = n * 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA77u; h ^= h >> 13;
+        i = (int)(h % (uint32_t)m);
+        if (m > 1 && fm_fabsf(s[i] - p->at) < 0.01f) i = (i + 1) % m;   /* (never the same twice running) */
+    }
+    p->at = s[i];
+    p->left = hold < BLOCK ? BLOCK : hold;
 }
 
 void pad_chord(Pad *p, const float *notes, int n)
 {
+    const int was = p->keep > 0;
     if (p->level <= 0.0f && !p->track) return;
     p->keep = p->keep_len;
     if (p->level > 0.0f) pad_move(p, notes, n);
     else pad_want(p, notes, n);                         /* (LEVEL OFF, +PAD: the chord followed, nothing sounding) */
+    if (!was && p->play != PP_HOLD) { pad_step(p, 0u, (int)(0.12f * SR)); p->fresh = 1; }   /* (from silence: heard at once, not at the next step) */
 }
 
 void pad_retune(Pad *p, const float *notes, int n) { if (pad_n(p)) pad_move(p, notes, n); else if (p->keep > 0 && p->track) pad_want(p, notes, n); }
 SW_HOT void pad_hold(Pad *p) { if (p->keep > 0) p->keep = p->keep_len; }   /* (engine_post's: RAM code) */
 void pad_off(Pad *p) { pad_go(p); }
-void pad_cut(Pad *p) { pad_go(p); for (int k = 0; k < PAD_V; k++) p->v[k].env = p->v[k].gate = 0.0f; }
+void pad_cut(Pad *p) { pad_go(p); for (int k = 0; k < PAD_V; k++) p->v[k].env = p->v[k].gate = 0.0f; p->left = 0; }
 
 void pad_room(Pad *p, int room)                         /* (Theo: the pad stayed gone, or one quiet note, after an overload) */
 {
@@ -122,9 +152,19 @@ SW_INLINE float pad_saw(float ph, float dt)               /* a saw, its jump smo
     return s;
 }
 
+SW_INLINE float pad_sin(float ph)                         /* a sine from two parabolas (its harmonics under -60 dB): cheap */
+{
+    float x = 1.0f - 2.0f * ph, y = 4.0f * x * (1.0f - fm_fabsf(x));
+    return y * (0.775f + 0.225f * fm_fabsf(y));
+}
+
 SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
 {
     int k, i, on = 0;
+    float to[PAD_V];                                      /* PLAY: open or shut, each note (one the chord has left: shut) */
+    for (k = 0; k < PAD_V; k++) to[k] = p->play == PP_HOLD || (p->v[k].gate > 0.0f && pad_open(p, p->v[k].note)) ? 1.0f : 0.0f;
+    if (p->left > 0) p->left -= n;                        /* (counted with nothing sounding too: its notes may be going out) */
+    p->fresh = 0;
     if (p->keep > 0 && (p->keep -= n) <= 0) pad_go(p);   /* two bars after the last stab: let go */
     for (k = 0; k < PAD_V; k++) {
         PadVoice *v = &p->v[k];
@@ -136,12 +176,13 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         if (p->track) for (k = 0; k < PAD_V; k++) p->v[k].gate = 0.0f;   /* (+PAD: silent, but the chord still held) */
         else pad_go(p);
     }
-    if (!on) { p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = 0.0f; return; }
+    if (!on) { p->y[0] = p->y[1] = 0.0f; p->lp[0][0] = p->lp[0][1] = p->lp[1][0] = p->lp[1][1] = p->hp[0] = p->hp[1] = 0.0f; return; }
     p->sh += (p->shift - p->sh) * (p->glide > 0.0f ? tc(p->glide * 0.25f, SR / (float)n) : 0.015f);   /* OCTAVE, PITCH: a semitone over GLIDE (0: ~50 ms) */
     if (fm_fabsf(p->shift - p->sh) < (p->glide > 0.0f ? 0.02f : 0.001f)) p->sh = p->shift;   /* (the last 2 cents: there) */
     p->drift += (float)n * (0.11f / SR);
     if (p->drift >= 1.0f) p->drift -= 1.0f;
     const float wide = clampf(p->spread - 0.4f, 0.0f, 0.6f) * (1.0f / 0.6f);   /* SPREAD past where it was: 0 .. 1 */
+    const int snd = p->sound;
     const float lean = 0.5f + 0.5f * clampf(p->spread, 0.0f, 1.0f), fan = 0.6f * wide;   /* (0.4: 0.7, no fan, as before) */
     float cents = (6.0f + 3.0f * fm_sinf(TWO_PI * p->drift)) * (1.0f + 1.2f * wide), dc = cents * (1.0f / 100.0f);
     for (k = 0; k < PAD_V; k++) {                         /* each saw's step this block (half rate) */
@@ -150,11 +191,27 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         float f = mtof(v->note + p->sh);
         v->inc[0] = f * fm_exp2f(dc * (1.0f / 12.0f)) * (1.0f / DR);
         v->inc[1] = f * fm_exp2f(-dc * (1.0f / 12.0f)) * (1.0f / DR);
+        if (snd != PS_SAW) {                              /* (once a block: slow enough) */
+            const float bt = (float)n * (1.0f / SR), q = (float)k;
+            v->lf[0] += bt * (snd == PS_GLASS ? 0.31f + 0.07f * q : 4.7f + 0.23f * q); if (v->lf[0] >= 1.0f) v->lf[0] -= 1.0f;
+            v->lf[1] += bt * (snd == PS_GLASS ? 0.53f + 0.05f * q : 5.9f - 0.17f * q); if (v->lf[1] >= 1.0f) v->lf[1] -= 1.0f;
+            v->mo[0] = fm_sinf(TWO_PI * v->lf[0]); v->mo[1] = fm_sinf(TWO_PI * v->lf[1]);
+            if (snd == PS_STRINGS) {                      /* each saw its own player: wider apart, its own vibrato (~8 cents), in as the note swells */
+                v->inc[0] *= 1.0f + 0.003f + 0.0045f * v->env * v->mo[0];
+                v->inc[1] *= 1.0f - 0.003f + 0.0045f * v->env * v->mo[1];
+            } else {                                      /* the note itself, and two octaves over it a hair wide of true */
+                v->inc[1] = v->inc[0] * 4.0f; v->inc[0] = f * (1.0f / DR);
+                v->mo[0] = 0.5f + 0.5f * v->mo[0]; v->mo[1] = 0.5f + 0.5f * v->mo[1];
+                if (v->inc[1] > 0.45f) { v->inc[1] = 0.0f; v->ph[1] = 0.0f; }
+            }
+        }
         if (v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;   /* (too high for half rate: silent) */
     }
+    const float pa = tc(0.005f, DR), pr = tc(0.045f, DR);  /* PLAY: open in 5 ms, shut over ~50 */
     const float ka = tc(p->swell, DR), kr = tc(1.5f * p->swell, DR);
-    const float kl = onepole(250.0f * fm_exp2f(4.0f * clampf(p->tone + p->mv + 0.5f * p->mt, 0.0f, 1.0f)), DR);   /* (MOVE: TONE swept up; an LFO) */
-    const float g = PAD_GAIN * p->lvl * p->ml, pg = clampf(p->mp, -1.0f, 1.0f);   /* (an LFO on LEVEL, PAN) */
+    const float kl = onepole((snd == PS_GLASS ? 700.0f : snd == PS_STRINGS ? 480.0f : 250.0f) * fm_exp2f((snd == PS_GLASS ? 3.4f : 3.6f + 0.4f * (float)(snd == PS_SAW)) * clampf(p->tone + p->mv + 0.5f * p->mt, 0.0f, 1.0f)), DR);   /* (MOVE: TONE swept up; an LFO) */
+    const float kh = onepole(170.0f, DR);
+    const float g = (snd == PS_GLASS ? 0.62f : 1.0f) * PAD_GAIN * p->lvl * p->ml, pg = clampf(p->mp, -1.0f, 1.0f);   /* (an LFO on LEVEL, PAN) */
     const float sc = clampf(p->sc, 0.0f, 1.0f), dr = tc(0.12f, DR);   /* DUCK: the dip falls with the kick, back over ~0.1 s */
     for (i = 0; i + 1 < n; i += 2) {
         float a = 0.0f, b = 0.0f;
@@ -164,18 +221,30 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
             if (v->gate > v->env) v->env += (v->gate - v->env) * ka;
             else v->env += (v->gate - 0.05f - v->env) * kr;   /* (aiming a little under: it ends, ~3 swells after) */
             if (v->env <= 0.0f) { v->env = 0.0f; continue; }
-            float s0 = pad_saw(v->ph[0], v->inc[0]), s1 = pad_saw(v->ph[1], v->inc[1]);
+            if (p->play != PP_HOLD || v->pe < 1.0f) {
+                v->pe += (to[k] - v->pe) * (to[k] > v->pe ? pa : pr);
+                if (v->pe < 1e-4f) { v->pe = 0.0f; continue; }   /* (shut: it costs nothing) */
+                if (v->pe > 0.9999f) v->pe = 1.0f;
+            }
+            const float en = v->env * v->pe;
+            float s0, s1;
+            if (snd == PS_GLASS) {                        /* a sine, its twelfth (sin 3x, from it) and its second octave, each coming and going on its own */
+                const float s = pad_sin(v->ph[0]), h = pad_sin(v->ph[1]), t3 = s * (3.0f - 4.0f * s * s);
+                s0 = 0.8f * s + 0.42f * v->mo[0] * h + 0.2f * v->mo[1] * t3; s1 = 0.8f * s + 0.42f * v->mo[1] * h + 0.2f * v->mo[0] * t3;
+            } else { s0 = pad_saw(v->ph[0], v->inc[0]); s1 = pad_saw(v->ph[1], v->inc[1]); }
             v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
             v->ph[1] += v->inc[1]; if (v->ph[1] >= 1.0f) v->ph[1] -= 1.0f;
             float pf = k & 1 ? fan : -fan;                /* (SPREAD: the notes fanned, every other one each way) */
-            a += v->env * (1.0f - pf) * (lean * s0 + (1.0f - lean) * s1);   /* (each saw leans to its side: width) */
-            b += v->env * (1.0f + pf) * ((1.0f - lean) * s0 + lean * s1);
+            a += en * (1.0f - pf) * (lean * s0 + (1.0f - lean) * s1);   /* (each saw leans to its side: width) */
+            b += en * (1.0f + pf) * ((1.0f - lean) * s0 + lean * s1);
         }
         p->lp[0][0] += (a - p->lp[0][0]) * kl; p->lp[0][1] += (p->lp[0][0] - p->lp[0][1]) * kl;
         p->lp[1][0] += (b - p->lp[1][0]) * kl; p->lp[1][1] += (p->lp[1][0] - p->lp[1][1]) * kl;
+        float oa = p->lp[0][1], ob = p->lp[1][1];
+        if (snd == PS_STRINGS) { p->hp[0] += (oa - p->hp[0]) * kh; p->hp[1] += (ob - p->hp[1]) * kh; oa -= p->hp[0]; ob -= p->hp[1]; }
         if (sc > p->dk) p->dk += (sc - p->dk) * 0.5f; else p->dk += (sc - p->dk) * dr;
         float gd = g * (1.0f - 0.9f * p->duck * p->dk);
-        float yl = p->lp[0][1] * gd * (1.0f - pg), yr = p->lp[1][1] * gd * (1.0f + pg);
+        float yl = oa * gd * (1.0f - pg), yr = ob * gd * (1.0f + pg);
         float ml = 0.5f * (p->y[0] + yl), mr = 0.5f * (p->y[1] + yr);   /* back to the full rate: halfway, then the sample */
         L[i] += ml; R[i] += mr; L[i + 1] += yl; R[i + 1] += yr;
         rv[i] += p->send * 0.5f * (ml + mr); rv[i + 1] += p->send * 0.5f * (yl + yr);

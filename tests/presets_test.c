@@ -158,7 +158,7 @@ int main(int argc, char **argv)
             for (j = 0; j < i; j++) if (K_ID[i] && K_ID[i] == K_ID[j]) { printf("  %s, %s\n", K_NAME[i], K_NAME[j]); ok(0, "two settings with one ID"); }
             if (i < K_FD_SLOT && !K_ID[i] && i != K_LP_CLEAR && !(i >= K_ST_ROOT && i <= K_ST_VEL) && !(i >= K_BT_STEP && i <= K_BT_FEEL) && i != K_BS_GEN && !sw_spare(i))   /* (BASS GEN: PS5_GEN) */   /* (an empty place: no setting) */ { printf("  %s\n", K_NAME[i]); ok(0, "a setting with no ID (give it the next free one in K_ID)"); }
         }
-        printf("presets: %u settings kept, room for %u (v6)\n", n + PS3_EXTRA_N, PS6_N);
+        printf("presets: %u settings kept, room for %u (v6)\n", n + PS3_EXTRA_N, PS6_N + PS6_MORE_N);
         {   /* v5: every setting kept has its place in PR5_ORDER, once; every FINE one its eighths (PR5_FINE) */
             uint32_t k, bad = 0, a, b;
             for (k = 0; k < K_COUNT; k++) if (K_ID[k]) {
@@ -204,8 +204,8 @@ int main(int argc, char **argv)
              if (bits) *q = (uint8_t)acc;
              scramble(i + 800u); pr_unpack(old, kk); Snap b = snap(); ok(same(&a, &b), "a v3 slot loads"));
     BOOT(uint8_t s5[PR_SLOT_LEN]; uint16_t kk[K_FD_SLOT]; pr_keys(kk); scramble(901u);   /* a v5 slot from a build with fewer settings */
-         uint32_t last = pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 4u]); pr_pack5(s5); ok(s5[0] == PS5_TAG, "a v5 slot made");
-         s5[1] = (uint8_t)(sizeof PR5_ORDER - 4u); ok(last == K_KK_TUNE && pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 1u]) == K_BS_DECAY, "(the newest settings: BASS 4's three, before them KICK TUNE)"); s5[PS5_GEN] = 0; knob[last] = 5u; knob[K_BS_SOUND] = 2; knob[K_BS_GEN] = 1; pr_unpack(s5, kk);
+         uint32_t last = pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 8u]); pr_pack5(s5); ok(s5[0] == PS5_TAG, "a v5 slot made");
+         s5[1] = (uint8_t)(sizeof PR5_ORDER - 8u); ok(last == K_KK_TUNE && pr_knob_id(PR5_ORDER[sizeof PR5_ORDER - 1u]) == K_PD_GATE, "(the newest settings: PAD 4's four, BASS 4's three, before them KICK TUNE)"); s5[PS5_GEN] = 0; knob[last] = 5u; knob[K_BS_SOUND] = 2; knob[K_BS_GEN] = 1; pr_unpack(s5, kk);
          ok(knob[last] == 0u, "a v5 slot from before KICK TUNE: OFF, its kick as it was (not power-on's KEY)");
          ok(knob[K_BS_SOUND] == BS_SUB && knob[K_BS_GEN] == BG_WANDER && knob[K_BS_BITE] == 10u && knob[K_BS_DECAY] == 8u, "  and from before BASS 4: SUB and WANDER, the bass it had"));
     if (boot) BOOT(char n[256]; for (i = 0; i < 75u; i++) { snprintf(n, sizeof n, "%s-%04u.ppm", boot, fm1_ms - 1000u); scr(n); frames(2); });

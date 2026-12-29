@@ -240,7 +240,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
-| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3: the notes |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4: the notes |
 | **ARP** | BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement |
 | **LFO** | DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums |
@@ -704,6 +704,27 @@ another piece.
 A preset keeps EVOLVE, PAD PHRASE, GLIDE, SPREAD and PITCH's semitones. A preset from before PAD 3 loads with EVOLVE off;
 one from before GLIDE and SPREAD loads them as at power-on. Earlier Soft Wax builds load a newer preset without these,
 and without its PAD PITCH (0).
+
+### SEL: PAD 4
+
+What the pad sounds like, and whether it holds its chord or plays it in time. At power-on, the held saws it has always had.
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PAD SOUND | **SAW** (power-on): two soft saws a note. **STRINGS**: brighter and thinner, every saw with a slow vibrato of its own. **GLASS**: clear tones with bells over them that come and go. |
+| 2 | PAD PLAY | **HOLD** (power-on): the chord held. **PULSE**: the whole chord opens and shuts in time. **ARP UP**, **ARP DN**, **ARP RND**: a note at a time, low to high, high to low, or at random (never the same note twice running). |
+| 3 | PAD RATE | How often it opens: **1/16**, **1/8**, **3/16**, **1/4**, **1/2** or **1 BAR**. 3/16 starts over on each bar. On HOLD it says `NOT HOLD`: nothing opens or shuts. |
+| 4 | PAD GATE | How long each opening lasts, from a tick to nearly joined to the next. On HOLD, the same. |
+
+PULSE and ARP open and shut the chord the pad is holding, so everything else about the pad still works: EVOLVE moves the chord
+underneath, PAD NOTES is how many notes the ARP has to walk through, and PAD SWELL is how slowly the whole comes in from silence.
+SWING moves them with the drums. They run with PLAY stopped too, under a chord you hold. The pad's MIDI notes, Just Friends and W/
+open and shut with it.
+
+> **Try this:** PAD SOUND GLASS, PAD PLAY ARP RND, PAD RATE 1/16, PAD NOTES 4, and PAD EVOLVE about 12 over a slow loop.
+
+A preset keeps all four. One from before PAD 4 loads with SAW and HOLD, as it was; an earlier Soft Wax loads a new one with
+its pad as SAW, held.
 
 ### ARP: BASS
 
