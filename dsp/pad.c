@@ -12,6 +12,8 @@ void pad_init(Pad *p)
     p->room = PAD_NOTES; p->max = p->max_was = PAD_NOTES;
     p->keep_len = (int)(4.0f * SR);
     p->rng.s = 0x9AD5u;
+    for (int k = 0; k < PAD_V; k++) { p->v[k].lr[0] = 4.7f + 0.23f * (float)k; p->v[k].lr[1] = 5.9f - 0.17f * (float)k; }   /* STRINGS' vibratos, Hz (GLASS: a fourteenth of them) */
+    p->pa = tc(0.005f, DR); p->pr = tc(0.045f, DR); p->kh = onepole(170.0f, DR);   /* PLAY: open in 5 ms, shut over ~50 */
 }
 
 SW_INLINE int pad_n(const Pad *p)                       /* (inlined into the audio's RAM code: no call out to flash) */
@@ -185,6 +187,7 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
     const int snd = p->sound;
     const float lean = 0.5f + 0.5f * clampf(p->spread, 0.0f, 1.0f), fan = 0.6f * wide;   /* (0.4: 0.7, no fan, as before) */
     float cents = (6.0f + 3.0f * fm_sinf(TWO_PI * p->drift)) * (1.0f + 1.2f * wide), dc = cents * (1.0f / 100.0f);
+    const float bt = (float)n * (1.0f / SR) * (snd == PS_GLASS ? 0.07f : 1.0f);
     for (k = 0; k < PAD_V; k++) {                         /* each saw's step this block (half rate) */
         PadVoice *v = &p->v[k];
         if (v->gate <= 0.0f && v->env <= 0.0f) continue;
@@ -192,10 +195,10 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         v->inc[0] = f * fm_exp2f(dc * (1.0f / 12.0f)) * (1.0f / DR);
         v->inc[1] = f * fm_exp2f(-dc * (1.0f / 12.0f)) * (1.0f / DR);
         if (snd != PS_SAW) {                              /* (once a block: slow enough) */
-            const float bt = (float)n * (1.0f / SR), q = (float)k;
-            v->lf[0] += bt * (snd == PS_GLASS ? 0.31f + 0.07f * q : 4.7f + 0.23f * q); if (v->lf[0] >= 1.0f) v->lf[0] -= 1.0f;
-            v->lf[1] += bt * (snd == PS_GLASS ? 0.53f + 0.05f * q : 5.9f - 0.17f * q); if (v->lf[1] >= 1.0f) v->lf[1] -= 1.0f;
-            v->mo[0] = fm_sinf(TWO_PI * v->lf[0]); v->mo[1] = fm_sinf(TWO_PI * v->lf[1]);
+            for (i = 0; i < 2; i++) {
+                v->lf[i] += bt * v->lr[i]; if (v->lf[i] >= 1.0f) v->lf[i] -= 1.0f;
+                v->mo[i] = pad_sin(v->lf[i]);
+            }
             if (snd == PS_STRINGS) {                      /* each saw its own player: wider apart, its own vibrato (~8 cents), in as the note swells */
                 v->inc[0] *= 1.0f + 0.003f + 0.0045f * v->env * v->mo[0];
                 v->inc[1] *= 1.0f - 0.003f + 0.0045f * v->env * v->mo[1];
@@ -207,10 +210,9 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
         }
         if (v->inc[0] > 0.45f) v->inc[0] = v->inc[1] = 0.0f;   /* (too high for half rate: silent) */
     }
-    const float pa = tc(0.005f, DR), pr = tc(0.045f, DR);  /* PLAY: open in 5 ms, shut over ~50 */
     const float ka = tc(p->swell, DR), kr = tc(1.5f * p->swell, DR);
     const float kl = onepole((snd == PS_GLASS ? 700.0f : snd == PS_STRINGS ? 480.0f : 250.0f) * fm_exp2f((snd == PS_GLASS ? 3.4f : 3.6f + 0.4f * (float)(snd == PS_SAW)) * clampf(p->tone + p->mv + 0.5f * p->mt, 0.0f, 1.0f)), DR);   /* (MOVE: TONE swept up; an LFO) */
-    const float kh = onepole(170.0f, DR);
+    const float pa = p->pa, pr = p->pr, kh = p->kh;
     const float g = (snd == PS_GLASS ? 0.62f : 1.0f) * PAD_GAIN * p->lvl * p->ml, pg = clampf(p->mp, -1.0f, 1.0f);   /* (an LFO on LEVEL, PAN) */
     const float sc = clampf(p->sc, 0.0f, 1.0f), dr = tc(0.12f, DR);   /* DUCK: the dip falls with the kick, back over ~0.1 s */
     for (i = 0; i + 1 < n; i += 2) {
@@ -230,7 +232,8 @@ SW_HOT void pad_block(Pad *p, float *L, float *R, float *rv, int n)
             float s0, s1;
             if (snd == PS_GLASS) {                        /* a sine, its twelfth (sin 3x, from it) and its second octave, each coming and going on its own */
                 const float s = pad_sin(v->ph[0]), h = pad_sin(v->ph[1]), t3 = s * (3.0f - 4.0f * s * s);
-                s0 = 0.8f * s + 0.42f * v->mo[0] * h + 0.2f * v->mo[1] * t3; s1 = 0.8f * s + 0.42f * v->mo[1] * h + 0.2f * v->mo[0] * t3;
+                const float c = 0.8f * s, hh = 0.42f * h, tt = 0.2f * t3;
+                s0 = c + v->mo[0] * hh + v->mo[1] * tt; s1 = c + v->mo[1] * hh + v->mo[0] * tt;
             } else { s0 = pad_saw(v->ph[0], v->inc[0]); s1 = pad_saw(v->ph[1], v->inc[1]); }
             v->ph[0] += v->inc[0]; if (v->ph[0] >= 1.0f) v->ph[0] -= 1.0f;
             v->ph[1] += v->inc[1]; if (v->ph[1] >= 1.0f) v->ph[1] -= 1.0f;

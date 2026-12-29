@@ -20,6 +20,7 @@ typedef struct {
     float env, gate;
     float pe;                                             /* PAD PLAY's own envelope: open 1, shut 0 (HOLD: 1) */
     float lf[2];                                          /* STRINGS' vibrato, a saw each; GLASS's shimmer: phases */
+    float lr[2];                                          /* .. their rates (pad_init) */
     float mo[2];                                          /* .. this block's */
 } PadVoice;
 
@@ -49,6 +50,7 @@ typedef struct {
     Rng rng;
     int sound;                                            /* PAD SOUND */
     float hp[2];                                          /* STRINGS: the lows it leaves out, each side */
+    float pa, pr, kh;                                     /* PLAY opening and shutting, STRINGS' low cut: set once (pad_init), so pad_block stays small: it is in the RAM the echoes use */
     int play, left, fresh;                                /* PAD PLAY; samples the notes stay open; opened this block already */
     float at;                                             /* the ARP's note now, as in want (PULSE: every one) */
 } Pad;
