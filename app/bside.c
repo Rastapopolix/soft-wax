@@ -13,6 +13,9 @@ static uint16_t *wb_p; static int wb_y0;               /* the half being drawn: 
 static uint16_t wb_c[WB_N];                             /* the inks, as the panel takes them; a line's own (A .. D) and its dim */
 static uint16_t wb_pol[1653] REC_LOW;                   /* a cell of an eighth of the disc: its angle (1024 a turn), its distance (quarter cells) << 8 */
 static uint8_t wb_have;
+#if WB_STRIPS
+static uint16_t wb_shade[4][8];                         /* the strips: a line's ink at 1/8 .. 8/8 over the ground (Andamento's greys) */
+#endif
 static const uint8_t WB_R[4] = {49, 42, 35, 28};        /* A .. D, five cells wide */
 #define WB_C 60
 
@@ -30,6 +33,9 @@ static void wb_inks(void)
     for (i = 0; i < 4u; i++) {
         const uint32_t c = v == WB_MOSAIC ? MOS[i] : v ? VINYL_INK[v] : ink;
         wb_c[WB_LINE + i] = swap16((uint16_t)c); wb_c[WB_LINED + i] = wb_mix(c, bg, 5);
+#if WB_STRIPS
+        { uint32_t k; for (k = 1; k <= 8u; k++) wb_shade[i][k - 1u] = wb_mix(c, bg, k); }
+#endif
     }
 }
 static void wb_px(int x, int y, uint32_t c)
@@ -107,6 +113,14 @@ static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m let
     if ((d[0] >= '0' && d[0] <= '9') || d[0] == '+' || d[0] == '-' || d[0] == '.') {
         for (i = 0; d[i]; i++) if (d[i] == 'K' && d[i + 1u] == 'H') { d[i + 1u] = 0; n = i + 1u; break; }   /* 1.1 KHZ: 1.1K */
         if (n > m && d[n - 1u] == 'Z' && d[n - 2u] == 'H') d[n -= 2u] = 0;                                 /* 400 HZ: 400 */
+#if WB_STRIPS
+        if (n > m && n == 5u && d[1] == '.' && d[3] == 'M' && d[4] == 'S') {                               /* 1.2 MS: 1MS (the row of four's four letters: not .08S) */
+            const uint32_t c = (uint32_t)(d[0] - '0') + (d[2] >= '5');
+            d[0] = (char)('0' + c % 10u); d[1] = 0;
+            if (c == 10u) str_cpy(d, "10", 3);
+            str_cpy(d + str_len(d), "MS", 3); return;
+        }
+#endif
         if (n > m && n == 5u && d[4] == 'S' && d[3] == 'M' && d[0] <= '9') {                               /* 256 MS: .26S */
             uint32_t c = ((uint32_t)(d[0] - '0') * 100u + (uint32_t)(d[1] - '0') * 10u + (uint32_t)(d[2] - '0') + 5u) / 10u;
             if (c > 99u) c = 99u;
@@ -412,7 +426,11 @@ static void wb_pips(const Record *r)
 static void wb_foot(const Record *r)                    /* every page's, the same: the knob turning, its whole name; else the page in the middle, an arrow where SELECT has more */
 {
     char t[24];
+#if WB_STRIPS
+    const int plain = 1;                                 /* (the strips: no low corners) */
+#else
     const int plain = r->big || wb_is_picture(r);        /* (no low corners) */
+#endif
     const uint32_t pg = r->knobs_on && !r->big ? wb_page : sw_page;
     const char *s = "";
     uint32_t q, at = 0, n = 0;
@@ -454,7 +472,11 @@ static void wb_word(const Record *r)                    /* what just happened (U
     const char *s = r->corner[3];
     const int w = wb_tw(s), v = wb_tw(r->corner_br2);
     if (!s[0] || !sw_word(fm1_ms)) return;
+#if WB_STRIPS
+    if (r->big || wb_is_picture(r) || !r->help) { wb_box(118 - w, 0, w + 2, 9, WB_BG); wb_tag(119 - w, 1, s, WB_INK); return; }   /* (a list, the strips: in the header) */
+#else
     if (r->big || wb_is_picture(r)) { wb_box(118 - w, 0, w + 2, 9, WB_BG); wb_tag(119 - w, 1, s, WB_INK); return; }   /* (a list: in its header) */
+#endif
     wb_box(WB_C - w / 2 - 3, 53, w + 6, 13, WB_BG); wb_tag(WB_C - w / 2, 56, s, WB_INK);
     if (r->corner_br2[0]) { wb_box(WB_C - v / 2 - 2, 66, v + 4, 10, WB_BG); wb_text(WB_C - v / 2, 67, r->corner_br2, WB_INK); }
 }
@@ -490,6 +512,9 @@ static void wb_knobs(const Record *r)                   /* the row of four: rows
         for (n = 0, p = 0; p < 4; p++) n += (int)(str_len(v[p]) > 4u) * (p == i ? 1 : r->k_list[i] && r->k_list[p] ? 1 : p == i - 1 || p == i + 1);
         for (p = 0; r->k_val[i][p] && r->k_val[i][p] != '/'; p++) {}
         if (str_len(v[i]) > 4u && n > 1 && !r->k_val[i][p]) wb_fit(v[i], r->k_val[i], 4, 0);
+#if WB_STRIPS
+        if (str_len(v[i]) > 4u && n > 1 && p == 2 && !strcmp_(r->k_val[i] + 2, "/16")) { v[i][2] = 0; WB_CUT_(r->k_val[i], v[i]); }   /* (VARY's 10/16: hits in a bar, its number; the strips' row has all four) */
+#endif
     }
     for (i = 0; i < 4; i++) {
         tw[i] = wb_tw(v[i]); w[i] = r->k_list[i] ? (tw[i] + 4 < 27 ? 27 : tw[i] + 4) : tw[i];
@@ -728,6 +753,109 @@ static void wb_boot(Record *r, uint16_t *px, int y0, uint32_t ms)
     wb_text(WB_C - wb_tw(SW_BUILD) / 2, 113, SW_BUILD, WB_DIM);
 }
 
+#if WB_STRIPS
+/* ---- the strips (WB_STRIPS: Andamento's two 128 x 64 screens; Theo's design A, 2026-12-29): the record's pages with the bar laid
+ * flat. Rows 0 .. 47 and the foot (108 .. 119) are the dial screen: the page, the chord and the tempo, the row of four, the button's
+ * pages. Rows 48 .. 107 are the page screen: the 16 places across (7 cells each, x 8 .. 119), a groove a line A .. D, louder echoes
+ * taller and brighter, and the needle sweeping the bar. On the drum pages the kit's hits (KICK, SNARE, HATS, PERC) and on the bass's
+ * its notes (higher up the higher they are) take the place of B .. D, as they take the inner grooves' on the record. STEPS and
+ * BSTEP: the place boxed under the needle, its length along the foot ---- */
+#define WF_X 8                                          /* the bar's first cell; 16 places of WF_P */
+#define WF_P 7
+static void wb_pxs(int x, int y, uint32_t l, uint32_t k)   /* line l's ink at k / 8 */
+{
+    uint16_t *p;
+    y -= wb_y0;
+    if (!k || (unsigned)x >= 120u || (unsigned)y >= 60u) return;
+    p = wb_p + y * 480 + x * 2;
+    p[0] = p[1] = p[240] = p[241] = wb_shade[l][k - 1u];
+}
+static void wb_flat_line(const Record *r, int l, int y)
+{
+    const int held = r->hold >> l & 1;
+    char t[2] = {(char)('A' + l), 0}, m[2] = {(char)(r->burn >> l & 1 ? 'B' : r->pong >> l & 1 ? 'P' : r->rev >> l & 1 ? 'R' : 0), 0};
+    int x, j;
+    for (x = WF_X; x < WF_X + 16 * WF_P; x++) {
+        uint32_t v = r->groove[l][(uint32_t)((x - WF_X) * 256 / (16 * WF_P)) & 255u];
+        int h;
+        uint32_t k;
+        if (r->muted >> l & 1) v >>= 2;
+        h = v < 14u ? 0 : v < 44u ? 1 : v < 88u ? 2 : v < 150u ? 3 : 4;
+        k = v < 14u ? 0u : v < 44u ? 2u : v < 88u ? 4u : v < 150u ? 6u : 8u;
+        if (h) for (j = -h; j <= h; j++) wb_pxs(x, y + j, (uint32_t)l, k);
+        else if (!(x & 1)) wb_pxs(x, y, (uint32_t)l, 1u);
+        if (held && x % 3) { wb_px(x, y - 5, WB_LINED + (uint32_t)l); wb_px(x, y + 5, WB_LINED + (uint32_t)l); }   /* held: two rails */
+    }
+    if (held) { wb_box(0, y - 4, 7, 9, WB_LINE + (uint32_t)l); wb_text(1, y - 3, t, WB_BG); }
+    else wb_text(1, y - 3, t, r->muted >> l & 1 ? WB_FAINT : WB_LINE + (uint32_t)l);
+    if (m[0]) { wb_box(112, y - 4, 7, 9, WB_BG); wb_text(113, y - 3, m, WB_LINED + (uint32_t)l); }   /* R, B, P: reversed, BURN, PING-PONG */
+}
+static int wb_flat(const Record *r, uint32_t pos)
+{
+    static const char KIT[4] = {'K', 'S', 'H', 'P'};
+    char a[16], b[8];
+    const int band = r->drums_on || r->bass_on, at = r->view >= 0 ? (int)(r->view >> 12 & 15) : -1;
+    int i, s, q, x, w;
+    /* the dial screen: the page, the chord, the tempo (inverted: a MIDI clock followed; REC), the row of four */
+    wb_text(1, 1, wb_page_name(r), WB_INK);
+    str_cpy(a, r->label, 16); x = (int)str_len(a); if (x > 5 && a[x - 1] == '4' && a[x - 2] == 's') a[x - 1] = 0;
+    if (mc_held && r->knobs_on && !r->k_mark && r->k_tab_n == 2u) str_cpy(a, r->k_tabs[1][0] == 'K' ? "KEPT" : "HOLD:KEEP", 16);   /* (a macro held: in the chord's place) */
+    x = WB_C - wb_tw(a) / 2 + 4; if (x < wb_tw(wb_page_name(r)) + 7) x = wb_tw(wb_page_name(r)) + 7;   /* (clear of a long page name: SPIRAL) */
+    wb_text(x, 1, a, WB_INK);
+    str_cpy(b, r->corner_inv ? "REC" : r->tempo, 6); w = wb_tw(b);
+    if (sw_sync || r->corner_inv) wb_tag(120 - w, 1, b, WB_INK); else wb_text(120 - w, 1, b, WB_DIM);
+    if (sw_groove) for (i = 0; i < 4; i++) wb_box(120 - w - 7 + i - (sw_sync || r->corner_inv), 1 + i, 1, 7 - 2 * i, WB_INK);
+    wb_box(0, 9, 120, 1, WB_INK);
+    wb_knobs(r);
+    /* the page screen: the places along the top, a stab heard a block, a LOOP's root where it changes */
+    for (s = 0; s < 16; s++) {
+        x = WF_X + WF_P * s;
+        if (r->hit[s] || r->steps[s] > 76u) wb_box(x + 2, 49, 3, 3, WB_INK); else wb_px(x + 3, 50, s & 3 ? WB_FAINT : WB_DIM);
+        wb_px(x, 107, s & 3 ? WB_FAINT : WB_DIM);
+    }
+    wb_px(WF_X + 16 * WF_P - 1, 107, WB_DIM);
+    for (s = 0; s < 16; s++) if (r->hit[s] && r->hroot[s][0] && s != at) {
+        x = WF_X + WF_P * s;
+        wb_box(x + 1, 48, wb_tw(r->hroot[s]) + 2, 8, WB_BG); wb_text(x + 2, 48, r->hroot[s], WB_INK);
+    }
+    if (!band) for (i = 0; i < 4; i++) wb_flat_line(r, i, 61 + 12 * i);
+    else wb_flat_line(r, 0, 61);
+    if (r->drums_on) for (q = 0; q < 4; q++) {          /* the kit, a row each; an accent solid */
+        const int y = 72 + 9 * q;
+        char t[2] = {KIT[q], 0};
+        wb_text(1, y - 3, t, WB_DIM);
+        for (s = 0; s < 16; s++) {
+            x = WF_X + WF_P * s;
+            if (r->dhit[s] >> q & 1) { if (r->dhit[s] >> (4 + q) & 1) wb_box(x + 1, y - 3, 5, 7, WB_INK); else wb_box(x + 2, y - 2, 3, 5, WB_DIM); }
+            else wb_px(x + 3, y, WB_FAINT);
+        }
+    }
+    if (r->bass_on) {                                   /* the bass: a bar a note, as long as it is, a higher one higher */
+        wb_text(1, 82, "B", WB_DIM);
+        for (s = 0; s < 32; s++) if (r->blen[s]) {
+            const int y = 103 - 4 * (r->bdeg[s] > 8 ? 8 : r->bdeg[s]), x0 = WF_X + WF_P * s / 2, x1 = x0 + WF_P * r->blen[s] - 1;
+            wb_box(x0, y - 1, (x1 > WF_X + 16 * WF_P ? WF_X + 16 * WF_P : x1) - x0, 3, WB_INK);
+        }
+    }
+    if (at >= 0) {                                      /* STEPS, BSTEP: the place boxed, solid on top if it stabs; its length along the foot */
+        x = WF_X + WF_P * at;
+        wb_frame(x, 52, WF_P, 54, WB_INK);
+        if (r->cur_len) wb_box(x + 1, 53, WF_P - 2, 2, WB_INK);
+        for (i = 0; i < WF_P * (int)r->cur_len - 1 && x + i < 120; i++) wb_px(x + i, 106, WB_INK);
+    } else {                                            /* the needle */
+        x = WF_X + (int)((pos >> 8) * (uint32_t)(16 * WF_P) / 256u);
+        for (i = 52; i < 106; i++) wb_px(x, i, WB_INK);
+    }
+    wb_foot(r);
+    wb_load(r);
+    if ((sw_page == PG_BASS || sw_page == PG_BASS2 || sw_page == PG_BASS3 || sw_page == PG_BASS4) && !sw_kv[K_BS_LEVEL]) {   /* (nothing to hear: where its level is) */
+        w = wb_tw("OFF: MIXER");
+        wb_box(WB_C - w / 2 - 2, 86, w + 4, 9, WB_BG); wb_text(WB_C - w / 2, 87, "OFF: MIXER", WB_DIM);
+    }
+    return 1;
+}
+#endif
+
 /* rows y0 .. y0 + 119 (y0: 0 or 120) into px, which comes filled with the ground */
 static void wb_strip(const Record *r, uint16_t *px, int y0)
 {
@@ -739,6 +867,9 @@ static void wb_strip(const Record *r, uint16_t *px, int y0)
     if (r->help) { wb_card(r); return; }
     if (r->big) { wb_list(r); wb_pips(r); wb_word(r); return; }
     if (wb_is_picture(r)) { wb_picture(r); wb_pips(r); wb_word(r); return; }
+#if WB_STRIPS
+    if (wb_flat(r, pos)) { wb_pips(r); wb_word(r); return; }
+#endif
     wb_grooves(r, pos);
     wb_rim(r, ang);
     wb_label(r, pos, ang);
