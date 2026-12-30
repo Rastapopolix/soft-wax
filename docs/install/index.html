@@ -47,6 +47,8 @@ p { max-width: 60ch; }
 .btn:disabled { background: var(--bg); color: var(--ink); border-style: dotted; cursor: default; }
 .btn.line { background: var(--bg); color: var(--ink); }
 .build { font-size: 13px; margin: 12px 0 0; }
+[hidden] { display: none !important; }
+.news { padding-left: 1.4em; max-width: 60ch; }
 .status { border: 2px solid var(--ink); padding: 16px; margin: 24px 0 0; min-height: 3.4em; white-space: pre-wrap; }
 .status:empty { display: none; }
 input[type=file] { font: 13px var(--body); color: var(--ink); max-width: 100%; }
@@ -106,6 +108,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
         lines has its own colour.</p>
       <button class="btn" id="sw-go" disabled>INSTALL SOFT WAX</button>
       <p class="build" id="sw-build">Looking for the release...</p>
+      <p class="build" id="sw-dl" hidden></p>
       <div class="status" id="sw-status" role="status" aria-live="polite"></div>
       <div class="bar" id="sw-bar" hidden><i></i></div>
     </div>
@@ -123,6 +126,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
     presets are the same in both, so you can change from one to the other whenever you like.</p>
   <button class="btn line" id="fp-go" disabled>INSTALL FIRST PRESSING</button>
   <p class="build" id="fp-build">Looking for the release...</p>
+  <p class="build" id="fp-dl" hidden></p>
   <div class="shots">
     <figure><img class="pix as-is" src="../img/fp-vinyl.png" width="240" height="240" alt="First Pressing's record in oxblood vinyl, every groove drawn, the page and two settings in the corners" loading="lazy"><figcaption>OXBLOOD</figcaption></figure>
     <figure><img class="pix" src="../img/fp-echo.png" width="240" height="240" alt="First Pressing's ECHO page: four dials in the corners round the full record" loading="lazy"><figcaption>ECHO</figcaption></figure>
@@ -130,13 +134,29 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
   </div>
 </section>
 
-<section aria-labelledby="file" style="border-top:0;padding-top:0">
-  <h2 id="file"><span>03</span>A FILE FROM THIS COMPUTER</h2>
-  <p>A <code>.fwsc</code> you downloaded, for example from the
-    <a href="https://github.com/Rastapopolix/soft-wax/releases">releases</a>, or the
-    newest build (<a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc">Soft Wax</a>,
-    <a href="https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax-first-pressing.fwsc">First Pressing</a>; from <code>main</code>, replaced at every change). The
-    browser checks it here and sends it nowhere else.</p>
+<section aria-labelledby="beta" id="beta-box" hidden>
+  <h2 id="beta"><span>03</span>THE BETA</h2>
+  <p>What comes after the release, for anyone who wants to try it early: new things, many of them asked for by players, and less time
+    spent on the FM-1. It changes often.</p>
+  <!-- what is new since a release: shown while that release (data-since) is the newest. Write the next list when one is made -->
+  <ul class="news" data-since="2.0" hidden>
+    <li><b>BASS 4:</b> two new basses, PLUCK and ACID, and two new ways to make a line, EUCLID and DRIFT.</li>
+    <li><b>PAD 4:</b> STRINGS and GLASS, and a pad that pulses or plays its chord a note at a time.</li>
+    <li><b>LIGHTS:</b> the buttons glow faintly, and the keys if you like.</li>
+    <li><b>ABOUT:</b> what the USB host found, by name.</li>
+  </ul>
+  <p>Your presets stay. The release loads presets saved in the beta too, without the new settings, and saving one there drops them.
+    <a href="#presets">Back them up</a> first all the same. To go back, install 01 or 02 again.</p>
+  <button class="btn line" id="beta-go" disabled>INSTALL THE BETA</button>
+  <button class="btn line" id="beta-fp-go" disabled>FIRST PRESSING BETA</button>
+  <p class="build" id="beta-build">Looking for the beta...</p>
+  <p class="build" id="beta-dl" hidden></p>
+</section>
+
+<section aria-labelledby="file">
+  <h2 id="file"><span>04</span>A FILE FROM THIS COMPUTER</h2>
+  <p>A <code>.fwsc</code> you downloaded: from this page, or an older version from the
+    <a href="https://github.com/Rastapopolix/soft-wax/releases">releases</a>. The browser checks it here and sends it nowhere else.</p>
   <p><input id="local" type="file" accept=".fwsc" aria-label="Soft Wax package (.fwsc)"></p>
   <button class="btn" id="local-go" disabled>INSTALL THIS FILE</button>
 </section>
@@ -146,7 +166,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <details><summary>DETAILS</summary><pre id="log"></pre></details>
 
 <section aria-labelledby="presets" style="margin-top:40px">
-  <h2 id="presets"><span>04</span>YOUR PRESETS</h2>
+  <h2 id="presets"><span>05</span>YOUR PRESETS</h2>
   <p>The FM-1 keeps all seven presets and the FADERS links in one place, so a power cut during a save can lose them all.
     Keep a copy here: <b>BACK UP</b> saves them as a <code>.syx</code> file, and <b>RESTORE</b> puts a file back, all of it,
     over what the FM-1 has now. The FM-1 checks the file first and writes nothing if it isn't whole. Installing a new build
@@ -158,7 +178,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 </section>
 
 <section aria-labelledby="help" style="margin-top:40px">
-  <h2 id="help"><span>05</span>IF SOMETHING GOES WRONG</h2>
+  <h2 id="help"><span>06</span>IF SOMETHING GOES WRONG</h2>
   <ol>
     <li>Close other apps that use MIDI (a DAW, the Tessera editor, another tab): on Windows a MIDI port has one owner at a time.</li>
     <li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li>
@@ -187,8 +207,8 @@ const bar = (pct) => {
   b.hidden = pct === null; if (pct !== null) b.firstChild.style.width = `calc(${pct}% - 4px)`;
   if (onDots) cutDots(pct); else cut(pct);
 };
-let wax = null, first = null, local = null, writing = false;
-const lock = (on) => { writing = on; $("sw-go").disabled = on || !wax; $("fp-go").disabled = on || !first; $("local-go").disabled = on || !local; $("local").disabled = on; };
+let wax = null, first = null, beta = null, betaFp = null, betaName = "beta", local = null, writing = false;
+const lock = (on) => { writing = on; $("sw-go").disabled = on || !wax; $("fp-go").disabled = on || !first; $("beta-go").disabled = on || !beta; $("beta-fp-go").disabled = on || !betaFp; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -298,6 +318,11 @@ function check(raw) {
  * and 01 has the newest build, and says so */
 const get = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; };
 const pack = async (u) => check(new Uint8Array(await (await get(u)).arrayBuffer()));
+/* "Download: name, name", each saved under a name that says which it is */
+const offer = (id, files) => {
+  const p = $(id); p.textContent = "Download: "; p.hidden = false;
+  files.forEach(([href, name], i) => { const a = document.createElement("a"); a.href = href; a.download = name; a.textContent = name; p.append(i ? ", " : "", a); });
+};
 (async () => {
   let r = {}, b = {};
   try { r = await (await get("../release/release.json")).json(); } catch (_) {}
@@ -305,12 +330,27 @@ const pack = async (u) => check(new Uint8Array(await (await get(u)).arrayBuffer(
   try {
     wax = await pack(both ? "../release/softwax.fwsc" : "../softwax.fwsc");
     if (!both) try { b = await (await get("../build.json")).json(); } catch (_) {}
-    $("sw-build").textContent = both ? named("Soft Wax") : `${b.build ? `Build ${b.build}` : "The newest build"}. A test build, not yet tested on the FM\u20111: back up your presets first (04).`;
-  } catch (e) { $("sw-build").textContent = "No release here yet: download one from the releases and pick it under 03."; log(`Soft Wax: ${e.message}`); }
+    $("sw-build").textContent = both ? named("Soft Wax") : `${b.build ? `Build ${b.build}` : "The newest build"}. A test build, not yet tested on the FM\u20111: back up your presets first (05).`;
+  } catch (e) { $("sw-build").textContent = "No release here yet: download one from the releases and pick it under 04."; log(`Soft Wax: ${e.message}`); }
   try {
     first = await pack(both ? "../release/softwax-first-pressing.fwsc" : "../release/softwax.fwsc");
     $("fp-build").textContent = named(both ? "First Pressing" : "Soft Wax");
   } catch (e) { $("fp-build").textContent = "It isn't here yet."; log(`First Pressing: ${e.message}`); }
+  if (both && wax) offer("sw-dl", [["../release/softwax.fwsc", r.file]]);
+  if (first) offer("fp-dl", [[both ? "../release/softwax-first-pressing.fwsc" : "../release/softwax.fwsc", both ? r.firstPressing : r.file]]);
+  /* the beta: main's newest build, unless it is the release itself */
+  if (both) try {
+    b = await (await get("../build.json")).json();
+    if (!b.commit || b.commit !== r.commit) {
+      $("beta-box").hidden = false;
+      for (const u of document.querySelectorAll(".news")) u.hidden = u.dataset.since !== r.version;
+      beta = await pack("../softwax.fwsc"); betaName = `beta, build ${b.build}`;
+      $("beta-build").textContent = `Beta, build ${b.build} \u00b7 ${String(b.builtAt).slice(0, 10)}`;
+      const files = [["../softwax.fwsc", `softwax-beta-${b.build}.fwsc`]];
+      try { betaFp = await pack("../softwax-first-pressing.fwsc"); files.push(["../softwax-first-pressing.fwsc", `softwax-first-pressing-beta-${b.build}.fwsc`]); } catch (e) { log(`First Pressing beta: ${e.message}`); }
+      offer("beta-dl", files);
+    }
+  } catch (e) { $("beta-build").textContent = "The beta isn't here just now."; log(`beta: ${e.message}`); }
   lock(writing);
 })();
 
@@ -373,6 +413,8 @@ async function flash(image, what = "Soft Wax", dots = false) {
 }
 $("sw-go").addEventListener("click", () => wax && flash(wax, "Soft Wax", true));
 $("fp-go").addEventListener("click", () => first && flash(first, "Soft Wax, First Pressing"));
+$("beta-go").addEventListener("click", () => beta && flash(beta, `Soft Wax ${betaName}`));
+$("beta-fp-go").addEventListener("click", () => betaFp && flash(betaFp, `Soft Wax, First Pressing ${betaName}`));
 
 const sayP = (t) => { $("pr-status").textContent = t; };
 /* the presets (app/presets.c pr_sysex): F0 7D 'S' 'W' cmd .. F7. 01 asks for them: 10 n, then n chunks 11 i (56 bytes,
