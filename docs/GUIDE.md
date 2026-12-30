@@ -204,7 +204,7 @@ rings out. Presets don't keep them, and INIT clears them. MIDI CCs 28 and 29 mut
 
 ### Help on the FM-1
 
-<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: a list of five of its pages, ECHO to COLOUR, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
+<p align="center"><img src="img/screen-pages.png" width="240" alt="FX held: a list of its seven pages, ECHO to SURFACE, TIME highlighted"> <img src="img/screen-help.png" width="240" alt="OCT+ held and KNOB 1 turned: FEEDBACK, how much of each echo goes round again. More: the echoes last longer."></p>
 
 Nothing you do while holding a page button or OCT+ changes the sound, so it is a safe way to look around.
 
@@ -214,7 +214,7 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
 - **What does this black key do?** Hold **OCT+** and press it. Its card shows, titled with the label printed on the
   key (`OP1: THROW` to `POLY: DRUMS`, and `LAST: BASS` for the unlabelled one), and the key does nothing: no THROW,
   no mute. A macro key's card names the four settings its knobs move, as PERFORM has them now.
-- **What pages are there?** Hold the page's button for a moment. The screen lists its pages under `PAGES`, up to five at once (FX's seven scroll). Turn
+- **What pages are there?** Hold the page's button for a moment. The screen lists its pages under `PAGES`, up to eight at once (GLO's thirteen scroll). Turn
   **SELECT** or any knob either way to pick one, and let go.
 - **What does SAVE do?** Hold it for half a second to see everything it does with the other controls, and the audio's load at
   the top right. Turn **SELECT** to read on: there are two cards.
