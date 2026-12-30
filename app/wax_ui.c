@@ -1682,6 +1682,14 @@ static void sw_dial(uint32_t j, float f)               /* a dial's stroke: 0 .. 
 {
     REC.k_f[j] = (uint8_t)(250.0f * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f) + 0.5f);
 }
+static float sw_frac(uint32_t k)                       /* how far round a setting's dial is. PLACE: once round for the bars there are, 1, 2
+                                                         * or 4, its last 16th all the way (Theo 2026-12-31; it was four bars' always) */
+{
+    float top = (float)K_MAX[k];
+    if (k == K_ST_STEP) top = (float)(lp_places() - 1u);
+    else if (k == K_BT_STEP) top = (float)(bt_places() - 2u);   /* (32nds: the last 16th's) */
+    return top > 0.0f ? sw_kf[k] / top : 0.0f;          /* (sw_dial keeps it to 1) */
+}
 static void sw_tabs(uint32_t pg)                        /* the foot: the pages of the button that has this one */
 {
     uint32_t b, n = 0;
@@ -1928,7 +1936,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
         sw_val_text(k, v); v[9] = 0;
         str_cpy(REC.k_val[j], v, 10);                   /* (past seven letters: drawn small, whole) */
         REC.k_list[j] = (uint8_t)sw_is_list(k);
-        sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
+        sw_dial(j, sw_frac(k));
     }
     REC.k_mark = (uint8_t)(tk >= k0 && tk < k0 + 4u ? tk - k0 + 1u : 0u);
     sw_tabs(k0 / 4u);
@@ -2177,7 +2185,7 @@ static void sw_draw(void)
             char v[16];
             str_cpy(REC.k_label[j], sw_knob_short(k), 8);
             sw_val_text(k, v); v[9] = 0; str_cpy(REC.k_val[j], v, 10); REC.k_list[j] = (uint8_t)sw_is_list(k);
-            sw_dial(j, K_MAX[k] ? sw_kf[k] / (float)K_MAX[k] : 0.0f);
+            sw_dial(j, sw_frac(k));
         }
     }
 #endif

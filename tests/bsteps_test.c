@@ -363,6 +363,19 @@ int main(void)
         for (int i = 0; i < BT_MAX; i++) bt_note[i] = 0;
         sw_page = PG_BASS; frames(2);
     }
+    {   /* PLACE's dial goes once round for the bars there are (Theo 2026-12-31): 1, 2 and 4, on STEPS and BSTEP */
+        for (uint32_t b = 0; b < 3u; b++) {
+            knob[K_LP_BARS] = (uint8_t)b; knob[K_BS_PHRASE] = (uint8_t)b; frames(4);
+            for (int bass = 0; bass < 2; bass++) {
+                const uint32_t k = bass ? K_BT_STEP : K_ST_STEP, n = 16u << b;
+                sw_page = bass ? PG_BSTEPS : PG_STEPS; knob[k] = 0; frames(4);
+                turn(1, 1); turn(1, -1); frames(4); CHECK(REC.k_f[0] == 0, "%u bars, %s: 1:1 at the start (%u)", 1u << b, bass ? "BSTEP" : "STEPS", REC.k_f[0]);
+                turn(1, (int)(n / 2u)); frames(4); CHECK(REC.k_f[0] > 120 && REC.k_f[0] < 136, "%u bars, %s: half way, half round (%u)", 1u << b, bass ? "BSTEP" : "STEPS", REC.k_f[0]);
+                turn(1, (int)(n / 2u) - 1); frames(4); CHECK(REC.k_f[0] == 250, "%u bars, %s: the last 16th, all the way (%u)", 1u << b, bass ? "BSTEP" : "STEPS", REC.k_f[0]);
+                turn(1, 1); frames(4); CHECK(REC.k_f[0] == 0, "%u bars, %s: past it, back to the start (%u)", 1u << b, bass ? "BSTEP" : "STEPS", REC.k_f[0]);
+            }
+        }
+    }
     printf("bsteps_test: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
