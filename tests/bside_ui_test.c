@@ -191,6 +191,12 @@ int main(int argc, char **argv)
             if (q) { fm1_in.enc_steps[0] += 1; frames(4); }
             snprintf(where, 40, "held, %s", PAGE_NAME[PB_LIST[b][q]]); nw = 0; sw_frame_ms = 0; on_ = 1; sw_draw(); on_ = 0; look(0);
             { int lit = 0; for (int i = 0; i < nw; i++) lit |= !strcmp(W[i].s, PAGE_NAME[PB_LIST[b][q]]); if (!lit || sw_page != PB_LIST[b][q] || strcmp(REC.b_line[REC.b_sel], PAGE_NAME[PB_LIST[b][q]])) bad(6, PAGE_NAME[PB_LIST[b][q]], "its list"); }
+            {   /* the list: as many as there are, eight at the most, Tessera's 11 cells apart (Theo 2026-12-30) */
+                int ys[8], rows = 0, n = 0; while (n < (int)PB_MAX && PB_LIST[b][n] != 0xFF) n++;
+                for (int i = 0; i < nw; i++) if (W[i].s[0] != 1 && W[i].x == 10 && W[i].y > 10 && W[i].y < 108) { if (rows < 8) ys[rows] = W[i].y; rows++; }
+                if (rows != (n < 8 ? n : 8)) bad(6, PAGE_NAME[PB_LIST[b][q]], "how many rows");
+                for (int i = 1; i < rows && i < 8; i++) if (ys[i] - ys[i - 1] != 11) bad(6, PAGE_NAME[PB_LIST[b][q]], "its rows' spacing");
+            }
         }
         fm1_in.buttons = 0; fm1_in.released |= 1u << PB_ID[b]; frames(4);
     }

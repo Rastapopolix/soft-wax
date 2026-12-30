@@ -560,7 +560,6 @@ static void wb_row(const Record *r, int i, char *t)     /* a list's row; what a 
     uint32_t j, k, to = K_COUNT, at = knob[K_FD_SLOT];
     char u[32];
     str_cpy(t, r->b_line[i], 20);
-    if (r->b_inv) return;
     if (sw_page == PG_PERFORM) to = i < 4 ? mc_dest[mc_edit_key][i] : K_COUNT;
     else if (sw_page == PG_FADERS) { k = (at < 1u ? 0u : at + 3u > FD_SLOTS ? FD_SLOTS - 4u : at - 1u) + (uint32_t)i; if (k < FD_SLOTS && fd_cc[k] <= 127u) to = fd_tgt[k]; }
     if (to >= K_FD_SLOT || !sw_knob_name(to)[0]) return;
@@ -569,19 +568,36 @@ static void wb_row(const Record *r, int i, char *t)     /* a list's row; what a 
     else { str_cpy(u, t, j + 2u); str_cpy(u + str_len(u), sw_knob_name(to), 20); }                        /* (33 ESND: 33 ECHO SEND) */
     if (str_len(u) <= 16u) str_cpy(t, u, 20);
 }
+/* a page button held: its pages, the rows as Tessera's menu has them (ui_menu.c: 11 cells apart, the lit one 10 high; Theo
+ * 2026-12-30: 17 was too wide). Eight at once, so only GLO's scroll; the label's five lines (wax_ui.c) are First Pressing's */
+enum { WB_ROWS = 8, WB_ROW = 11 };
+static void wb_menu(void)
+{
+    const uint8_t *l = PB_LIST[pb_down ? pb_down - 1u : 0u];
+    int i, n = 0, at = pb_down ? (int)pb_at(pb_down - 1u, sw_page) - 1 : 0, top;
+    while (n < (int)PB_MAX && l[n] != 0xFF) n++;
+    if (at < 0) at = 0;
+    top = n <= WB_ROWS || at < WB_ROWS / 2 ? 0 : at + WB_ROWS / 2 > n ? n - WB_ROWS : at - WB_ROWS / 2;
+    for (i = 0; i < WB_ROWS && top + i < n; i++) {
+        const int y = 16 + WB_ROW * i, on = top + i == at;
+        if (on) wb_box(6, y - 2, 108, 10, WB_INK);
+        wb_text(10, y, PAGE_NAME[l[top + i]], on ? WB_BG : WB_INK);
+    }
+}
 static void wb_list(const Record *r)                    /* PERFORM, FADERS, PRESETS, TIME; a page button held: its pages */
 {
-    const int k = r->knobs_on && !r->b_inv, top = k ? 54 : 20, step = k ? 13 : 17;
+    const int k = r->knobs_on && !r->b_inv, top = k ? 54 : 20, step = k ? 13 : WB_ROW;
     int i;
     wb_head(r->b_inv ? "PAGES" : sw_page == PG_PRESETS || sw_page == PG_PERFORM ? r->b_title : wb_button(sw_page), r->tempo);
     if (k) { wb_knobs(r); for (i = 0; i < 120; i += 2) wb_px(i, 50, WB_DIM); }
-    for (i = 0; i < (r->b_inv ? 5 : 4); i++) {
+    if (r->b_inv) wb_menu();
+    else for (i = 0; i < 4; i++) {
         const int y = top + step * i;
         if (!r->b_line[i][0]) continue;
         char t[20];
         wb_row(r, i, t);
         if (i == r->b_sel) { wb_box(6, y - 2, 108, 11, WB_INK); wb_text(10, y, t, WB_BG); } else wb_text(10, y, t, WB_INK);
-        if (!r->b_inv && sw_page == PG_PRESETS) {        /* the one last loaded or saved: LOADED, or EDITED since */
+        if (sw_page == PG_PRESETS) {                     /* the one last loaded or saved: LOADED, or EDITED since */
             const char *s = pr_slot_state(r->b_line[i][0] >= 'A' ? (uint32_t)(r->b_line[i][0] - 'A') + PR_SLOTS : (uint32_t)(r->b_line[i][0] - '1'));
             if (s[0]) wb_text(112 - wb_tw(s + 1), y, s + 1, i == r->b_sel ? WB_BG : WB_INK);
         }
