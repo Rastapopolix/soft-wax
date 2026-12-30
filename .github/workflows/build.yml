@@ -271,7 +271,7 @@ jobs:
           # (First Pressing: since 2.0. Before it, the release was that look itself)
           fp=softwax-first-pressing-$v.fwsc
           if [ -f "rel/$fp" ]; then cp "rel/$fp" site/release/softwax-first-pressing.fwsc; else fp=; fi
-          printf '{"version":"%s","file":"%s","firstPressing":"%s","date":"%s"}\n' "$v" "softwax-$v.fwsc" "$fp" "$(gh api "repos/$GH_REPO/releases/latest" --jq .published_at | cut -c1-10)" > site/release/release.json
+          printf '{"version":"%s","file":"%s","firstPressing":"%s","date":"%s","commit":"%s"}\n' "$v" "softwax-$v.fwsc" "$fp" "$(gh api "repos/$GH_REPO/releases/latest" --jq .published_at | cut -c1-10)" "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" > site/release/release.json
           cat site/release/release.json
       - if: steps.newest.outputs.go == '1'
         uses: actions/upload-pages-artifact@v3
