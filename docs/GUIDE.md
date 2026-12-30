@@ -89,6 +89,8 @@ In First Pressing:
    groove's PATTERN is **HAND**, so each white key you press is a stab, in time with the bar. For a groove that plays
    itself, press **SEQ** and turn KNOB 2 (PATTERN) to **SKANK**: Soft Wax stabs the last chord you played on the
    offbeat, and another white key moves it.
+   **The tempo** is in the middle of the record, under the chord's name. To change it, turn KNOB 1 (TEMPO) on that same
+   page, SEQ's first.
 3. **Ride the delay.** At power-on the four knobs are the DUB page: FEEDBACK, ECHO CUTOFF, ECHO RESO and ECHO DRIVE. Turn FEEDBACK
    up and ECHO CUTOFF down: each repeat gets darker, and there are more of them. From other pages, **HOME** brings you back.
 4. **Throw.** Press the first black key (**THROW**, printed OP1): the next stab goes into the delay at full send.

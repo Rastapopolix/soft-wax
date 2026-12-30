@@ -378,6 +378,12 @@ const refuse = (id) => say(id === STOCK_LOADER
   ? "The FM-1 waits in the official firmware's update mode, which only takes M-VAVE's FM-1.fwsc. Nothing was sent. Use Tessera's installer to finish that first."
   : `The FM-1 waits in an update mode this file can't use (${id}). Nothing was sent.`);
 
+/* installed: where to start, beside the word that it is done (a new player stopped here, with no idea of the manual) */
+function firstSteps() {
+  const a = document.createElement("a");
+  a.href = "../manual/#first-five-minutes"; a.textContent = "Start with the first five minutes"; a.target = "_blank"; a.rel = "noopener";
+  $(onDots ? "sw-status" : "status").append("\nNew here? ", a, ".");
+}
 async function flash(image, what = "Soft Wax", dots = false) {
   if (writing) return;
   onDots = dots;
@@ -393,7 +399,7 @@ async function flash(image, what = "Soft Wax", dots = false) {
     if (k === "verify") bar(Math.min(5, (n / total) * 100));
     if (k === "write") bar(Math.min(97, ((74 + n) / total) * 100));
     if (k === "reboot") bar(98);
-    if (k === "done") { bar(100); done = true; }
+    if (k === "done") { bar(100); done = true; firstSteps(); }
   };
   try {
     const up = new Updater(midi, log);
