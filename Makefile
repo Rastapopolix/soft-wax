@@ -89,6 +89,8 @@ test: tests/app_host.py tests/presets_test.c app/*.c
 	./build/bass4_test
 	python3 tests/app_host.py tests/pad4_test.c build/pad4_test
 	./build/pad4_test
+	python3 tests/app_host.py tests/pad5_test.c build/pad5_test
+	./build/pad5_test
 	python3 tests/app_host.py tests/bassroll_test.c build/bassroll_test
 	./build/bassroll_test
 	python3 tests/app_host.py tests/grooves_test.c build/grooves_test
