@@ -206,3 +206,70 @@ EXPORT const char *web_words(void)
 EXPORT uint32_t web_words_len(void) { return wn; }
 EXPORT uint32_t web_breath_buttons(void) { return 0; }
 EXPORT uint32_t web_breath_keys(void) { return 0; }
+
+/* ---- the preset editor (docs/editor/): the same firmware, its settings, slots and loops read and set from the page ---- */
+#define ED_HELP(k) (k >= K_V1 && k <= K_V4 ? HELP_V[knob[K_ENGINE]][k - K_V1] : HELP[k])
+#define ED_TAG(s) pr_tag_ok((s)[0])
+static void ED_INIT(void) { uint32_t i; sw_init(); for (i = 0; i < LP_MAX; i++) { lp_root[i] = 0; lp_vox[i] = 0; } }
+static const uint8_t *ed_at(uint32_t slot) { return pr_slot_at(slot); }
+static uint8_t ed_b[1024];
+_Static_assert(PR_SLOT_LEN <= sizeof ed_b, "a slot fits the editor's buffer");
+EXPORT uint8_t *ed_buf(void) { return ed_b; }
+EXPORT uint32_t ed_slot_len(void) { return PR_SLOT_LEN; }
+EXPORT uint32_t ed_count(void) { return K_FD_SLOT; }                     /* the settings a preset can have: the pages before FADERS */
+EXPORT const char *ed_page(uint32_t p) { return p < K_FD_SLOT / 4u ? PAGE_NAME[p] : ""; }
+EXPORT const char *ed_name(uint32_t k) { return k < K_FD_SLOT && !sw_spare(k) ? sw_knob_name(k) : ""; }
+EXPORT const char *ed_help(uint32_t k) { return k < K_FD_SLOT ? ED_HELP(k) : ""; }
+EXPORT uint32_t ed_id(uint32_t k) { return k < K_FD_SLOT ? K_ID[k] : 0u; }   /* 0: not in a preset by itself */
+EXPORT uint32_t ed_max(uint32_t k) { return k < K_FD_SLOT ? K_MAX[k] : 0u; }
+EXPORT uint32_t ed_get(uint32_t k) { return k < K_FD_SLOT ? knob[k] : 0u; }
+EXPORT void ed_set(uint32_t k, uint32_t v)                               /* as a CC sets it: heard and shown from the next frame (ed_frame) */
+{
+    if (k >= K_FD_SLOT || !K_MAX[k]) return;
+    if (v > K_MAX[k]) v = K_MAX[k];
+    sw_cc_knob[k] = (uint8_t)((v * 127u + K_MAX[k] / 2u) / K_MAX[k] + 1u);
+    if (K_MAX[k] > 127u) { sw_cc_knob[k] = 0; knob[k] = (uint8_t)v; knob_f[k] = 0; }   /* (more values than a CC has) */
+}
+EXPORT const char *ed_text(uint32_t k) { static char v[24]; v[0] = 0; if (k < K_FD_SLOT) sw_val_text(k, v); return v; }
+EXPORT void ed_frame(void) { app_frame(fm1_ms); }                        /* the main loop once, without sound */
+EXPORT uint32_t ed_used(void) { return pr_used; }                        /* the slots that hold a preset, a bit each */
+EXPORT uint32_t ed_sounds(void) { return sizeof SOUNDS / sizeof SOUNDS[0]; }
+EXPORT const char *ed_sound(uint32_t n) { return SOUNDS[n % (sizeof SOUNDS / sizeof SOUNDS[0])].name; }
+EXPORT void ed_sound_load(uint32_t n) { snd_load(n); }
+EXPORT void ed_init(void) { ED_INIT(); }
+EXPORT uint32_t ed_slot_get(uint32_t slot)                               /* a slot's bytes into the buffer; 0: empty */
+{
+    const uint8_t *s = ed_at(slot);
+    if (!s) return 0;
+    memcpy(ed_b, s, PR_SLOT_LEN);
+    return 1;
+}
+EXPORT uint32_t ed_slot_put(uint32_t slot)                               /* .. and back (a tag no preset has: emptied) */
+{
+    uint32_t on = ED_TAG(ed_b);
+    if (slot >= PR_SLOTS || pr_pend >= 0 || !flash_ok) return 0;
+    if (!on) memset(ed_b, 0, PR_SLOT_LEN);
+    if (!pr_put_slot(slot, ed_b)) return 0;
+    pr_used = on ? pr_used | 1u << slot : pr_used & ~(1u << slot);
+    return 1;
+}
+EXPORT void ed_state_get(void) { pr_pack(ed_b); }                        /* everything a preset keeps, as it is now, as a slot */
+EXPORT void ed_state_put(void) { uint16_t key[K_FD_SLOT]; if (!ED_TAG(ed_b)) return; pr_keys(key); pr_unpack(ed_b, key); }
+/* the LOOP's 64 places in the buffer, 4 bytes each: root (0: none), length in 16ths, velocity (1 .. 127), its NOTES voicing (0: a chord) */
+EXPORT uint32_t ed_loop_places(void) { return lp_places(); }
+EXPORT uint32_t ed_loop_place(void) { return sw_groove ? (sw_bars * 16u + sw_step) % lp_places() : 0u; }
+EXPORT void ed_loop_get(void)
+{
+    uint32_t i;
+    for (i = 0; i < LP_MAX; i++) { ed_b[4u * i] = lp_root[i]; ed_b[4u * i + 1u] = lp_len[i]; ed_b[4u * i + 2u] = lp_vel[i]; ed_b[4u * i + 3u] = lp_vox[i]; }
+}
+EXPORT void ed_loop_put(void)
+{
+    uint32_t i;
+    for (i = 0; i < LP_MAX; i++) {
+        uint32_t r = ed_b[4u * i], l = ed_b[4u * i + 1u], v = ed_b[4u * i + 2u];
+        lp_root[i] = 0;
+        lp_len[i] = (uint8_t)(l < 1u ? 1u : l > 16u ? 16u : l); lp_vel[i] = (uint8_t)(v < 1u ? 1u : v > 127u ? 127u : v); lp_vox[i] = ed_b[4u * i + 3u] & 3u;
+        if (r >= 24u && r <= 96u) lp_root[i] = (uint8_t)r;
+    }
+}
