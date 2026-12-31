@@ -84,7 +84,7 @@ static const char *const WB_SHORT[][2] = {
     {"SYNCED", "SYNC"}, {"NORMAL", "NORM"}, {"REVERSE", "REV"}, {"HOLD+R", "H+R"}, {"BURN+R", "B+R"}, {"HOLD+P", "H+P"}, {"BURN+P", "B+P"},
     {"CASCADE", "CASC"}, {"ADRIFT", "DRIFT"}, {"DIGITAL", "DIGI"}, {"QUARTAL", "QUART"}, {"MIXOLYD", "MIXO"}, {"HARMMIN", "H MIN"}, {"PENTMIN", "P MIN"}, {"PENTMAJ", "P MAJ"},
     {"SEMI UP", "SEMI+"}, {"SEMI DN", "SEMI-"}, {"LEGATO", "LEG"}, {"RELEASE", "REL"}, {"ENV AMT", "ENV"}, {"P LEVEL", "P LEV"}, {"CLEAR?", "CLR?"}, {"TURN >", "TURN"}, {"RESUME", "RSUM"}, {"ON STOP", "STOP"}, {"AT BAR", "BAR"}, {"EDITED", "EDIT"}, {"LOADED", "DONE"}, {"LOCKED", "LOCK"},
-    {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"1 BAR/4", "BAR/4"}, {"1 BAR/8", "BAR/8"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}};
+    {"FAILED", "FAIL"}, {"SAVED", "SAVE"}, {"GEN ONLY", "GEN"}, {"STEPS", "STEP"}, {"PEDAL", "PEDL"}, {"1 BAR/2", "BAR/2"}, {"1 BAR/4", "BAR/4"}, {"1 BAR/8", "BAR/8"}, {"SURE?", "SURE"}, {"EMPTY", "NONE"}, {"NOT SUB", "-"}, {"NOT HOLD", "-"}};
 static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m letters (gap: its spaces kept): a unit loses its end, a word its vowels, the last first, never its number */
 {
     uint32_t n = 0, i, j;
@@ -133,6 +133,7 @@ static void wb_fit_(char *d, const char *s, uint32_t m, int gap)   /* s in m let
             return;
         }
         if (n > m && n > 3u && d[n - 1u] == 'T' && d[n - 2u] == 'C' && d[n - 3u] == 'O') d[n -= 3u] = 0;        /* 1.6 OCT: 1.6 */
+        if (n > m && n > 3u && d[n - 1u] == 'M' && d[n - 2u] == 'P' && d[n - 3u] == 'B') d[n -= 3u] = 0;        /* 110 BPM: 110 */
         if (n > m && d[n - 1u] == 'S' && d[n - 2u] != 'M') d[--n] = 0;                                     /* 16 BARS: 16BAR */
     } else for (i = n; n > m && i-- > 1u;)
         if (d[i] == 'A' || d[i] == 'E' || d[i] == 'I' || d[i] == 'O' || d[i] == 'U') { for (j = i; j < n; j++) d[j] = d[j + 1u]; n--; }
@@ -420,8 +421,8 @@ static void wb_pips(const Record *r)
     if (!at || n < 2u) return;
     step = n > 9u ? 3 : 4;                               /* (GLO's thirteen: closer, clear of the low corners' boxes) */
     x = WB_C - ((int)n * step + 1) / 2;
-    wb_box(x - 1, 108, (int)n * step + 3, 3, WB_BG);
-    for (i = 1; i <= n; i++) { wb_box(x, 108, i == at ? step + 1 : 2, 2, i == at ? WB_INK : WB_DIM); x += i == at ? step + 3 : step; }
+    wb_box(x - 1, 109, (int)n * step + 2 + (n <= 9u), 2, WB_BG);   /* (a clear row under the low corners' values, a clear cell beside their boxes) */
+    for (i = 1; i <= n; i++) { wb_box(x, 109, i == at ? step + 1 : 2, 2, i == at ? WB_INK : WB_DIM); x += i == at ? step + (n > 9u ? 2 : 3) : step; }
 }
 static void wb_foot(const Record *r)                    /* every page's, the same: the knob turning, its whole name; else the page in the middle, an arrow where SELECT has more */
 {

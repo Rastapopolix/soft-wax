@@ -79,6 +79,10 @@ int main(void)
     fm1_in.buttons |= 1u << SW_BTN_SAVE; cc(40, 1); fm1_in.buttons &= ~(1u << SW_BTN_SAVE);
     ok(fd_cc[8] == 40u && fd_tgt[8] == FD_HOLD, "MIDI LEARN: CC 40's own slot, now HOLD");
 
+    {   /* ABOUT has no settings: a fader moved there draws no dials (it showed four past the end of the list) */
+        sw_page = PG_ABOUT; link(27, 61, K_FEEDBACK); frames(3); cc(61, 90); frames(2);
+        ok(knob[K_FEEDBACK] && sw_turned == K_FEEDBACK + 1u, "ABOUT: the fader still sets its setting"); ok(!REC.knobs_on, "ABOUT: and no dials are drawn over it");
+    }
     {   /* kept: past every setting's key */
         static uint8_t im[PR_LEN]; uint16_t key[K_FD_SLOT];
         pr_keys(key); pr_links(im, key);
