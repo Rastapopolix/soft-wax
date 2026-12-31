@@ -1209,6 +1209,7 @@ static uint32_t sel_move(uint32_t pg, int32_t st)
 static uint32_t sw_step;                                /* (the audio's 16th, defined with the bar's clock) */
 #define SW_BTN_OCTDN 0u                                  /* OCT- and OCT+: the keys' roots an octave down, up */
 #define SW_BTN_PTIME 3u                                  /* SEL, SAVE held: PAGE TIME */
+#define SW_BTN_DARK 6u                                   /* EDIT, SAVE held: SCREEN OFF */
 #define SW_BTN_LIGHTS 5u                                 /* LFO, SAVE held: LIGHTS */
 #define SW_BTN_OCTUP 1u
 #define sw_oct ((int32_t)sw_octv)                       /* OCT- / OCT+, -2 .. 1 */
@@ -1275,6 +1276,19 @@ static uint8_t sw_vinyl;
 #define PTIMES 3u
 static const char *const PTIME_NAME[PTIMES] = {"2.5 S", "8 S", "STAY"};
 static uint8_t sw_ptime = 1u;                            /* (8 S: 2.5 was too quick for newcomers, Theo 2026-12-24) */
+/* the FM-1's screen may be dark (app.c, device.c): what is touched then only wakes it. Another host has none of it */
+#ifndef UI_BTNS
+#define UI_BTNS fm1_in.buttons
+#define UI_NOTES fm1_in.notes
+#define UI_DARK() ((void)0)
+#define UI_SHOWN() ((void)0)
+enum { ui_shut };
+#endif
+/* SCREEN OFF (SAVE + EDIT): dark after so long untouched, the sound going on; the battery, as the FM-1 reads it (ABOUT) */
+#define DARK_N 5u
+static const char *const DARK_NAME[DARK_N] = {"NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"}, *const BATT_NAME[5] = {"LOW", "1 BAR", "2 BARS", "3 BARS", "USB"};
+static uint8_t sw_dark;
+static int8_t sw_batt = -1;                             /* 0 to 3 bars, 4 on USB, -1 not known */
 /* LIGHTS: how bright the 14 buttons are that aren't lit (hal/fm1_input.h's first dim plane): dark, 1/64, 1/16, 1/4, as in the family's other firmware. SAVE + LFO.
  * From 4 on the 27 keys glow with them (Theo 2026-12-29: "as an option") */
 #define LIGHTS_N 7u
@@ -1349,8 +1363,6 @@ static void app_usb_retried(uint32_t ms) { (void)ms; }
 #if MELODEE_USB_AUDIO
 static void app_usb_audio_switched(void) {}
 #endif
-static void app_battery(int32_t b) { (void)b; }
-static void app_power(uint8_t a, uint8_t c, uint8_t e) { (void)a; (void)c; (void)e; }
 static uint32_t sw_master = 1024u;
 static void app_master(uint32_t k10) { sw_master = k10; pn.master = (uint16_t)k10; }   /* (PANEL's MASTER: panel_link.c) */
 static uint32_t app_uboot_buttons(void) { return 3u; }          /* OCT- and OCT+ (their raw bits) */
@@ -1377,6 +1389,7 @@ static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / 
 static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
 static uint32_t dr_hits(const DrSet *s, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
+static uint32_t sw_dark_ms, sw_low_ms;                 /* SAVE + EDIT pressed at: SCREEN OFF shown 1.5 s; the battery down to its last at */
 static uint32_t sw_ptime_ms;                            /* SAVE + SEL pressed at: PAGE TIME shown 1.5 s */
 static uint32_t sw_lit_ms;                              /* SAVE + LFO pressed at: LIGHTS shown 1.5 s */
 static uint32_t sw_look_ms;                             /* SAVE + GLO pressed at: the look's name shown 1.5 s */
@@ -1806,7 +1819,7 @@ static void ab_usb_turn(int32_t st, uint32_t rows) { (void)st; (void)rows; }
 #endif
 static void sw_about(void)                              /* the name, the build, the load, who made it; or the code */
 {
-    char t[96];
+    char t[128];
     REC.h_pic = 0; REC.h_name = (uint8_t)(ab_view > 1);
     if (ab_view > 1) {                                  /* an ox-herding picture: its number and name under it */
         uint32_t i = (uint32_t)ab_view - 2u;
@@ -1839,6 +1852,13 @@ static void sw_about(void)                              /* the name, the build, 
 #endif
     fmt_int(t + str_len(t), (int32_t)(sw_cpu_peak_q8 * 100u >> 8));
     str_cpy(t + str_len(t), sw_cores == 2u ? "% 2 CORES" : "% 1 CORE", 12);
+#if !WAX_B
+    if (sw_batt >= 0) str_cpy(t + str_len(t), "\nBY THEO DAINIS ON\nTESSERA, MELODEE", 40);   /* (one line fewer: the card holds seven) */
+#endif
+    if (sw_batt >= 0) { str_cpy(t + str_len(t), sw_batt > 3 ? "\nON USB POWER" : "\nBATTERY ", 16); if (sw_batt < 4) str_cpy(t + str_len(t), BATT_NAME[sw_batt], 8); }
+#if !WAX_B
+    if (sw_batt >= 0) str_cpy(t + str_len(t), "\nGPL-3.0", 9); else
+#endif
     str_cpy(t + str_len(t), "\nBY THEO DAINIS\nBUILT ON TESSERA\nAND MELODEE\nGPL-3.0", 56);
     help_wrap(t);
 #if MELODEE_USB_HOST
@@ -1983,9 +2003,9 @@ static int pr_away(uint32_t now)                        /* a save or load that w
 }
 static int sw_word(uint32_t now)                        /* a word in the record's corner for a moment (UNDO, DICE, INIT, the look ..) */
 {
-    const uint32_t at[8] = {sw_lit_ms, un_shown, km_ms, sw_init_ms, dc_ms, bs_roll_ms, sw_look_ms, sw_ptime_ms};
+    const uint32_t at[10] = {sw_dark_ms, sw_low_ms, sw_lit_ms, un_shown, km_ms, sw_init_ms, dc_ms, bs_roll_ms, sw_look_ms, sw_ptime_ms};
     uint32_t i;
-    for (i = 0; i < 8u; i++) if (at[i] && now - at[i] < 1500u) return 1;
+    for (i = 0; i < 10u; i++) if (at[i] && now - at[i] < 1500u) return 1;
     if (pr_away(now)) return 1;
 #if MELODEE_USB_HOST
     if (uh_said_ms && now - uh_said_ms < 2000u) return 1;
@@ -2228,6 +2248,11 @@ static void sw_draw(void)
         str_cpy(REC.corner[3], LIGHT_NAME[sw_lights % LIGHTS_N], 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, sw_lights > 3u ? "LIGHTS+KEYS" : "LIGHTS", 12);
     }
+    if (sw_dark_ms && fm1_ms - sw_dark_ms < 1500u) {    /* SCREEN OFF, just picked */
+        str_cpy(REC.corner[3], DARK_NAME[sw_dark % DARK_N], 8); REC.corner_inv = 0;
+        str_cpy(REC.corner_br2, "SCREEN OFF", 12);
+    }
+    if (sw_low_ms && fm1_ms - sw_low_ms < 1500u) { str_cpy(REC.corner[3], "BATTERY", 8); REC.corner_inv = 0; str_cpy(REC.corner_br2, "LOW", 12); }
     if (sw_ptime_ms && fm1_ms - sw_ptime_ms < 1500u) {  /* PAGE TIME, just picked */
         str_cpy(REC.corner[3], PTIME_NAME[sw_ptime % PTIMES], 8); REC.corner_inv = 0;
         str_cpy(REC.corner_br2, "PAGE TIME", 12);
@@ -2272,7 +2297,7 @@ static int sw_bass_page(void) { return sw_page == PG_BASS || sw_page == PG_BASS2
 static void ln_hold_to(uint32_t w)                      /* HOLD's lines to w: on the next beat while PLAY runs */
 {
     w &= 15u;
-    if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { hq_pend = 0; ln_hold_apply(w); }
+    if (!sw_groove || (UI_BTNS >> SW_BTN_SAVE) & 1u) { hq_pend = 0; ln_hold_apply(w); }
     else if (w == ln_held()) hq_pend = 0;
     else { hq_want = (uint8_t)w; hq_pend = 1; }
 }
@@ -2280,7 +2305,7 @@ static void mu_to(uint32_t w)                           /* the mutes to w: on th
 {
     w &= 0xFFu & ~(uint32_t)MU_NOW;                     /* (STAB, PAD: mx_mute, at once) */
     w |= mu_on & MU_NOW;
-    if (!sw_groove || (fm1_in.buttons >> SW_BTN_SAVE) & 1u) { mu_pend = 0; mu_on = (uint8_t)w; }
+    if (!sw_groove || (UI_BTNS >> SW_BTN_SAVE) & 1u) { mu_pend = 0; mu_on = (uint8_t)w; }
     else if (w == mu_on) mu_pend = 0;
     else { mu_want = (uint8_t)w; mu_pend = 1; }
 }
@@ -2483,16 +2508,19 @@ static void mo_auto_frame(void)                         /* each frame: AUTO's no
     mo_auto_nt = (uint8_t)(mo_kind(sw_kv[K_MD_DRUMS]) == 1u ? 36u : 60u);
     for (p = 0; p < 4u; p++) mo_auto_cc[p] = (uint8_t)(mo_kind(sw_kv[PART[p]]) ? 95u : 7u);
 }
+static uint32_t sw_awake(void) { return lp_arm || bt_arm || pn.sim.on; }
+static void sw_power(int l) { if (!l && ui_shut) return; if (!l && sw_batt > 0) sw_low_ms = fm1_ms ? fm1_ms : 1u; sw_batt = (int8_t)l; }   /* (app.c's, once a second; gone low while the screen is dark: said once it is lit) */
 static void app_frame(uint32_t m)
 {
+    UI_DARK();
     {   static uint32_t kept; if (!kept) { kept = 1; sw_init_keep(); } }
     if (sw_sim()) return;                               /* SIM CONTROL: the simulator plays (PANEL) */
     static uint32_t load_ms;
-    uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = fm1_in.notes, down = fm1_input_note_edges();
+    uint32_t i, rel = 0, press = fm1_input_edges(&rel), notes = UI_NOTES, down = fm1_input_note_edges();
     static uint32_t mc_ms;                              /* (the glide's clock) */
     static uint32_t sv_ms, sv_tap, sv_page;             /* SAVE: down at, still a tap, the page to go back to */
     static uint32_t pb_ms, pb_tap;                      /* a page button: down at, still a tap */
-    uint32_t sv_held = (fm1_in.buttons >> SW_BTN_SAVE) & 1u;
+    uint32_t sv_held = (UI_BTNS >> SW_BTN_SAVE) & 1u;
     if ((press >> SW_BTN_SAVE) & 1u) { sv_tap = 1; sv_ms = fm1_ms; }
     if ((press & ~(1u << SW_BTN_SAVE)) | down) sv_tap = 0;   /* (held with another: not a tap) */
     pr_frame();
@@ -2500,7 +2528,7 @@ static void app_frame(uint32_t m)
     {   /* REC: arms recording into the LOOP (its LED lit): PATTERN goes to LOOP and PLAY starts; again: disarmed.
          * SAVE held + REC: TAP, the tempo */
         if ((press >> SW_BTN_TAP) & 1u) {
-            if ((fm1_in.buttons >> SW_BTN_SAVE) & 1u) sw_tap();
+            if ((UI_BTNS >> SW_BTN_SAVE) & 1u) sw_tap();
             else if (bt_arm) bt_arm = 0;
             else if (sw_bass_page()) {                  /* on a BASS page: REC records the bass line (MODE to STEPS) */
                 bt_arm = 1; lp_arm = 0;
@@ -2526,7 +2554,7 @@ static void app_frame(uint32_t m)
         fd_tgt[sl] = knob[K_FD_TGT];
         if (n != seen) {
             seen = n;
-            if ((fm1_in.buttons >> SW_BTN_SAVE) & 1u) {
+            if ((UI_BTNS >> SW_BTN_SAVE) & 1u) {
                 uint32_t c = fd_last >> 8, t = sw_turned ? sw_turned - 1u : sw_page < PAGE_PERFORM ? sw_page * 4u : K_CUTOFF;
                 uint32_t k, at = FD_SLOTS;
                 if (t == K_FD_TGT) t = knob[K_FD_TGT];      /* (SETS just turned: what it says, so a key's action can be learnt) */
@@ -2667,19 +2695,25 @@ static void app_frame(uint32_t m)
         else if (!sw_vinyl) { sw_day = 1; pr_note(0x21u); }
         else { sw_vinyl = (uint8_t)((sw_vinyl + 1u) % VINYLS); pr_note(sw_vinyl > 3u ? 0x37u : 0x30u | sw_vinyl); }
         sw_theme();
-        sw_look_ms = fm1_ms; sw_ptime_ms = 0; sw_lit_ms = 0;
+        sw_look_ms = fm1_ms; sw_ptime_ms = 0; sw_lit_ms = 0; sw_dark_ms = 0;
     }
     if (sv_held && (press >> SW_BTN_LIGHTS) & 1u) {     /* SAVE + LFO: LIGHTS, kept: the next, and round */
         press &= ~(1u << SW_BTN_LIGHTS);
         sw_lights = (uint8_t)((sw_lights + 1u) % LIGHTS_N);
         pr_note(0x38u + sw_lights);
-        sw_lit_ms = fm1_ms; sw_look_ms = 0; sw_ptime_ms = 0;
+        sw_lit_ms = fm1_ms; sw_look_ms = 0; sw_ptime_ms = 0; sw_dark_ms = 0;
+    }
+    if (sv_held && (press >> SW_BTN_DARK) & 1u) {       /* SAVE + EDIT: SCREEN OFF, kept: the next, and round */
+        press &= ~(1u << SW_BTN_DARK);
+        sw_dark = (uint8_t)((sw_dark + 1u) % DARK_N);
+        pr_note(0x18u + sw_dark);
+        sw_dark_ms = fm1_ms; sw_look_ms = 0; sw_ptime_ms = 0; sw_lit_ms = 0;
     }
     if (sv_held && (press >> SW_BTN_PTIME) & 1u) {      /* SAVE + SEL: PAGE TIME, kept: 8 S, STAY, 2.5 S, and round */
         press &= ~(1u << SW_BTN_PTIME);
         sw_ptime = (uint8_t)((sw_ptime + 1u) % PTIMES);
         pr_note(0x34u + sw_ptime);
-        sw_ptime_ms = fm1_ms; sw_look_ms = 0; sw_lit_ms = 0;
+        sw_ptime_ms = fm1_ms; sw_look_ms = 0; sw_lit_ms = 0; sw_dark_ms = 0;
         sw_turned_ms = sw_turned_ms && sw_ptime ? fm1_ms - 2500u : 0u;   /* (the corner says it now; then the page, if it stays) */
     }
     if (hold_key != HK_UP && !hk_time && fm1_ms - hk_ms >= HK_TIME_MS) hk_to_time();   /* OP2 kept down: TIME (a tap: no) */
@@ -2694,7 +2728,7 @@ static void app_frame(uint32_t m)
     }
     if (pb_down) {                                      /* held: its pages on the label after a moment; let go: a tap, its next page */
         i = pb_down - 1u;
-        if ((fm1_in.buttons >> PB_ID[i]) & 1u) {
+        if ((UI_BTNS >> PB_ID[i]) & 1u) {
             if (fm1_ms - pb_ms >= PB_LIST_MS && !pb_help) { pb_list = 1; pb_tap = 0; }
             if (pb_list) sw_turned_ms = fm1_ms;
         } else {
@@ -2717,7 +2751,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
     if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
-    if (!((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
+    if (!((UI_BTNS >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     {   /* OCT-'s LED: lit an octave down; two down, it blinks with the beat (playing: the quarter's first half) */
         uint32_t q = sw_f16 / 2822u + 1u;               /* (a quarter in ms: sw_f16 is a 16th in samples x 256) */
         int on = sw_oct == -1 || (sw_oct < -1 && (sw_groove ? (sw_step & 3u) < 2u : fm1_ms % q < q / 2u));
@@ -2735,8 +2769,8 @@ static void app_frame(uint32_t m)
     }
     {   /* OCT+ held, a black key pressed: its card (help_key), the key doing nothing till it comes up */
         static uint32_t kc_mask;
-        kc_mask &= fm1_in.notes;
-        if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u)
+        kc_mask &= UI_NOTES;
+        if ((UI_BTNS >> SW_BTN_OCTUP) & 1u)
             for (i = 0; i < 27u; i++)
                 if (sw_key_black(i) && (down >> i & 1u)) { kc_mask |= 1u << i; oc_used = 1; pb_help = 2001u + sw_key_place(i); }
         down &= ~kc_mask; notes &= ~kc_mask;
@@ -2797,10 +2831,10 @@ static void app_frame(uint32_t m)
             }
             if (!(down & bit) || mv >= MV_COUNT) continue;
             if (mv == MV_HOLD && mc_held) { mc_keep |= mc_held; continue; }   /* (not the delay's HOLD) */
-            if (mv == MV_THROW && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) dc_roll(0);   /* DICE: the lines' times (UNDO takes it back) */
-            else if (mv == MV_REVERSE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) dc_roll(1);   /* DICE: the synth */
+            if (mv == MV_THROW && (UI_BTNS >> SW_BTN_SAVE) & 1u) dc_roll(0);   /* DICE: the lines' times (UNDO takes it back) */
+            else if (mv == MV_REVERSE && (UI_BTNS >> SW_BTN_SAVE) & 1u) dc_roll(1);   /* DICE: the synth */
             else if (mv == MV_THROW) ev_put(EV_THROW, 0);
-            else if (mv == MV_PURGE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
+            else if (mv == MV_PURGE && (UI_BTNS >> SW_BTN_SAVE) & 1u) un_init();   /* INIT (UNDO brings the sound back) */
             else if (mv == MV_PURGE) ev_put(EV_PURGE, 0);
             else if (mv == MV_SPEED) sp_key = 1u, sp_ms = fm1_ms;       /* SPEED down: KNOB 1-4 set A-D's (sw_knob_turn); up untouched: all to 0 */
             else if (mv == MV_HOLD) {
@@ -2930,7 +2964,7 @@ static void app_frame(uint32_t m)
                 sw_turned = 0; sw_turned_ms = fm1_ms;
                 continue;
             }
-            if ((fm1_in.buttons >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
+            if ((UI_BTNS >> SW_BTN_OCTUP) & 1u) {     /* OCT+ held: what the knob does, its value left alone */
                 oc_used = 1;
                 if (!(i < 4u && (sw_page == PG_ABOUT || (sw_page < PAGES && sw_spare(sw_page * 4u + i))))) { /* (no settings to explain: ABOUT, an empty place) */
                     uint32_t h = i == 4u ? 1003u : 1u + (i < 4u ? sw_page * 4u + i : K_ENGINE);   /* (ALGORITHM: the keys' modes' card) */
@@ -2999,14 +3033,14 @@ static void app_frame(uint32_t m)
                 continue;
             }
             k = i < 4u ? sw_page * 4u + i : i == 4u ? K_CHORD : K_ENGINE;
-            if (k == K_BS_MOVE && (fm1_in.buttons >> SW_BTN_SAVE) & 1u && knob[K_BS_MODE] != BM_STEPS) {   /* SAVE + WANDER: a new line */
+            if (k == K_BS_MOVE && (UI_BTNS >> SW_BTN_SAVE) & 1u && knob[K_BS_MODE] != BM_STEPS) {   /* SAVE + WANDER: a new line */
                 bs_reroll(st);
                 sw_turned = k + 1u; sw_turned_ms = fm1_ms;
                 continue;
             }
             uint8_t was = knob[k];
-            if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u) od_used = 1;   /* (OCT- held to turn: no octave) */
-            if (i < 4u && (fm1_in.buttons >> SW_BTN_OCTDN) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
+            if (i < 4u && (UI_BTNS >> SW_BTN_OCTDN) & 1u) od_used = 1;   /* (OCT- held to turn: no octave) */
+            if (i < 4u && (UI_BTNS >> SW_BTN_OCTDN) & 1u && sw_is_fine(k)) {   /* FINE: eighths */
                 v = 8 * (int32_t)knob[k] + (int32_t)knob_f[k] + st;
                 v = v < 0 ? 0 : v > 8 * (int32_t)K_MAX[k] ? 8 * (int32_t)K_MAX[k] : v;
                 knob[k] = (uint8_t)(v >> 3); knob_f[k] = (uint8_t)(v & 7);
@@ -3016,7 +3050,7 @@ static void app_frame(uint32_t m)
             } else if (k == K_ST_STEP || k == K_BT_STEP) {   /* STEP: round the record, past the last place to 1:1 */
                 int32_t n = (int32_t)(k == K_ST_STEP ? lp_places() : bt_places());
                 v = (int32_t)knob[k];
-                if (k == K_BT_STEP && !((fm1_in.buttons >> SW_BTN_OCTDN) & 1u)) {   /* BASS PLACE: a 16th a click; FINE (OCT-
+                if (k == K_BT_STEP && !((UI_BTNS >> SW_BTN_OCTDN) & 1u)) {   /* BASS PLACE: a 16th a click; FINE (OCT-
                                                          * held): a 32nd. From a 32nd, a click goes to the 16th either side */
                     if (v & 1) v += st > 0 ? 1 + 2 * (st - 1) : -1 + 2 * (st + 1);
                     else v += 2 * st;
@@ -3119,7 +3153,7 @@ static void app_frame(uint32_t m)
     }
     sw_apply();
     if (fm1_ms - load_ms >= 500u) { load_ms = fm1_ms; sw_cpu_peak_q8 = sw_cpu_q8; }
-    sw_draw();
+    if (!ui_shut) { sw_draw(); UI_SHOWN(); }
     while (fm1_ms - m < 15u) {}
 }
 
