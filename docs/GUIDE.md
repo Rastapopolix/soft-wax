@@ -233,7 +233,9 @@ A tap on a button you are already on moves to its next page as you let go.
 **ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, the battery (LOW, 1 to 3
 BARS, or ON USB POWER; BATTERY LOW comes up once by itself), and the credits. Turn
 KNOB 1 right for MONITOR, then a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
-home, playing his flute. It is the same mark the label turns into at power-on, after SOFT WAX.
+home, playing his flute. It is the same mark the label turns into at power-on, after SOFT WAX. He can stay there: hold
+SAVE and press OCT+, and he is on the label in place of the chord; the same press brings the chord back. The FM-1 remembers
+which at power-off.
 
 <p align="center"><img src="img/screen-about.png" width="240" alt="ABOUT: Soft Wax, its build, the load, by Theo Dainis, built on Tessera and Melodee, GPL-3.0"> <img src="img/screen-about-code.png" width="240" alt="ABOUT with KNOB 1 turned further right: a QR code of the manual"> <img src="img/screen-about-mark.png" width="240" alt="ABOUT with KNOB 1 turned left: the maker's mark, a herdboy riding an ox and playing a flute"></p>
 
@@ -262,7 +264,7 @@ last one from it. Look here first when something is silent: if a note you play s
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([ARP again: BSTEP](#arp-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Press LFO: LIGHTS, how bright the buttons are that aren't lit (OFF, LOW, MID, HIGH, then the same with the keys glowing too: LIGHTS+KEYS). Press EDIT: SCREEN OFF, dark after 5, 15, 30 or 60 MIN untouched, or NEVER; the sound and MIDI go on, the first touch only brings the screen back, and it stays on while a loop or REC records. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Press LFO: LIGHTS, how bright the buttons are that aren't lit (OFF, LOW, MID, HIGH, then the same with the keys glowing too: LIGHTS+KEYS). Press EDIT: SCREEN OFF, dark after 5, 15, 30 or 60 MIN untouched, or NEVER; the sound and MIDI go on, the first touch only brings the screen back, and it stays on while a loop or REC records. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press OCT+: the oxherder on the label, or the chord again. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 
