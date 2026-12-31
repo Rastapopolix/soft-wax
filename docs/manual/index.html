@@ -210,7 +210,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><td><b>HOME</b></td><td>DUB, the riding page (at power-on), then MIXER</td></tr>
 <tr><td><b>FX</b></td><td>ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix</td></tr>
 <tr><td><b>EDIT</b></td><td>VOICE, FILTER, DIRT: the chord's own sound</td></tr>
-<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4: the notes</td></tr>
+<tr><td><b>SEL</b></td><td>CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4, PAD 5: the notes</td></tr>
 <tr><td><b>ARP</b></td><td>BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass</td></tr>
 <tr><td><b>ENV</b></td><td>SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement</td></tr>
 <tr><td><b>LFO</b></td><td>DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums</td></tr>
@@ -451,6 +451,17 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <p>PULSE and ARP open and shut the chord the pad is holding, so everything else about the pad still works: EVOLVE moves the chord underneath, PAD NOTES is how many notes the ARP has to walk through, and PAD SWELL is how slowly the whole comes in from silence. SWING moves them with the drums. They run with PLAY stopped too, under a chord you hold. The pad's MIDI notes, Just Friends and W/ open and shut with it.</p>
 <blockquote><p><b>Try this:</b> PAD SOUND GLASS, PAD PLAY ARP RND, PAD RATE 1/16, PAD NOTES 4, and PAD EVOLVE about 12 over a slow loop.</p></blockquote>
 <p>A preset keeps all four. One from before PAD 4 loads with SAW and HOLD, as it was; an earlier Soft Wax loads a new one with its pad as SAW, held.</p>
+<h3 id="sel-pad-5">SEL: PAD 5</h3>
+<p>A second rate for a part of the bar: 1/8s that break into 1/16s at the end, or the other way round. It needs PAD PLAY on PULSE or an ARP. On HOLD all four show a dash (<code>NOT HOLD</code> on First Pressing).</p>
+<div class="tbl"><table>
+<tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
+<tr><td>1</td><td>PAD RATE 2</td><td>The rate it changes to: <b>1/16</b> (power-on) to <b>1 BAR</b>, as PAD RATE.</td></tr>
+<tr><td>2</td><td>PAD WHEN</td><td>Where in the bar: <b>OFF</b> (power-on), <b>BEAT 4</b>, <b>BT 3-4</b> (beats 3 and 4, the last half) or <b>BT 1-2</b> (the first half). PAD RATE has the rest.</td></tr>
+<tr><td>3</td><td>PAD EVERY</td><td>In which bars: <b>1 BAR</b> (power-on), every one; <b>2 BARS</b> or <b>4 BARS</b>, the last of each two or four.</td></tr>
+<tr><td>4</td><td>PAD CHANCE</td><td>How often it happens in those bars. <b>100%</b> (power-on): always.</td></tr></table></div>
+<p>Each part of the bar counts its rate from where it begins, so 3/16s start over there. An ARP goes on to its next note over the change. From PLAY, CHANCE picks the same bars each time, so a preset plays the same.</p>
+<blockquote><p><b>Try this:</b> PAD PLAY PULSE, PAD RATE 1/8, PAD RATE 2 1/16, PAD WHEN BT 3-4, PAD EVERY 2 BARS, PAD CHANCE about 75%. For the reverse, swap the two rates.</p></blockquote>
+<p>A preset keeps all four. One from before PAD 5 loads with it OFF; an earlier Soft Wax loads a new one without it.</p>
 <h3 id="arp-bass">ARP: BASS</h3>
 <blockquote><p><b>In short:</b> the bass has its own button, ARP, beside SEQ, PLAY and REC, which records it. BASS says what the line is (made for you, or your own steps), BASS 2 shapes the made line, BASS 3 how either sounds, BASS 4 picks the sound and the way the line is made, BSTEP is your own steps.</p></blockquote>
 <p>A sub-bass under the stab: a low, round line that walks from the chord's root and comes home. It plays with PLAY's groove, louder on the one, and stays out of the echoes and the reverb. It is off at power-on: turn BASS LEVEL (on MIXER) to start it.</p>

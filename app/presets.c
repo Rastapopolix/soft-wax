@@ -91,7 +91,7 @@ static const uint8_t PR5_ORDER[] = {
     67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
     103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
     126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155,
-    156, 157, 158, 159, 160, 161, 162};
+    156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166};
 _Static_assert(sizeof PR5_ORDER <= PS5_N, "the settings fit a v5 slot");
 /* FIXED as PR5_ORDER: the IDs whose eighths a v5 slot keeps (a new FINE setting: append its ID) */
 static const uint8_t PR5_FINE[] = {
@@ -202,7 +202,7 @@ static uint32_t pr_knob_of(const uint16_t *key, uint32_t k)     /* K_COUNT: no s
 /* ---- a slot from the settings, and back ---- */
 
 /* each setting's ID in a v2 slot. FIXED: an ID is never changed or used again. A new setting takes the next unused
- * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 163; PR5_ORDER has room for 152 (PS6_N + PS6_MORE_N), 147 used (160-162: KIT 2's SNARE TUNE, HATS DECAY, PERC TUNE; 156-159: PAD 4; 153-155: BASS 4; 152: KICK TUNE; 148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
+ * ID (and a line here); 0: not kept (CLEAR, the STEPS place's ROOT, LENGTH and VELOCITY, FADERS, PRESETS). Next free: 167; PR5_ORDER has room for 152 (PS6_N + PS6_MORE_N), 151 used (163-166: PAD 5; 160-162: KIT 2's SNARE TUNE, HATS DECAY, PERC TUNE; 156-159: PAD 4; 153-155: BASS 4; 152: KICK TUNE; 148-151: LFO 3; 145: PAD PITCH with its semitones, 137's seven before it; 146, 147: PAD 3's GLIDE and SPREAD; 143, 144: PAD 3's EVOLVE and EVOLVE PHRASE; 142: SPRING; 137: PAD PITCH along the scale, 133's intervals before it; 138-141: PAD 2; 136: PAD NOTES; 135: BASS MODE; 134: LFO SHAPE; 129: PAD PITCH's semitones, now 133's intervals; 89-92: left unused; retired: 29-32 the old ANSWER's (119-122 the note delay's), 66 PATTERN's eleven, now 117's five (PAT_OLD), 73 SHIMMER (118: SATURATE), 81 KICK's and 84 PERC's old TIGHT .. DEEP, 82 SNARE's, 26 KEYS' OCTAVE, now OCT- / OCT+ only) */
 #define MC_ROW(m) ((m) == 3u ? 4u : (m) == 4u ? 3u : (m))   /* a preset's macro m: its row in mc_dest (DARK 4th, DIRT 5th there) */
 static const uint8_t K_ID[K_COUNT] = {
     [K_FEEDBACK] = 1, [K_ECHO_TONE] = 2, [K_FB_RESO] = 3, [K_FB_DRIVE] = 4,
@@ -240,6 +240,7 @@ static const uint8_t K_ID[K_COUNT] = {
     [K_PD_EVOLVE] = 143, [K_PD_EPHRASE] = 144, [K_PD_GLIDE] = 146, [K_PD_SPREAD] = 147,   /* (PAD 3) */
     [K_BS_SOUND] = 153, [K_BS_BITE] = 154, [K_BS_DECAY] = 155,   /* (BASS 4, 2026-12-29; its GEN has no ID: PS5_GEN) */
     [K_PD_SOUND] = 156, [K_PD_PLAY] = 157, [K_PD_PRATE] = 158, [K_PD_GATE] = 159,   /* (PAD 4, 2026-12-29) */
+    [K_PD_RATE2] = 163, [K_PD_WHEN] = 164, [K_PD_EVERY] = 165, [K_PD_ODDS] = 166,   /* (PAD 5, 2027-01-01) */
     [K_LFO_SHAPE] = 134,                                /* (2026-12-19: LFO's own SHAPE) */   /* (129: PITCH's semitones, retired: PD_FROM_ST) */
 };
 /* the knob list (PS2_N) is full: these four are kept at PS3_EXTRA instead, a byte each, the value + 1 (0: the slot

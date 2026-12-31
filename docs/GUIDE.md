@@ -253,7 +253,7 @@ last one from it. Look here first when something is silent: if a note you play s
 | **HOME** | DUB, the riding page (at power-on), then MIXER |
 | **FX** | ECHO, TIME, LINES, TAPE, COLOUR, SPACE, SURFACE: the echoes and the whole mix |
 | **EDIT** | VOICE, FILTER, DIRT: the chord's own sound |
-| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4: the notes |
+| **SEL** | CHORD, SCALE, KEYS, ANSWER, PAD, PAD 2, PAD 3, PAD 4, PAD 5: the notes |
 | **ARP** | BASS, BASS 2, BASS 3, BASS 4, BSTEP: the bass |
 | **ENV** | SHAPE, F.ENV, LFO, LFO 2, LFO 3: the envelopes and the LFOs, all the movement |
 | **LFO** | DRUMS, KIT, KIT 2, MIX, SENDS, VARY: the drums |
@@ -738,6 +738,26 @@ open and shut with it.
 
 A preset keeps all four. One from before PAD 4 loads with SAW and HOLD, as it was; an earlier Soft Wax loads a new one with
 its pad as SAW, held.
+
+### SEL: PAD 5
+
+A second rate for a part of the bar: 1/8s that break into 1/16s at the end, or the other way round. It needs PAD PLAY on PULSE or an
+ARP. On HOLD all four show a dash (`NOT HOLD` on First Pressing).
+
+| Knob | Setting | What it does |
+| --- | --- | --- |
+| 1 | PAD RATE 2 | The rate it changes to: **1/16** (power-on) to **1 BAR**, as PAD RATE. |
+| 2 | PAD WHEN | Where in the bar: **OFF** (power-on), **BEAT 4**, **BT 3-4** (beats 3 and 4, the last half) or **BT 1-2** (the first half). PAD RATE has the rest. |
+| 3 | PAD EVERY | In which bars: **1 BAR** (power-on), every one; **2 BARS** or **4 BARS**, the last of each two or four. |
+| 4 | PAD CHANCE | How often it happens in those bars. **100%** (power-on): always. |
+
+Each part of the bar counts its rate from where it begins, so 3/16s start over there. An ARP goes on to its next note over the change.
+From PLAY, CHANCE picks the same bars each time, so a preset plays the same.
+
+> **Try this:** PAD PLAY PULSE, PAD RATE 1/8, PAD RATE 2 1/16, PAD WHEN BT 3-4, PAD EVERY 2 BARS, PAD CHANCE about 75%. For the reverse,
+> swap the two rates.
+
+A preset keeps all four. One from before PAD 5 loads with it OFF; an earlier Soft Wax loads a new one without it.
 
 ### ARP: BASS
 
