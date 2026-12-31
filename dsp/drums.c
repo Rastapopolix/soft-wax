@@ -92,7 +92,7 @@ void drums_hit(Drums *d, int k, float vel)
         v->ka = fm_expf(-6.9f / (pd * SR));
         if (c == PC_SHAKER) {                             /* noise 4-11 kHz; in over ~10 ms (the beads' throw) */
             v->ph = 0.0f; v->dp = 1.0f / (0.010f * SR);
-            v->kl = onepole(4000.0f, SR); v->kp = onepole(11000.0f, SR); v->hp1 = 0.0f; v->lp = 0.0f;
+            { const float up = fm_exp2f(p->tune * (1.0f / 12.0f)); v->kl = onepole(4000.0f * up, SR); v->kp = onepole(fm_minf(11000.0f * up, 18000.0f), SR); } v->hp1 = 0.0f; v->lp = 0.0f;
             v->ne = 1.0f;
         } else {
             v->ph = 0.0f; v->ph2 = 0.0f; v->dp2 = 2.76f * v->dp;
