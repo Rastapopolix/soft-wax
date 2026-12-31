@@ -263,11 +263,18 @@ static void wb_label(const Record *r, uint32_t pos, float ang)
         else { wb_text(WB_C - wb_tw("HOLD:") / 2, 51, "HOLD:", WB_BG); wb_text(WB_C - wb_tw("KEEP") / 2, 62, "KEEP", WB_BG); }
         return;
     }
-    if (r->mark) {                                       /* SAVE + OCT+: the herdboy, as printed */
-        for (y = 0; y < MARK_LABEL_N; y++) for (x = 0; x < MARK_LABEL_N; x++) {
-            const int px = 120 - MARK_LABEL_N / 2 + x, py = 120 - MARK_LABEL_N / 2 + y - 2 * wb_y0, u = 2 * x + 1 - MARK_LABEL_N, w = 2 * y + 1 - MARK_LABEL_N;
-            if (py < 0 || py >= 120 || u * u + w * w > 76 * 76) continue;
-            if (MARK_LABEL[y * ((MARK_LABEL_N + 7) / 8) + (x >> 3)] >> (x & 7) & 1) wb_p[py * 240 + px] = wb_c[WB_BG];
+    if (r->mark) {                                       /* SAVE + OCT+: the herdboy, as printed. He turns with the record, upright at 1:1; words, which are read, stay still (Theo, 2027-01-01) */
+        const int32_t c = (int32_t)(fm_cosf(ang) * 16384.f), s = (int32_t)(fm_sinf(ang) * 16384.f), mid = MARK_LABEL_N / 2;
+        for (y = 0; y < MARK_LABEL_N; y++) {
+            const int py = 120 - mid + y - 2 * wb_y0, w = 2 * y + 1 - MARK_LABEL_N;
+            if (py < 0 || py >= 120) continue;
+            for (x = 0; x < MARK_LABEL_N; x++) {         /* (half pixels from the middle, turned back to the print) */
+                const int u = 2 * x + 1 - MARK_LABEL_N;
+                int tx, ty;
+                if (u * u + w * w > 76 * 76) continue;
+                tx = ((u * c + w * s) >> 15) + mid; ty = ((w * c - u * s) >> 15) + mid;
+                if (MARK_LABEL[ty * ((MARK_LABEL_N + 7) / 8) + (tx >> 3)] >> (tx & 7) & 1) wb_p[py * 240 + 120 - mid + x] = wb_c[WB_BG];
+            }
         }
         return;
     }
