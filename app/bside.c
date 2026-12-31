@@ -485,19 +485,20 @@ static void wb_word(const Record *r)                    /* what just happened (U
 /* ---- the setup pages: Tessera's own layout ---- */
 /* PRESETS: what LOAD or SAVE just did. Its box flashes three times when it is done (or refused), and the foot says it whole:
  * a box holds four letters, and LOAD there is a label, not a load */
-static int wb_pr_on(void) { return sw_page == PG_PRESETS && pr_msg && fm1_ms - pr_msg_ms < 1500u; }
-static int wb_pr_box(void) { return pr_msg == PM_SURE || pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LATER || pr_msg == PM_LOCKED ? 2 : 1; }
+static int wb_pr_on(void) { return sw_page == PG_PRESETS && pr_msg && fm1_ms - pr_msg_ms < pr_msg_len(); }
+static int wb_pr_box(void) { return pr_msg == PM_SURE || pr_msg == PM_ALIEN || pr_msg == PM_OURS || pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LATER || pr_msg == PM_LOCKED ? 2 : 1; }
 static int wb_pr_lit(void)                              /* the flash: 160 ms on, 160 ms off; then lit. Asking or waiting: steady */
 {
     const uint32_t t = fm1_ms - pr_msg_ms;
-    return pr_msg == PM_SURE || pr_msg == PM_ATBAR || pr_msg == PM_LATER || t >= 960u || !(t / 160u & 1u);
+    return pr_msg == PM_SURE || pr_msg == PM_ALIEN || pr_msg == PM_ATBAR || pr_msg == PM_LATER || t >= 960u || !(t / 160u & 1u);
 }
 static void wb_pr_say(char *d)                          /* twenty letters at most */
 {
     static const char *const S[] = {"", "LOADED ", "NOT LOADED: FAILED", "", "SAVED IN ", "NOT SAVED: FAILED", "SAVES ON STOP", "EMPTY: INIT", "LOADS ON THE BAR", "AS SAVED", "YOUR EDITS",
-                                    "LOCKED: SAVE IN 1-7", "NOTHING TO COMPARE"};
+                                    "LOCKED: SAVE IN 1-7", "NOTHING TO COMPARE", "", "ALL KEPT NOW", "SETTINGS NOT KEPT"};
     const uint32_t k = pr_msg_slot;
     uint32_t n;
+    if (pr_msg == PM_ALIEN) { str_cpy(d, pr2_whose && pr2_whose[0] == 'R' ? "REPLACE REEL'S 1-4?" : "REPLACE ANOTHER'S?", 21); return; }
     str_cpy(d, pr_msg == PM_SURE ? pr_used >> k & 1u ? "AGAIN: REPLACE " : "AGAIN: SAVE IN " : S[pr_msg], 21);
     if (pr_msg != PM_LOADED && pr_msg != PM_SAVED && pr_msg != PM_SURE) return;
     n = str_len(d);

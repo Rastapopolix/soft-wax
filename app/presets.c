@@ -750,14 +750,30 @@ static uint32_t pr2_next = PR2_N, pr2_ms;              /* the next free record (
 static uint32_t pr2_wnext = PR2_WN, pr2_wcrc, pr2_wseen, pr2_wms, pr2_wpack_ms;   /* RESUME: the next copy, the kept one's CRC; a change seen, since */
 static uint8_t pr2_wok, pr2_wait;                       /* a whole copy kept (pr2_ws); to take at the first frame */
 static uint8_t pr2_ws[PR_SLOT_LEN] SW_POOL;             /* RESUME's copy: read at power-on, packed to compare and write */
+static const char *pr2_whose;                           /* another firmware's data in the sector: whose (0: ours, or empty). Nothing is written there until the player says so (pr_frame) */
+static uint8_t pr2_go;                                  /* they did: begun afresh at the next quiet frame */
 static uint8_t pr2_check(const uint8_t *r) { uint32_t i, c = 0x5Au; for (i = 0; i < 15u; i++) c = (c * 31u + r[i]) & 255u; return (uint8_t)c; }
+static const char *pr2_look(void)                       /* Reel keeps its presets 1-4 there, Tessera MIDI a project's copy */
+{
+    uint8_t r[16];
+    uint32_t i, j, any = 0;
+    for (i = 0; i < PR2_N; i++) {
+        if (st_read(PR_MORE + 16u * i, r, 16)) return 0;
+        if (!i && pr_r32(r) == 0x31504C52u) return "REEL";   /* "RLP1" */
+        if (r[0] >= PR2_CTAG && r[0] <= PR2_WTAG && r[15] == pr2_check(r)) return 0;
+        for (j = 0; j < 16u; j++) any |= r[j] ^ 0xFFu;
+        if (!i && !any) return 0;
+    }
+    return "ANOTHER";
+}
 static void pr2_boot(void)
 {
     uint8_t r[16];
     uint32_t i, j, w = PR2_WN, wcrc = 0;
+    pr2_whose = flash_ok ? pr2_look() : 0; pr2_go = 0;
     knob[K_LV_PAD] = knob[K_LV_DRUM] = knob[K_LV_CHORD] = knob[K_LV_BASS];   /* (none yet: the one CC they all had) */
     pr2_next = PR2_N; pr2_wnext = PR2_WN; pr2_wok = 0;
-    if (flash_ok)
+    if (flash_ok && !pr2_whose)
         for (i = 0; i < PR2_N; i++) {
             if (st_read(PR_MORE + 16u * i, r, 16)) break;
             if (r[0] == 0xFFu) { pr2_next = i; break; }     /* (erased: the end) */
@@ -826,9 +842,25 @@ static void pr2_fresh(void)                             /* erased: what is now, 
     pr2_lanes_rec(1);
     if (pr_start == 2u) { pr_pack(pr2_ws); (void)pr2_work_rec(); }
 }
+static int pr2_wants(void)                              /* something to keep there: a lane, a CC or CROW set, or RESUME */
+{
+    uint32_t j, diff = pr2_kept[10] != knob[K_LV_CHORD];
+    for (j = 0; j < 10u; j++) diff |= pr2_kept[j] != knob[PR2_K[j]] || pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
+    return diff || pr_start == 2u;
+}
 static void pr2_frame(int quiet)                        /* each frame: a change rested 1.5 s (the sound: 10 s), stopped, goes in */
 {
     uint32_t j, diff = 0;
+    if (pr2_whose) {                                    /* not ours to write in: said once a change has rested, and nothing done */
+        static uint32_t seen, ms;
+        uint32_t sum = pr_start;
+        for (j = 0; j < 10u; j++) sum = (sum * 31u + knob[PR2_K[j]]) * 31u + knob[K_CW_OUT1 + j];
+        sum = sum * 31u + knob[K_LV_CHORD];
+        if (!ms || sum != seen) { if (!ms) ms = 1u; else ms = fm1_ms | 2u; seen = sum; }
+        else if (ms > 1u && fm1_ms - ms >= 1500u) { ms = 1u; if (pr2_wants()) { pr_msg = PM_UNKEPT; pr_msg_ms = fm1_ms; } }
+        return;
+    }
+    if (pr2_go) { if (quiet && flash_ok) { pr2_go = 0; pr2_fresh(); } return; }
     for (j = 0; j < 10u; j++) diff |= pr2_kept[j] != knob[PR2_K[j]];
     diff |= pr2_kept[10] != knob[K_LV_CHORD];
     for (j = 0; j < 10u; j++) diff |= pr2_kept[11 + j] != knob[K_CW_OUT1 + j];
@@ -1042,11 +1074,13 @@ static void pr_frame(void)
         } else if (!px_wait) { pr_msg = PM_NOCMP; pr_msg_ms = fm1_ms; }   /* (nothing loaded or saved yet) */
     }
     px_frame();
+    if (pr2_whose && pr_msg == PM_SAVED && sw_page == PG_PRESETS && now - pr_msg_ms >= 1500u && now - pr_msg_ms < 3000u && pr2_wants()) { pr_msg = PM_ALIEN; pr_msg_ms = now; }   /* the preset is in; the rest would go over another firmware's data: SAVE again says yes */
     if (knob[K_PR_SAVE]) {                              /* "SURE?"; again within 1.5 s: saved */
         uint32_t again = now - turn_ms < 250u;
         knob[K_PR_SAVE] = 0; turn_ms = now;
         if (!again && own) {
-            if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
+            if (pr_msg == PM_ALIEN && now - pr_msg_ms < pr_msg_len()) { pr2_whose = 0; pr2_go = 1; pr_msg = PM_OURS; }
+            else if (pr_msg == PM_SURE && now - pr_msg_ms < 1500u) { int r = pr_save(slot); pr_msg = r == 2 ? PM_LATER : r ? PM_SAVED : PM_FAILED; }
             else pr_msg = PM_SURE;
             pr_msg_slot = (uint8_t)slot; pr_msg_ms = fm1_ms;
             sw_turned = K_PR_SAVE + 1u; sw_turned_ms = fm1_ms;

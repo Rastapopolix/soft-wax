@@ -954,6 +954,11 @@ reverb as the stab does. The computer can also record Soft Wax from **Soft Wax O
 | 3 | SAVE | Turn right: `SURE?`. Turn right again within 1.5 s: `SAVED`. It replaces what the slot held. On a built-in sound it reads `LOCKED`: pick a slot of your own to keep a change. While PLAY runs it reads `ON STOP`: the sound is kept as it is at that moment and written to the FM-1's memory 1.5 s after you stop, because writing stops the sound for a moment. It loads straight away meanwhile; switch off before stopping and that save is lost. Once it is written it says `SAVED` and the slot's number, on any page. |
 | 4 | POWER ON | **LAST**: the preset you last loaded or saved comes up at power-on. **INIT**: the built-in sound does. **RESUME**: the sound as you left it, changes you never saved included. Soft Wax keeps a copy of it on its own, apart from your seven slots, once PLAY has been stopped and nothing has changed for 10 seconds (writing stops the sound for a moment, so never while it plays): changes made while playing and the power cut before you stop are lost. At power-on PRESET shows the slot you last loaded as `EDITED`, so COMPARE still plays it as saved; your slots are never written by RESUME. |
 
+**If Reel was on your FM-1:** LANE 2 and 3, the PAD, DRUM and CHORD level CCs, CROW and RESUME's copy are kept where Reel keeps its presets 1-4.
+Soft Wax doesn't write over those by itself. It says NOT KEPT when you change one of these, and after your next SAVE it asks **REPLACE REEL'S 1-4?**
+Turn SAVE again within five seconds to say yes. Otherwise Reel's presets stay, and those settings go when you switch off. Your seven
+slots aren't affected. To have both, back up Reel's presets on its install page first.
+
 - **The built-in sounds:** A DUB STAB (the classic, on TAPE), B DEEP (m9, darker, CASCADE), C GLASS (FM, the PING
   route), D SKANK (ORGAN with REGGAE drums and the bass), E VOCAL (PHASE, a slow filter sway), F MALLETS (RESON in 4ths),
   G WORN (old tape: WOBBLE, AGE, DROPOUT), H STEPPERS (TECHNO drums and the bass), I WASH (slow, HALO),

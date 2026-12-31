@@ -292,6 +292,16 @@ int main(int argc, char **argv)
             BOOT(ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "1.1's CROW record: the octaves as played"));
             r[10] = 4; r[11] = 9; r[15] = pr2_check(r); memcpy(C->nor + PR_MORE + 16, r, 16);
             BOOT(ok(knob[K_CW_JFOCT] == 3 && knob[K_CW_WSOCT] == 2, "1.2's: read, one out of range as played"));
+            /* another firmware's data there: Reel's presets 1-4 first of all. Nothing goes over it unasked */
+            for (int who = 0; who < 2; who++) { static uint8_t theirs[0x1000]; for (j = 0; j < 0x1000u; j++) theirs[j] = j < 0xF00u ? (uint8_t)(j * 7u + 1u) : 0xFFu; if (!who) memcpy(theirs, "RLP1", 4); memcpy(C->nor + PR_MORE, theirs, 0x1000);
+#define THEIRS() !memcmp(C->nor + PR_MORE, theirs, 0x1000)
+                BOOT(ok(pr2_whose && !strcmp(pr2_whose, who ? "ANOTHER" : "REEL"), "another firmware's data: whose"); ok(knob[K_CW_OUT1] == 0 && knob[K_LV_PAD] == knob[K_LV_BASS], "  none of it read as settings");
+                     frames(400); ok(!pr_msg, "  nothing said while nothing is lost"); ui_save(2); frames(300); ok(pr_msg == PM_SAVED && THEIRS(), "  a preset saved, and no question: nothing to keep there");
+                     sw_page = PG_CROW; knob[K_CW_OUT1] = CW_KICK; frames(200); ok(pr_msg == PM_UNKEPT && THEIRS(), "  CROW set: SETTINGS NOT KEPT, and theirs untouched");
+                     knob[K_PR_START] = 2; frames(2000); ok(THEIRS(), "  nor for RESUME");
+                     ui_save(2); ok(pr_msg == PM_SAVED && THEIRS(), "  a preset saved: that is in"); frames(150); ok(pr_msg == PM_ALIEN && THEIRS(), "  then it asks"); frames(600); ok(THEIRS(), "  no answer: left as it was"); knob[K_CW_OUT1] = 0; knob[K_PR_START] = 0; frames(200));
+                BOOT(ok(pr2_whose != 0, "  and at the next power-on"); knob[K_CW_OUT1] = CW_KICK; knob[K_LN_KCH] = 9; frames(200); ui_save(2); frames(150); sw_groove = 1; turn(3, 1); frames(200); ok(!pr2_whose && THEIRS(), "  a yes while PLAY runs: it waits"); sw_groove = 0; frames(200); ok(C->nor[PR_MORE] == 0x5Du, "  written on the stop"));
+                BOOT(ok(!pr2_whose && knob[K_CW_OUT1] == CW_KICK && knob[K_LN_KCH] == 9, "  and there at the next power-on")); }
             memcpy(C->nor + PR_MORE, keep, 0x1000);          /* (the sector as it was, for what follows) */
         }
         /* POWER ON RESUME: the sound you were working on, kept in the second sector 10 s after it last changed, stopped */
