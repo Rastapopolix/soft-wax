@@ -2158,7 +2158,7 @@ static void sw_draw(void)
         REC.knobs_on = 1; REC.k_outline = 1;
     } else if (REC.panel_on && sw_page == PAGE_PERFORM) {
         sw_perform_dials();
-    } else if (REC.panel_on && (sw_page != PG_ABOUT || sw_turned)) {
+    } else if (REC.panel_on && sw_page != PG_ABOUT) {    /* (ABOUT has no settings: a fader moved there showed what lies past the last one) */
         sw_corner_dials();
     }
     REC.tabs_on = (uint8_t)(!REC.knobs_on && pb_down && pb_list);   /* (a page with no knobs, its button held: its pages at the foot) */

@@ -443,7 +443,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>PAD SOUND</td><td><b>SAW</b> (power-on): two soft saws a note. <b>STRINGS</b>: brighter and thinner, every saw with a slow vibrato of its own. <b>GLASS</b>: clear tones with bells over them that come and go.</td></tr>
 <tr><td>2</td><td>PAD PLAY</td><td><b>HOLD</b> (power-on): the chord held. <b>PULSE</b>: the whole chord opens and shuts in time. <b>ARP UP</b>, <b>ARP DN</b>, <b>ARP RND</b>: a note at a time, low to high, high to low, or at random (never the same note twice running).</td></tr>
-<tr><td>3</td><td>PAD RATE</td><td>How often it opens: <b>1/16</b>, <b>1/8</b>, <b>3/16</b>, <b>1/4</b>, <b>1/2</b> or <b>1 BAR</b>. 3/16 starts over on each bar. On HOLD it says <code>NOT HOLD</code>: nothing opens or shuts.</td></tr>
+<tr><td>3</td><td>PAD RATE</td><td>How often it opens: <b>1/16</b>, <b>1/8</b>, <b>3/16</b>, <b>1/4</b>, <b>1/2</b> or <b>1 BAR</b>. 3/16 starts over on each bar. On HOLD it shows a dash (<code>NOT HOLD</code> on First Pressing): nothing opens or shuts.</td></tr>
 <tr><td>4</td><td>PAD GATE</td><td>How long each opening lasts, from a tick to nearly joined to the next. On HOLD, the same.</td></tr></table></div>
 <p>PULSE and ARP open and shut the chord the pad is holding, so everything else about the pad still works: EVOLVE moves the chord underneath, PAD NOTES is how many notes the ARP has to walk through, and PAD SWELL is how slowly the whole comes in from silence. SWING moves them with the drums. They run with PLAY stopped too, under a chord you hold. The pad's MIDI notes, Just Friends and W/ open and shut with it.</p>
 <blockquote><p><b>Try this:</b> PAD SOUND GLASS, PAD PLAY ARP RND, PAD RATE 1/16, PAD NOTES 4, and PAD EVOLVE about 12 over a slow loop.</p></blockquote>
@@ -484,7 +484,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <div class="tbl"><table>
 <tr><th>Knob</th><th>Setting</th><th>What it does</th></tr>
 <tr><td>1</td><td>BASS SOUND</td><td><b>SUB</b> (power-on): the round sine. <b>PLUCK</b>: a bright knock that falls at once into a round low end. <b>ACID</b>: a saw through a resonant filter that opens on every note and shuts again.</td></tr>
-<tr><td>2</td><td>BASS BITE</td><td>How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it says <code>NOT SUB</code>: there is no filter to open.</td></tr>
+<tr><td>2</td><td>BASS BITE</td><td>How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it shows a dash (<code>NOT SUB</code> on First Pressing): there is no filter to open.</td></tr>
 <tr><td>3</td><td>BASS DECAY</td><td>How long that filter takes to shut: <b>40 MS</b> to <b>1.3 S</b>.</td></tr>
 <tr><td>4</td><td>BASS GEN</td><td>How BASS MODE's GEN makes the line. <b>WANDER</b> (power-on): leaps away from the root and back. <b>EUCLID</b>: the same notes, evenly spaced: BASS DENSITY is how many a bar, BASS GRID the places they share. <b>DRIFT</b>: up or down the scale one step at a time, and home by the end of the phrase; BASS WANDER is how far up it may go, to the octave. On STEPS it says <code>GEN ONLY</code>.</td></tr></table></div>
 <p>BASS TONE (BASS 3) is where PLUCK's and ACID's filter comes to rest, and an LFO on B TONE moves it. BASS ACCENT matters more with them: a softer note opens the filter less. SAVE and BASS WANDER roll a new line for all three.</p>

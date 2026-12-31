@@ -715,7 +715,7 @@ What the pad sounds like, and whether it holds its chord or plays it in time. At
 | --- | --- | --- |
 | 1 | PAD SOUND | **SAW** (power-on): two soft saws a note. **STRINGS**: brighter and thinner, every saw with a slow vibrato of its own. **GLASS**: clear tones with bells over them that come and go. |
 | 2 | PAD PLAY | **HOLD** (power-on): the chord held. **PULSE**: the whole chord opens and shuts in time. **ARP UP**, **ARP DN**, **ARP RND**: a note at a time, low to high, high to low, or at random (never the same note twice running). |
-| 3 | PAD RATE | How often it opens: **1/16**, **1/8**, **3/16**, **1/4**, **1/2** or **1 BAR**. 3/16 starts over on each bar. On HOLD it says `NOT HOLD`: nothing opens or shuts. |
+| 3 | PAD RATE | How often it opens: **1/16**, **1/8**, **3/16**, **1/4**, **1/2** or **1 BAR**. 3/16 starts over on each bar. On HOLD it shows a dash (`NOT HOLD` on First Pressing): nothing opens or shuts. |
 | 4 | PAD GATE | How long each opening lasts, from a tick to nearly joined to the next. On HOLD, the same. |
 
 PULSE and ARP open and shut the chord the pad is holding, so everything else about the pad still works: EVOLVE moves the chord
@@ -797,7 +797,7 @@ Which bass it is, and how GEN makes its line. At power-on, the round sine and th
 | Knob | Setting | What it does |
 | --- | --- | --- |
 | 1 | BASS SOUND | **SUB** (power-on): the round sine. **PLUCK**: a bright knock that falls at once into a round low end. **ACID**: a saw through a resonant filter that opens on every note and shuts again. |
-| 2 | BASS BITE | How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it says `NOT SUB`: there is no filter to open. |
+| 2 | BASS BITE | How far each note opens PLUCK's or ACID's filter. ACID also rings more as it goes up. On SUB it shows a dash (`NOT SUB` on First Pressing): there is no filter to open. |
 | 3 | BASS DECAY | How long that filter takes to shut: **40 MS** to **1.3 S**. |
 | 4 | BASS GEN | How BASS MODE's GEN makes the line. **WANDER** (power-on): leaps away from the root and back. **EUCLID**: the same notes, evenly spaced: BASS DENSITY is how many a bar, BASS GRID the places they share. **DRIFT**: up or down the scale one step at a time, and home by the end of the phrase; BASS WANDER is how far up it may go, to the octave. On STEPS it says `GEN ONLY`. |
 
