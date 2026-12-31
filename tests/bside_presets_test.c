@@ -78,6 +78,10 @@ int main(int argc, char **argv)
     un_init(); frames(4); ok(has("INIT"), "INIT"); shot("init"); frames(100);
     /* the chip refuses (last: it leaves the sector blank) */
     play(); frames(100);
+    /* another firmware's data where the lanes, CROW and RESUME are kept: asked for once the preset is in */
+    pr2_whose = "REEL"; knob[K_CW_OUT1] = CW_KICK; frames(130); slot(3); turn(3, 1); frames(20); turn(3, 1); ok(has("SAVED IN 4") && whole(), "the preset is in"); { int i; for (i = 0; i < 150 && !has("REPLACE REEL'S 1-4?"); i++) frames(1); } ok(has("REPLACE REEL'S 1-4?") && whole(), "then: Reel's?"); shot("alien");
+    pr2_whose = "ANOTHER"; pr_msg = PM_NONE; frames(4); pr_msg = PM_ALIEN; pr_msg_ms = fm1_ms; frames(4); ok(has("REPLACE ANOTHER'S?") && whole(), "  or another's"); turn(3, 1); ok(has("ALL KEPT NOW") && whole() && !pr2_whose, "SAVE again: yes"); shot("ours"); frames(130);
+    pr2_whose = "REEL"; sw_page = PG_CROW; frames(4); knob[K_CW_OUT1] = CW_BAR; { int i; for (i = 0; i < 150 && !has("SETTINGS NOT KEPT") && !has("NOT KEPT"); i++) frames(1); } ok(has("NOT KEPT") && whole(), "on CROW: not kept"); shot("unkept"); pr2_whose = 0; knob[K_CW_OUT1] = 0; frames(130);
     slot(3); dead = 1; turn(3, 1); frames(20); turn(3, 1); ok(has("NOT SAVED: FAILED") && whole(), "a save the chip refused"); shot("failed"); dead = 0; frames(100);
     printf("B side presets: %d checks, %d failed\n", checks, fails);
     return fails != 0;

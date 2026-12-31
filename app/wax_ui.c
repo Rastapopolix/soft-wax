@@ -1391,9 +1391,11 @@ static uint32_t rv_lead16(uint32_t ms);                 /* (with the record's tu
 /* PRESETS (presets.c): the slots that hold one, the last loaded or saved, POWER ON (1: it loads), a load due at the
  * first frame; what LOAD and SAVE show, and since when */
 static const char *pr_slot_state(uint32_t k);           /* (presets.c: " LOADED" or " EDITED" for the one loaded, else "") */
-enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED, PM_LOCKED, PM_NOCMP };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
+enum { PM_NONE, PM_LOADED, PM_NOLOAD, PM_SURE, PM_SAVED, PM_FAILED, PM_LATER, PM_INIT, PM_ATBAR, PM_SAVEDV, PM_EDITED, PM_LOCKED, PM_NOCMP, PM_ALIEN, PM_OURS, PM_UNKEPT };   /* (ATBAR: waiting for the bar line; SAVEDV, EDITED: COMPARE) */   /* (INIT: an empty slot loaded) */   /* (LATER: saved while playing, written on stop) */
 static int32_t pr_pend;                                 /* (presets.c: the slot saved while playing, waiting for a stop) */
 static uint32_t pr_used, pr_wait, pr_msg, pr_msg_ms, pr_shown;
+static const char *pr2_whose;                           /* (presets.c: another firmware's data where the lanes, CROW and RESUME go: whose) */
+static uint32_t pr_msg_len(void) { return pr_msg == PM_ALIEN ? 5000u : 1500u; }   /* (ALIEN: another firmware's data where the lanes, CROW and RESUME go; time to read it) */
 static uint8_t pr_msg_slot;                             /* the slot (or built-in sound) the message is about: one that waited may not be the one shown */
 static uint8_t pr_last, pr_start = 1;
 static const char *sw_knob_name(uint32_t i);
@@ -1496,10 +1498,10 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
 #endif
         return;
     case K_PR_LOAD: case K_PR_SAVE: {
-        uint32_t m = pr_msg && fm1_ms - pr_msg_ms < 1500u ? pr_msg : PM_NONE;
+        uint32_t m = pr_msg && fm1_ms - pr_msg_ms < pr_msg_len() ? pr_msg : PM_NONE;
         if (i == K_PR_LOAD) n = m == PM_ATBAR ? "AT BAR" : m == PM_SAVEDV ? "SAVED" : m == PM_EDITED ? "EDITED" : m == PM_LOADED ? "LOADED" : m == PM_INIT ? "INIT" : m == PM_NOLOAD ? "FAILED" : knob[K_PR_SLOT] >= PR_SLOTS || pr_used >> knob[K_PR_SLOT] & 1u ? "TURN >" : "EMPTY";
         else if (knob[K_PR_SLOT] >= PR_SLOTS) n = "LOCKED";   /* (a built-in sound: not written) */
-        else n = m == PM_SURE ? "SURE?" : m == PM_SAVED ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
+        else n = m == PM_SURE || m == PM_ALIEN ? "SURE?" : m == PM_SAVED || m == PM_OURS ? "SAVED" : m == PM_FAILED ? "FAILED" : m == PM_LATER || pr_pend == (int32_t)knob[K_PR_SLOT] ? "ON STOP" : "TURN >";
         break;
     }
     case K_PR_START: n = k == 2u ? "RESUME" : k ? "LAST" : "INIT"; break;
@@ -1977,7 +1979,7 @@ static void sw_corner_dials(void)                       /* the page's four knobs
 }
 static int pr_away(uint32_t now)                        /* a save or load that waited (ON STOP, AT BAR), done with PRESETS left: a word where you are */
 {
-    return sw_page != PG_PRESETS && now - pr_msg_ms < 1500u && (pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LOADED || pr_msg == PM_NOLOAD);
+    return sw_page != PG_PRESETS && now - pr_msg_ms < 1500u && (pr_msg == PM_SAVED || pr_msg == PM_FAILED || pr_msg == PM_LOADED || pr_msg == PM_NOLOAD || pr_msg == PM_UNKEPT);
 }
 static int sw_word(uint32_t now)                        /* a word in the record's corner for a moment (UNDO, DICE, INIT, the look ..) */
 {
@@ -2212,7 +2214,7 @@ static void sw_draw(void)
         bs_show();                                      /* BASS: the bar's notes as arcs, only there */
     }
     if (!REC.corner[3][0] && pr_away(fm1_ms)) {
-        str_cpy(REC.corner[3], pr_msg == PM_SAVED ? "SAVED " : pr_msg == PM_LOADED ? "LOADED " : pr_msg == PM_FAILED ? "NOT SAVED" : "NO LOAD", 10);
+        str_cpy(REC.corner[3], pr_msg == PM_SAVED ? "SAVED " : pr_msg == PM_LOADED ? "LOADED " : pr_msg == PM_FAILED ? "NOT SAVED" : pr_msg == PM_UNKEPT ? "NOT KEPT" : "NO LOAD", 10);
         if (pr_msg == PM_SAVED || pr_msg == PM_LOADED) {
             const uint32_t n = str_len(REC.corner[3]);
             REC.corner[3][n] = (char)(pr_msg_slot < PR_SLOTS ? '1' + pr_msg_slot : 'A' + pr_msg_slot - PR_SLOTS); REC.corner[3][n + 1u] = 0;
