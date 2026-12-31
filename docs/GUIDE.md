@@ -226,7 +226,8 @@ Nothing you do while holding a page button or OCT+ changes the sound, so it is a
 
 A tap on a button you are already on moves to its next page as you let go.
 
-**ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, and the credits. Turn
+**ABOUT** is the last page under GLO: the build, the audio's load, how many cores are running, the battery (LOW, 1 to 3
+BARS, or ON USB POWER; BATTERY LOW comes up once by itself), and the credits. Turn
 KNOB 1 right for a code that opens this manual on your phone, or left for the maker's mark: the herdboy riding the ox
 home, playing his flute. It is the same mark the label turns into at power-on, after SOFT WAX.
 
@@ -251,7 +252,7 @@ home, playing his flute. It is the same mark the label turns into at power-on, a
 | **PLAY** | The groove on and off. Lit while it runs. |
 | **REC** | Arms loop recording ([Loops](#loops)). On a BASS page, it records the bass instead ([ARP again: BSTEP](#arp-again-bstep)). |
 | **SAVE** (tapped) | The PRESETS page; tapped again, back to the page before ([Presets](#presets)). Lit while it shows. |
-| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Press LFO: LIGHTS, how bright the buttons are that aren't lit (OFF, LOW, MID, HIGH, then the same with the keys glowing too: LIGHTS+KEYS). Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
+| **SAVE** (held) | Press REC: TAP tempo. Press GLO: the next look (NIGHT, DAY, OXBLOOD, BOTTLE, DUB BLUE, MOSAIC). Press SEL: PAGE TIME, how long a page stays on the screen (8 S, STAY, 2.5 S). Press LFO: LIGHTS, how bright the buttons are that aren't lit (OFF, LOW, MID, HIGH, then the same with the keys glowing too: LIGHTS+KEYS). Press EDIT: SCREEN OFF, dark after 5, 15, 30 or 60 MIN untouched, or NEVER; the sound and MIDI go on, the first touch only brings the screen back, and it stays on while a loop or REC records. Move a MIDI controller: MIDI LEARN. Press PURGE: INIT. Press OCT-: UNDO. Press THROW or REVERSE: DICE. Turn BASS WANDER: a new bass line. Press SEQ: [USB HOST](#usb-host) on or off. Press PLAY while it runs: BRAKE. |
 
 A button's LED is lit while one of its pages shows. Coming back to a button opens the page it last showed.
 

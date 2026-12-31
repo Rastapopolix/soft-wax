@@ -63,7 +63,8 @@ def main():
     defs = {}
     for f in ("app/app.c", "app/wax_ui.c", "app/presets.c", "app/boot.c", "app/mark.h", "app/dice.c", "app/dice_level.h", "app/rec_dust.h", "app/record.c", "dsp/dsp.h", "dsp/pad.h"):
         for n, v in re.findall(r"^#define (\w+) ([^\n/]*)", (ROOT / f).read_text(), re.M):
-            defs[n] = v.strip()
+            if n != "dev_t":                                                    # (app.c takes that one back: the system has a dev_t)
+                defs[n] = v.strip()
     if os.environ.get("WB_STRIPS") == "1":
         defs["WB_STRIPS"] = "1"                                                 # (the test sees the strips' switch as the firmware had it)
     rgb = re.search(r"^#define RGB\(.*$", (T / "firmware/src/gfx.c").read_text(), re.M).group(0)

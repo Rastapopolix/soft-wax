@@ -14,7 +14,7 @@
  *     16  FADERS: 32 CCs, 32 setting keys (u16; 0x2000 up: a key's action, PR_ACT)
  *    128  seven slots of 512 B (PS_*)
  *   3712  the load log: a byte a load (0x0s: slot s) or a turn of POWER ON (0x1m) or
- *         of the theme (0x2t) or PAGE TIME (0x34 + t) or LIGHTS (0x38 + t), programmed without an erase, so a
+ *         of the theme (0x2t) or PAGE TIME (0x34 + t) or LIGHTS (0x38 + t) or SCREEN OFF (0x18 + t), programmed without an erase, so a
  *         load doesn't cut the sound. The last one counts. A save clears it, a power-on finding it half full too
  *
  * A setting is kept by its KEY, a hash of its name: moving or adding settings doesn't disturb the presets (renaming
@@ -508,8 +508,11 @@ static int pr_put(uint32_t off, const uint8_t *im)      /* im into a sector, rea
 }
 static int pr_write(uint8_t *im)                        /* the sector, verified; 1: it is right */
 {
-    int ok = pr_put(PR_MAIN, im);
-    pr_log_n = 0;
+    int ok;
+    uint32_t n = 0;
+    while (n < PR_LOG_N && im[PR_LOG + n] != 0xFFu) n++;   /* (what pr_seal, or a restored image, has in the log) */
+    ok = pr_put(PR_MAIN, im);
+    pr_log_n = n;
     pr_at = ok ? PR_MAIN : 0u;
     return ok;
 }
@@ -525,6 +528,7 @@ static void pr_seal(uint8_t *im)                        /* the header and the lo
     memcpy(im + PR_MP + 4u, sw_dev_hash, 4); memcpy(pr_dh, sw_dev_hash, 4);
     { uint32_t i; for (i = 0; i < 4u; i++) im[PR_SF + i] = (uint8_t)(knob[K_SF_CRACKLE + i] + 1u); memcpy(pr_sf, knob + K_SF_CRACKLE, 4); }
     memset(im + PR_LOG, 0xFF, PR_LOG_N);
+    if (sw_dark) im[PR_LOG] = (uint8_t)(0x18u + sw_dark);   /* SCREEN OFF: the header is full, so it is the log's first record */
     pr_w32(im + 8, pr_crc(im, PR_LOG));
 }
 /* a link to a key's action (FD_SPEED ..): past every setting's 13-bit key, so firmware without them (1.0) finds no such
@@ -612,6 +616,7 @@ static void pr_boot(void)
         else if (v == 0x37u && VINYLS > 4u) sw_vinyl = 4u;   /* (the B side's MOSAIC; the A side: not read) */
         else if (v >= 0x34u && v < 0x34u + PTIMES) sw_ptime = (uint8_t)(v - 0x34u);   /* PAGE TIME (1.0: not read) */
         else if (v >= 0x38u && v < 0x38u + LIGHTS_N) sw_lights = (uint8_t)(v - 0x38u);   /* LIGHTS (older builds: not read) */
+        else if (v >= 0x18u && v < 0x18u + DARK_N) sw_dark = (uint8_t)(v - 0x18u);   /* SCREEN OFF (older builds: not read) */
         else if ((v & 0xFCu) == 0x14u) knob[K_PR_MODE] = (uint8_t)(v & 3u);   /* PRESET LOAD (older builds: not read) */
         else if ((v & 0xFEu) == 0x40u) im[PR_MO] = (uint8_t)((v & 1u) + 1u);    /* MIDI OUT: over the header's */
         else if ((v & 0xFCu) == 0x44u) im[PR_MO + 1u] = (uint8_t)((v & 3u) + 1u);
