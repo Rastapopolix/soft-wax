@@ -229,6 +229,12 @@ int main(int argc, char **argv)
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE);
              press(SW_BTN_SAVE); tap(SW_BTN_LOOK); let(SW_BTN_SAVE); ok(!sw_day && !sw_vinyl && !REC.vin, "BOTTLE, DUB BLUE, then plain NIGHT"));
         BOOT(ok(!sw_day && !sw_vinyl && pr_used == 2u, "plain NIGHT kept"));
+        /* the oxherder on the label: SAVE + OCT+, kept as the look, by itself and in a save */
+#define OXH() do { press(SW_BTN_SAVE); tap(SW_BTN_OCTUP); let(SW_BTN_SAVE); } while (0)
+        BOOT(frames(150); ok(!sw_mark && !REC.mark, "the chord on the label"); OXH(); frames(4); ok(sw_mark && REC.mark && !sw_octv, "SAVE + OCT+: the oxherder, no octave"));
+        BOOT(frames(150); ok(sw_mark && REC.mark && pr_used == 2u && !sw_dark, "the oxherder kept"); sw_dark = 2; ui_save(1); ok(pr_msg == PM_SAVED, "  a save with him there, and SCREEN OFF"));
+        BOOT(ok(sw_mark && sw_dark == 2u && !sw_day && !sw_vinyl, "  both in the save"); press(SW_BTN_SAVE); while (sw_dark) tap(SW_BTN_DARK); let(SW_BTN_SAVE); OXH(); ok(!sw_mark, "again: the chord"));
+        BOOT(ok(!sw_mark && !sw_dark && pr_used == 2u, "  the chord kept"));
         /* PAGE TIME: 8 S at first; SAVE + SEL: STAY, 2.5 S, 8 S; the page's dials up as long, but not over REC or a word; kept as the look */
 #define PTIME() do { press(SW_BTN_SAVE); tap(SW_BTN_PTIME); let(SW_BTN_SAVE); } while (0)
         BOOT(frames(150); sw_page = PG_DUB; turn(1, 1); frames(440); ok(sw_ptime == 1u && REC.panel_on && REC.knobs_on, "8 S from the start: a page up at 7 s"); frames(80); ok(!REC.panel_on, "gone at 8.3 s");

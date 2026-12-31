@@ -1386,7 +1386,7 @@ static uint8_t un_pl;                                   /* (it took a step just 
 static uint32_t un_shown, un_ms;                        /* UNDO (SAVE + OCT-) pressed at: the corner 1.5 s; un_ms 0: there was none */
 static uint8_t un_redo;                                 /* 1: UNDO done, the next press is REDO */
 static uint32_t dc_ms;                                  /* DICE (SAVE + THROW / REVERSE, dice.c) rolled at: the corner 1.5 s */
-static uint8_t sw_mark;                                 /* SAVE + OCT+ (not on SAVE's card): the herdboy on the label, not the chord */
+static uint8_t sw_mark;                                 /* SAVE + OCT+: the herdboy on the label, not the chord; kept (pr_note) */
 static uint32_t dr_hits(const DrSet *s, uint32_t step);   /* (with the drums, below) */
 static void bs_show(void);                              /* (with the bass, below) */
 static uint32_t sw_dark_ms, sw_low_ms;                 /* SAVE + EDIT pressed at: SCREEN OFF shown 1.5 s; the battery down to its last at */
@@ -2776,7 +2776,7 @@ static void app_frame(uint32_t m)
     if ((press >> SW_BTN_OCTDN) & 1u && sv_held) { od_used = 1; un_swap(); un_shown = fm1_ms; }   /* SAVE + OCT-: UNDO */
     if ((rel >> SW_BTN_OCTDN) & 1u) { if (!od_used && fm1_ms - od_ms < 400u && sw_oct > -2) sw_octv--; od_used = 0; }   /* (held longer: never an octave) */
     if ((press >> SW_BTN_OCTUP) & 1u) oc_used = 0;     /* OCT+: an octave up when let go, unless it was held for help */
-    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; }   /* SAVE + OCT+: the herdboy on the label, or the chord again */
+    if ((press >> SW_BTN_OCTUP) & 1u && sv_held) { oc_used = 1; sw_mark = !sw_mark; pr_note(0x1Eu | sw_mark); }   /* SAVE + OCT+: the herdboy on the label, or the chord again; kept */
     if ((rel >> SW_BTN_OCTUP) & 1u) { if (!oc_used && sw_oct < 1) sw_octv++; oc_used = 0; }
     if (!((UI_BTNS >> SW_BTN_OCTUP) & 1u) && !pb_down) pb_help = 0;   /* (the card: only while OCT+ is down) */
     {   /* OCT-'s LED: lit an octave down; two down, it blinks with the beat (playing: the quarter's first half) */

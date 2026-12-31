@@ -56,8 +56,8 @@ int main(void)
     CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && !strcmp(REC.h_line[3], "EDIT: SCREEN OFF") && !strcmp(REC.h_line[4], "SEL: PAGE TIME") && !strcmp(REC.h_line[5], "LFO: LIGHTS") && !strcmp(REC.h_line[6], "OCT-: UNDO") && !strcmp(REC.h_foot, "1/2 >"), "SAVE's card: the first of two (%s, %s)", REC.h_line[5], REC.h_foot);
     { uint32_t pg0 = sw_page;
       select_by(1); CHECK(REC.help && !strcmp(REC.h_title, "SAVE HELD") && sw_page == pg0, "SELECT: the card turns, the page stays");
-      CHECK(!strcmp(REC.h_line[0], "MIDI CC: LEARN") && !strcmp(REC.h_line[1], "HOLD: INSTANT") && !strcmp(REC.h_line[2], "PLAY: BRAKE") && !strcmp(REC.h_line[3], "SEQ: USB HOST") && !strcmp(REC.h_line[4], "DICE:") && !strcmp(REC.h_line[5], "REVERSE: SYNTH") && !strcmp(REC.h_line[6], "THROW: TIMES") && !strcmp(REC.h_foot, "2/2"), "the second: DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[2], REC.h_foot);
-      select_by(3); CHECK(!strcmp(REC.h_line[0], "MIDI CC: LEARN"), "no further than the last");
+      CHECK(!strcmp(REC.h_line[0], "OCT+: OXHERDER") && !strcmp(REC.h_line[1], "MIDI CC: LEARN") && !strcmp(REC.h_line[2], "THROW: DICE TIMES") && !strcmp(REC.h_line[3], "REVERSE: DICE") && !strcmp(REC.h_line[4], "HOLD: INSTANT") && !strcmp(REC.h_line[5], "SEQ: USB HOST") && !strcmp(REC.h_line[6], "PLAY: BRAKE") && !strcmp(REC.h_foot, "2/2"), "the second: DICE (%s / %s / %s, %s)", REC.h_line[0], REC.h_line[1], REC.h_line[2], REC.h_foot);
+      select_by(3); CHECK(!strcmp(REC.h_line[0], "OCT+: OXHERDER"), "no further than the last");
       select_by(-1); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "back to the first"); select_by(-2); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO") && sw_page == pg0, "and no further back");
       select_by(1); up(9); down(9); frames(40); CHECK(!strcmp(REC.h_line[0], "REC: TAP TEMPO"), "held again: from the first card"); up(9); sw_page = pg0; frames(3); }
     down(9); frames(40);
