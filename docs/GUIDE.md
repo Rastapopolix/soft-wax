@@ -79,6 +79,7 @@ In First Pressing:
 - On TIME, PERFORM, FADERS and PRESETS the record's label grows and holds the list. Every page keeps the record, ECHO too.
 - A high load is written in the top left corner, `91%` over `LOAD`.
 - **SAVE + GLO** has five looks, without MOSAIC. Coming from MOSAIC, it starts in NIGHT.
+- The label turns with the record, its words too.
 - Its ABOUT page says `FIRST PRESSING`.
 
 ## First five minutes
@@ -118,7 +119,10 @@ The whole screen is one record, with the page's four knobs round it.
 | **The foot** | The page's name, with an arrow either side where SELECT has another page. Over it a mark for each page its button has, this one longer. While you turn a knob, that knob's full name. |
 | **A small bar at the right edge** | The audio's load is high (88 % and up). It blinks when there is hardly any room left. The number is on **SAVE** held, and on ABOUT; keep it under 100 %. |
 
-When PLAY stops, the record slows down and comes to rest at the bar line, label upright. PLAY starts the bar from
+The chord and the tempo stay upright while the record turns, so you can read them. The nick at the label's edge shows
+where it is. On the STEPS pages the words turn with the record too.
+
+When PLAY stops, the record slows down and comes to rest at the bar line, the nick at the top. PLAY starts the bar from
 there.
 
 **BRAKE:** hold SAVE and press PLAY while it runs, and the record's motor is cut. Over one beat the echoes slow to a

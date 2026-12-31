@@ -61,6 +61,14 @@ int main(int argc, char **argv)
     CHECK(REC.view == 0 && !cells(), "STEPS at 1:1");
     turn(0, 3); run(300); shot("steps3"); CHECK(REC.view == 3 * 4096 && memcmp(was, fb, sizeof fb), "PLACE turned: the record with it");
     turn(1, 2); shot("stepsroot"); turn(0, 5); run(300); shot("steps8");
+    /* SAVE + OCT+: the picture turns with the record, as printed at 1:1; and while it plays */
+    { int bad[2] = {0, 0}, n = 0, k, x, y; static uint16_t two[2][240 * 240]; sw_mark = 1;
+      for (k = 0; k < 2; k++) { knob[K_ST_STEP] = 4 * k; run(300); shot(k ? "mark4" : "mark0"); if (REC.view != k * 16384) bad[k] += 9999;
+        for (y = 0; y < 82; y++) for (x = 0; x < 82; x++) { const int u = 2 * x - 81, w = 2 * y - 81, tx = k ? y : x, ty = k ? 81 - x : y; if (u * u + w * w > 70 * 70) continue;      /* (a quarter on: its top is at the right) */
+            { const int ink = MARK_LABEL[ty * 11 + (tx >> 3)] >> (tx & 7) & 1; n += ink; bad[k] += fb[(79 + y) * 240 + 79 + x] != wb_c[ink ? WB_BG : WB_INK]; } } }
+      CHECK(!bad[0] && n > 1000, "the oxherder at 1:1: as printed (%d dots, %d wrong)", n, bad[0]); CHECK(bad[1] < 40, "  four places on: a quarter turn (%d wrong)", bad[1]);
+      sw_page = PG_MIXER; press(SW_BTN_PLAY, 60); run(2000); memcpy(two[0], fb, sizeof fb); shot("markplay"); run(130); shot("markplay2"); run(130); shot("markplay3"); run(300); memcpy(two[1], fb, sizeof fb); for (n = 0, y = 90; y < 150; y++) for (x = 90; x < 150; x++) n += two[0][y * 240 + x] != two[1][y * 240 + x]; CHECK(n > 200, "  and it goes round while it plays (%d)", n);
+      sw_mark = 0; run(700); memcpy(two[0], fb, sizeof fb); run(300); for (n = 0, y = 98; y < 142; y++) for (x = 88; x < 152; x++) if ((x - 120) * (x - 120) + (y - 120) * (y - 120) < 800) n += two[0][y * 240 + x] != fb[y * 240 + x]; CHECK(!n, "  the chord and the tempo stand still (%d)", n); press(SW_BTN_PLAY, 60); run(6000); sw_page = PG_STEPS; }
     sw_page = PG_BSTEPS; knob[K_BT_STEP] = 0; bt_note[0] = 12; bt_len[0] = 4; run(800); shot("bstep");
     press(SW_BTN_PLAY, 60);
     /* every page, at rest and with a knob turned; the setup pages; a button's list; the cards */
