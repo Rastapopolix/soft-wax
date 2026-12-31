@@ -70,7 +70,7 @@ int main(int argc, char **argv)
     SCENE(press(SW_BTN_PLAY); run(6000); fm1_in.buttons |= 4u; fm1_in.pressed |= 4u; run(500); fm1_in.enc_steps[0] += 1; run(100); shot("screen-pages");
           turn(2, 1); run(100); fm1_in.buttons = 0; run(100); sw_page = PG_DUB; fm1_in.buttons |= 2u; fm1_in.pressed |= 2u; run(50); turn(1, 1); run(100); shot("screen-help");
           fm1_in.buttons = 0; run(100); fm1_in.buttons = 1u << SW_BTN_SAVE; fm1_in.pressed |= 1u << SW_BTN_SAVE; run(700); shot("screen-save-held"));
-    SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
+    SCENE(press(SW_BTN_PLAY); run(3000); sw_page = PG_ABOUT; run(100); shot("screen-about"); turn(1, 1); mon_midi(&mon_min, 0x90, 48, 100); mon_midi(&mon_mout, 0x91, 60, 96); mon_line(mon_out, "output[1].volts=0.583", 21); mon_line(mon_in, "change(1,1)", 11); run(100); shot("screen-monitor"); mon_min = mon_mout = 0; mon_out[0] = mon_in[0] = 0; turn(1, 1); run(100); shot("screen-about-code"); turn(1, -1); turn(1, -1); turn(1, -1); run(100); shot("screen-about-mark"));
     SCENE(sw_day = 1; sw_theme(); press(SW_BTN_PLAY); run(9000); to(4); shot("screen-day"));
     SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; press(SW_BTN_PLAY); sw_page = PG_DRUMS; run(9000); to(4); shot("screen-drums"));   /* (the pages by name: buttons move) */
     SCENE(knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; knob[K_FEEDBACK] = 40; press(SW_BTN_PLAY); sw_page = PG_DSEND; run(4000);
