@@ -24,12 +24,12 @@ Soft Wax is a dub chord firmware for the M-VAVE FM-1. It plays one chord voice, 
 four-line delay that you play like an instrument. The screen is a record. It turns once a bar, and the echoes cut
 marks into its grooves.
 
-This guide is for **Soft Wax 2.0** and the newer builds after it. Save a sound you like as a
+This guide is for **Soft Wax 2.1** and the newer builds after it. Save a sound you like as a
 [preset](#presets), or set POWER ON to RESUME: otherwise settings you haven't saved are gone when you switch off.
 
 **Which build you have:** every build is numbered, one up at every change. The number is at the foot of the
-power-on screen and of the PRESETS page, and on the ABOUT page (the last under GLO): `2.0 BUILD` and its
-number for the release, or `BUILD` and a higher number for a newer test build. The install page shows both. Give the number when you report
+power-on screen and of the PRESETS page, and on the ABOUT page (the last under GLO): `2.1 BUILD` and its
+number for the release, or `BUILD` and a higher number for a newer test build. Give the number when you report
 something.
 
 > **In short:** press a white key for a chord, press PLAY and play in time (PATTERN on SEQ for a groove of its own), then ride FEEDBACK and ECHO CUTOFF on the FX
@@ -51,8 +51,7 @@ Contents: [Install](#install) · [First five minutes](#first-five-minutes) · [T
 2. Open the [install page](https://rastapopolix.github.io/soft-wax/install/) in Chrome or Edge. Allow MIDI when the
    browser asks.
 3. Press **INSTALL SOFT WAX**: the current release. **First Pressing**, under it, is the same Soft Wax with its
-   [older screen](#first-pressing). **THE BETA**, when there is one, is what comes next, for trying early: your presets
-   stay, and installing the release again takes you back. To install a file
+   [older screen](#first-pressing). To install a file
    you downloaded (from the page itself, or an older one from the [releases](https://github.com/Rastapopolix/soft-wax/releases)),
    pick it under **A file from this computer**. Tessera's
    [web installer](https://rastapopolix.github.io/tessera/webapp/installer/) takes the same file as a local file.

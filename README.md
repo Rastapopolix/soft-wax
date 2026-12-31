@@ -18,13 +18,13 @@ one another. Around them sit a reverb, a chorus and a tape stage.
 [simulator](https://rastapopolix.github.io/soft-wax/sim/): the whole firmware in the browser, to try it without an FM-1.
 **Video:** [the Soft Wax 1.0 tour](https://www.youtube.com/watch?v=oNbP4YoLAOc), and [an ambient dub techno jam](https://www.youtube.com/watch?v=GrFn0kVJt7A): the chord stabs are the FM-1, and Soft Wax plays the rest on Elektron boxes over MIDI.
 
-**Status:** Soft Wax 2.0 ([release notes](docs/releases/2.0.md); [1.3](docs/releases/1.3.md), [1.2.1](docs/releases/1.2.1.md), [1.2](docs/releases/1.2.md), [1.1](docs/releases/1.1.md), [1.0](docs/releases/1.0.md) was the first release). It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
+**Status:** Soft Wax 2.1 ([release notes](docs/releases/2.1.md); [2.0](docs/releases/2.0.md), [1.3](docs/releases/1.3.md), [1.2.1](docs/releases/1.2.1.md), [1.2](docs/releases/1.2.md), [1.1](docs/releases/1.1.md), [1.0](docs/releases/1.0.md) was the first release). It is built on [Tessera](https://github.com/Rastapopolix/tessera)'s
 platform, as a separate firmware with its own identity. How to play it: the [manual](https://rastapopolix.github.io/soft-wax/manual/) (made from the [user guide](docs/GUIDE.md) by `tools/gen_manual.py`).
 
-**The release:** [Soft Wax 2.0](https://github.com/Rastapopolix/soft-wax/releases/latest), installed from the
+**The release:** [Soft Wax 2.1](https://github.com/Rastapopolix/soft-wax/releases/latest), installed from the
 [install page](https://rastapopolix.github.io/soft-wax/install/) (or its `.fwsc` with Tessera's web installer, as a local file).
 **The newest build** (from `main`, replaced at every merge): [softwax.fwsc](https://github.com/Rastapopolix/soft-wax/releases/download/dev/softwax.fwsc).
-Builds are numbered: the FM-1 shows its own at power-on and on the PRESETS page (a release: `2.0 BUILD n`).
+Builds are numbered: the FM-1 shows its own at power-on and on the PRESETS page (a release: `2.1 BUILD n`).
 
 ## The sound
 
