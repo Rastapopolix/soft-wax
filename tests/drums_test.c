@@ -70,6 +70,22 @@ int main(void){static const uint32_t IO[][2]={{0x10000u,0x60000u},{0x1C00000u,0x
     knob[K_KK_TUNE] = KT_KEY; snd_load(0); ok(!knob[K_KK_TUNE], "a built-in sound: OFF, the kick as it was made");
     sw_init(); knob[K_PATTERN] = PAT_SKANK; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
  }
+ {  /* KIT 2's other three (Theo 2026-12-31): SNARE TUNE and PERC TUNE in semitones, HATS DECAY their length and not their tone; at 0 all as made */
+    char v[16];
+    ok(knob[K_SN_TUNE] == 12 && knob[K_HAT_DEC] == 10 && knob[K_PC_TUNE] == 12, "KIT 2: 0 at power-on"); sw_val_text(K_SN_TUNE, v); ok(!strcmp(v, "0"), "shown 0 (%s)", v);
+    app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
+    ok(E.drums.p[DR_SNARE].tune == 0.0f && E.drums.p[DR_PERC].tune == 0.0f && E.drums.p[DR_SNARE].decay == 0.18f && E.drums.p[DR_PERC].decay == 0.12f && E.drums.p[DR_HATS].decay == 0.053f && E.drums.p[DR_KICK].decay == 0.42f, "  each drum as it was made, exactly");
+    for (int t = 0; t < SN_TYPES; t++) { static Drums S; float dp[3]; for (int j = 0; j < 3; j++) { knob[K_SN_TUNE] = (uint8_t)(12 * j); app_frame(fm1_ms += 17); app_frame(fm1_ms += 17); drums_init(&S); S.sn = t; S.p[DR_SNARE] = E.drums.p[DR_SNARE]; drums_hit(&S, DR_SNARE, 1.0f); dp[j] = S.v[DR_SNARE].dp; } ok(fabsf(dp[0] / dp[1] - 0.5f) < 0.001f && fabsf(dp[2] / dp[1] - 2.0f) < 0.002f, "SNARE TUNE: an octave each way (%s)", SN_NAME[t]); }
+    knob[K_SN_TUNE] = 12;
+    for (int t = 0; t < PC_TYPES; t++) { static Drums S; float dp[3]; for (int j = 0; j < 3; j++) { knob[K_PC_TUNE] = (uint8_t)(12 * j); app_frame(fm1_ms += 17); app_frame(fm1_ms += 17); drums_init(&S); S.pc = t; S.p[DR_PERC] = E.drums.p[DR_PERC]; drums_hit(&S, DR_PERC, 1.0f); dp[j] = t == PC_SHAKER ? S.v[DR_PERC].kl : S.v[DR_PERC].dp; }
+        ok(t == PC_SHAKER ? dp[0] < dp[1] && dp[1] < dp[2] && dp[2] < 1.0f : fabsf(dp[0] / dp[1] - 0.5f) < 0.001f && fabsf(dp[2] / dp[1] - 2.0f) < 0.002f, "PERC TUNE: an octave each way (%s)", PC_NAME[t]); }
+    knob[K_PC_TUNE] = 12;
+    { static Drums S; float len[3], hp[3]; for (int j = 0; j < 3; j++) { knob[K_HAT_DEC] = (uint8_t)(10 * j); app_frame(fm1_ms += 17); app_frame(fm1_ms += 17); drums_init(&S); S.p[DR_HATS] = E.drums.p[DR_HATS]; drums_hit(&S, DR_HATS, 1.0f); hp[j] = S.v[DR_HATS].dp; int n = 0; while (S.v[DR_HATS].on && n < 88200) { float l[BLOCK] = {0}, r[BLOCK] = {0}; drums_block(&S, l, r, 0, 0, BLOCK); n += BLOCK; } len[j] = n / 44100.0f; }
+      printf("HATS DECAY -10, 0, +10: %.3f %.3f %.3f s\n", len[0], len[1], len[2]); ok(len[0] < 0.3f * len[1] && len[2] > 3.8f * len[1] && len[2] < 4.2f * len[1], "HATS DECAY: a quarter to four times as long"); ok(hp[0] == hp[1] && hp[1] == hp[2], "  their tone the same"); }
+    sw_val_text(K_HAT_DEC, v); ok(!strcmp(v, "+10"), "shown +10 (%s)", v);
+    snd_load(0); ok(knob[K_SN_TUNE] == 12 && knob[K_HAT_DEC] == 10 && knob[K_PC_TUNE] == 12, "a built-in sound: each as made");
+    sw_init(); knob[K_PATTERN] = PAT_SKANK; knob[K_DR_BANK] = 3; knob[K_DR_DENS] = 14; app_frame(fm1_ms += 17); app_frame(fm1_ms += 17);
+ }
  {  /* PERC: TICK .. TOM, and a SHAKER (noise, short, a soft onset) */
     ok(knob[K_PERC] == PC_WOOD, "PERC: WOOD at power-on");
     static Drums S; drums_init(&S); S.pc = PC_SHAKER; S.p[DR_PERC].decay = 0.12f; drums_hit(&S, DR_PERC, 1.0f);

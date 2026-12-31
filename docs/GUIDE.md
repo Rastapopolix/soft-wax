@@ -896,7 +896,13 @@ techno). PERC picks its sound: **TICK**, **WOOD** (at power-on), **LOW**, **TOM*
 **WOOD** (a low one), **CLAVE**, **STICK** (a cross-stick), **RIM** (a rimshot; at power-on) or **SNARE** (a tight,
 snappy snare).
 
-**KIT 2**: KICK TUNE, the kick's pitch. **KEY** (at power-on) puts it on SCALE's KEY, so it sits on the tonic while the
+**KIT 2** has a knob for each drum, in KIT's order: KICK TUNE, SNARE TUNE, HATS DECAY, PERC TUNE.
+
+SNARE TUNE and PERC TUNE move those two up or down by up to 12 semitones; SHAKER gets darker or brighter. HATS DECAY is how
+long the hats ring, from a tick (left) to open (right), and leaves their tone alone, where HATS on KIT moves both. At 0 each
+is as it was made.
+
+KICK TUNE is the kick's pitch. **KEY** (at power-on) puts it on SCALE's KEY, so it sits on the tonic while the
 stabs' roots move. The octave is the kick's own, from D (37 Hz) up to C (65 Hz) and C# (69 Hz). **KEY-12** to **KEY+12** are semitones from
 there. **OFF** leaves each KICK at the pitch it was made at, 45 to 52 Hz. The built-in sounds, and presets saved before
 KICK TUNE, load with it OFF, so they sound as they did. It moves only Soft Wax's own kick: the notes sent over MIDI stay

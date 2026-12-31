@@ -341,6 +341,7 @@ static const char *wb_whole(const Record *r, int i)
         {"INVERSION", "INVERT"}, {"ECHO CUTOFF", "CUTOFF"}, {"ECHO RESO", "RESO"}, {"ECHO DRIVE", "DRIVE"}, {"STAB LEVEL", "STABS"}, {"DRUM LEVEL", "DRUMS"}, {"BASS LEVEL", "BASS"}, {"PAD LEVEL", "PAD"},
         {"ENV AMOUNT", "ENV AMT"}, {"F ATTACK", "ATTACK"}, {"F DECAY", "DECAY"}, {"F SUSTAIN", "SUS"}, {"F RELEASE", "RELEASE"}, {"SUSTAIN", "SUS"}, {"REVERB DECAY", "DECAY"}, {"SATURATE", "SATUR"},
         {"DRUM BANK", "BANK"}, {"DRUM X", "X"}, {"DRUM Y", "Y"}, {"DRUM DENSITY", "DENSITY"}, {"KICK LEVEL", "KICK"}, {"SNARE LEVEL", "SNARE"}, {"HATS LEVEL", "HATS"}, {"PERC LEVEL", "PERC"},
+        {"SNARE TUNE", "SNR TUNE"}, {"HATS DECAY", "H DEC"}, {"PERC TUNE", "P TUNE"},
         {"SNARE SEND", "SNARE"}, {"HATS SEND", "HATS"}, {"PERC SEND", "PERC"}, {"EUCLID HATS", "EUC HATS"}, {"EUCLID PERC", "EUC PERC"}, {"EUCLID TURN", "TURN"}, {"DRUM FILL", "FILL"}, {"CHORDS OUT", "CHORDS"},
         {"BASS PLACE", "PLACE"}, {"BASS NOTE", "NOTE"}, {"NOTE LENGTH", "LENGTH"}, {"DRUM LANES", "LANES"}, {"HATS CH", "HAT CH"}, {"PERC CH", "PRC CH"}, {"SNARE NOTE", "SNR NOTE"},
         {"HATS NOTE", "HAT NT"}, {"PERC NOTE", "PRC NT"}, {"DRUM CC", "DRM CC"}, {"CHORD CC", "CHD CC"}};

@@ -229,7 +229,7 @@ enum {
     K_ST_STEP, K_ST_ROOT, K_ST_LEN, K_ST_VEL,            /* STEPS: the loop's place under the needle */
     K_DR_BANK, K_DR_X, K_DR_Y, K_DR_DENS,                /* DRUMS (LFO's first): an ATLAS map, where on it, how busy */
     K_KICK, K_SNARE, K_HATS, K_PERC,                     /* KIT: KICK, SNARE, PERC: their sounds; HATS from tight (high, short) to deep (low, long) */
-    K_KK_TUNE, K_K2_SPARE1, K_K2_SPARE2, K_K2_SPARE3,    /* KIT 2: KICK TUNE, the kick on KEY's root */
+    K_KK_TUNE, K_SN_TUNE, K_HAT_DEC, K_PC_TUNE,          /* KIT 2: a knob a drum, as KIT: KICK TUNE, the kick on KEY's root; SNARE and PERC in semitones, HATS' length alone (Theo 2026-12-31) */
     K_KICK_LVL, K_SN_LVL, K_HAT_LVL, K_PC_LVL,           /* MIX: the drums' levels */
     K_DR_THROW, K_SN_SEND, K_HAT_SEND, K_PC_SEND,        /* SENDS: what THROW catches (THROW TO); the drums into the echoes (the kick stays dry) */
     K_EU_HATS, K_EU_PERC, K_EU_TURN, K_DR_FILL,          /* VARY (LFO a sixth time): the hats and percussion Euclidean (0: the map's), turned; a fill every fourth bar */
@@ -287,7 +287,7 @@ static const char *const PR_KEY_NAME[K_COUNT] = {   /* FROZEN: the names as they
     "STEP", "ROOT", "LENGTH", "VELOCITY",
     "DRUM BANK", "DRUM X", "DRUM Y", "DENSITY",
     "KICK SOUND", "SNARE", "HATS", "PERC SOUND",
-    "KICK TUNE", "", "", "",
+    "KICK TUNE", "SNARE TUNE", "HATS DECAY", "PERC TUNE",
     "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
     "THROW TARGET", "SNARE SEND", "HATS SEND", "PERC SEND",
     "EUCLID HATS", "EUCLID PERC", "EUCLID TURN", "DRUM FILL",
@@ -339,7 +339,7 @@ static const char *const K_NAME[K_COUNT] = {
     "PLACE", "ROOT", "LENGTH", "VELOCITY",                /* (PLACE: "STEPS PLACE" at the foot, not STEPS STEP) */
     "DRUM BANK", "DRUM X", "DRUM Y", "DRUM DENSITY",
     "KICK", "SNARE", "HATS", "PERC",
-    "KICK TUNE", "", "", "",
+    "KICK TUNE", "SNARE TUNE", "HATS DECAY", "PERC TUNE",
     "KICK LEVEL", "SNARE LEVEL", "HATS LEVEL", "PERC LEVEL",
     "THROW TO", "SNARE SEND", "HATS SEND", "PERC SEND",
     "EUCLID HATS", "EUCLID PERC", "EUCLID TURN", "DRUM FILL",
@@ -391,7 +391,7 @@ static uint8_t K_MAX[K_COUNT] = {
     LP_MAX - 1, 48, 15, 20,
     3, 20, 20, 20,
     KK_TYPES - 1, SN_TYPES - 1, 20, PC_TYPES - 1,
-    KT_KEY + 12, 0, 0, 0,                               /* (KICK TUNE: OFF, KEY-12 .. KEY+12) */
+    KT_KEY + 12, 24, 20, 24,                            /* (KICK TUNE: OFF, KEY-12 .. KEY+12; SNARE, PERC TUNE: 12 as made; HATS DECAY: 10) */
     20, 20, 20, 20,
     TH_COUNT - 1, 20, 20, 20,
     16, 16, 15, 10,
@@ -443,7 +443,7 @@ static uint8_t knob[K_COUNT] = {                        /* the power-on sound: t
     0, 0, 1, 16,
     0, 10, 10, 12,
     KK_DUB, SN_RIM, 10, PC_WOOD,
-    KT_KEY, 0, 0, 0,
+    KT_KEY, 12, 10, 12,
     18, 12, 7, 9,
     TH_STAB, 0, 0, 0,
     0, 0, 0, 0,
@@ -546,7 +546,7 @@ static const char *const K_SHORT[K_COUNT] = {        /* four letters, as Tessera
     "STEP", "ROOT", "LEN", "VEL",
     "BANK", "X", "Y", "DENS",
     "KICK", "SNR", "HATS", "PERC",
-    "KTUN", "", "", "",
+    "KTUN", "STUN", "HDEC", "PTUN",
     "K LV", "S LV", "H LV", "P LV",
     "THRW", "SSND", "HSND", "PSND",
     "E HT", "E PC", "TURN", "FILL",
@@ -815,7 +815,7 @@ static uint8_t ln_div_of(float s16)                     /* the division nearest 
 }
 static int sw_spare(uint32_t k)                         /* an empty place on a page: nothing drawn, nothing kept (a setting takes it later) */
 {
-    return (k >= K_K2_SPARE1 && k <= K_K2_SPARE3) || k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE || k == K_CW_SPARE1 || k == K_CW_SPARE2;
+    return k == K_DT_SPARE1 || k == K_DT_SPARE2 || k == K_MD_SPARE2 || k == K_MO_SPARE || k == K_CW_SPARE1 || k == K_CW_SPARE2;
 }
 static int sw_no_macro(uint32_t k)
 {
@@ -1068,8 +1068,8 @@ static void sw_apply(void)
         static const float DEC[DR_N] = {0.42f, 0.18f, 0.053f, 0.12f};   /* decays at 10 (s) */
         for (i = 0; i < DR_N; i++) {
             float sh = i == DR_HATS ? sw_kf[K_HATS] - 10.0f : 0.0f;   /* (KICK, SNARE, PERC: a choice of sounds, each as made) */
-            E.drums.p[i].tune = -0.8f * sh;
-            E.drums.p[i].decay = DEC[i] * fm_exp2f(0.18f * sh);
+            E.drums.p[i].tune = i == DR_SNARE ? sw_kf[K_SN_TUNE] - 12.0f : i == DR_PERC ? sw_kf[K_PC_TUNE] - 12.0f : -0.8f * sh;   /* (KIT 2) */
+            E.drums.p[i].decay = DEC[i] * fm_exp2f(i == DR_HATS ? 0.18f * sh + 0.2f * (sw_kf[K_HAT_DEC] - 10.0f) : 0.0f);   /* (HATS DECAY: a quarter .. four times as long) */
             E.drums.p[i].level = 0.05f * (float)kv[K_KICK_LVL + i];
             E.drums.send[i] = i == DR_KICK ? 0.0f : sw_k20(K_SN_SEND + i - 1u);   /* SENDS: into the echoes (the kick: none) */
         }
@@ -1581,7 +1581,9 @@ static void sw_val_text(uint32_t i, char *v)            /* a knob's value as sho
         if (k != KT_KEY) fmt_int(v + str_len(v), (int32_t)k - (int32_t)KT_KEY);
         return;
     case K_PERC: n = PC_NAME[k < PC_TYPES ? k : PC_WOOD]; break;
-    case K_HATS:                                        /* TIGHT .. DEEP, 0 as made */
+    case K_SN_TUNE: case K_PC_TUNE:                     /* semitones, 0 as made */
+        if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
+    case K_HATS: case K_HAT_DEC:                        /* TIGHT .. DEEP, SHORT .. LONG, 0 as made */
         if (k > 10u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 10); else fmt_int(v, (int32_t)k - 10); return;
     case K_TRANSPOSE: if (k > 12u) v[0] = '+', fmt_int(v + 1, (int32_t)k - 12); else fmt_int(v, (int32_t)k - 12); return;
     case K_KMODE: n = k ? "NOTES" : "CHORDS"; break;
