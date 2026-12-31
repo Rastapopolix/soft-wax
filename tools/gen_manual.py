@@ -230,7 +230,7 @@ footer { border-top: 2px dotted var(--ink); padding: 32px 0 64px; font-size: 13p
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="day-look" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="-1 0 0 0 .9412 0 -1 0 0 .9098 0 0 -1 0 .8314 0 0 0 1 0"/></filter></svg>
 <div class="wrap">
-<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="softwax-manual.pdf">PDF</a><button type="button" id="theme">NIGHT</button></nav></header>
+<header class="top"><a class="brand" href="../"><img src="../img/icon.svg" alt="">SOFT WAX</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../sim/">TRY</a><a href="../editor/">EDITOR</a><a href="softwax-manual.pdf">PDF</a><button type="button" id="theme">NIGHT</button></nav></header>
 <div class="cols">
 <nav class="toc" aria-label="Contents"><span class="etch">CONTENTS</span><ol>
 @TOC@
