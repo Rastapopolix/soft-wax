@@ -78,7 +78,7 @@ int main(void)
         static const char *const WS[3] = {"ii.wsyn.play_note(-2,4)", "ii.wsyn.play_note(-3,4)", "ii.wsyn.play_note(-0.417,4)"};
         ok(knob[K_CW_JFOCT] == 2 && knob[K_CW_WSOCT] == 2, "power-on: as played");
         sw_val_text(K_CW_JFOCT, v); ok(!strcmp(v, "0"), "it reads 0");
-        sw_groove = 0; knob[K_CW_JF] = CI_BASS; knob[K_CW_WS] = CI_BASS; run(0.3f);
+        sw_groove = 0; knob[K_CW_JF] = CI_BASS; knob[K_CW_WS] = CI_BASS; run(0.4f);
         at = nsaid; cw_bass(48, 0.8f); run(0.1f);
         ok(has(at, "ii.jf.play_note(0,4)") == 1 && has(at, "ii.wsyn.play_note(0,4)") == 1, "0: C3 at 0 V on both");
         knob[K_CW_JFOCT] = 3; knob[K_CW_WSOCT] = 0; frame(); run(0.1f);
@@ -96,7 +96,10 @@ int main(void)
     {   /* PAD: the pad's chord held on JF and W/, a voice a note; let go on a mute, on OFF, before a set-up */
         uint32_t held, n, m;
         sw_groove = 0; knob[K_CW_OUT1] = knob[K_CW_OUT2] = knob[K_CW_OUT3] = 0; knob[K_PD_LEVEL] = 0; knob[K_PD_NOTES] = 3; knob[K_PD_EVOLVE] = 0;
-        knob[K_CW_JF] = CI_PAD; knob[K_CW_WS] = 0; at = nsaid; run(0.3f);
+        knob[K_CW_JF] = CI_PAD; knob[K_CW_WS] = 0; at = nsaid; run(0.1f); sw_stab(48, 0.8f); run(0.15f);
+        ok(has(at, "ii.jf.mode(1)") == 1 && !has(at, "play_voice("), "JF just on, a chord played: nothing to it for 0.3 s");
+        run(0.15f); ok(has(at, "ii.jf.play_voice(") >= 3u && !has(at, ",0)\n"), "then the chord, held");
+        knob[K_CW_JF] = 0; run(0.1f); sw_release(); run(24); knob[K_CW_JF] = CI_PAD; at = nsaid; run(0.5f);
         sw_val_text(K_CW_JF, v); ok(!strcmp(v, "PAD"), "JF: PAD");
         ok(E.pad.track == 1, "PAD LEVEL OFF: the pad's chord followed");
         at = nsaid; sw_stab(48, 0.8f); run(0.1f); held = has(at, "ii.jf.play_voice(");

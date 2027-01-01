@@ -123,9 +123,11 @@ static struct {
     volatile uint8_t ii_w;                              /* (written by the events) */
     uint8_t ii_r;
     uint8_t pt[2][6], pc[2][6], pn[2];                  /* PAD on JF, W/: each voice's note wanted and sent (+ CW_PB; 0: none), the next voice */
+    uint16_t rest;                                      /* blocks until JF takes calls (CW_REST) */
     uint8_t in_v[2], in_seq[2], in_high;                /* each input's last value applied (+ 1: 0 none), the count heard, a key's state */
 } cx SW_POOL;
 #define CW_NONE (-32768)
+#define CW_REST 414u                                    /* 0.3 s: JF rings its voices as it goes into mode(1), and crow gives a call up after two tries */
 static void cx_boot(void) { uint32_t o; memset(&cx, 0, sizeof cx); for (o = 0; o < 4u; o++) cx.sent[o] = CW_NONE; }
 static int cw_pulsed(uint32_t m) { return m >= CW_CLOCK && m <= CW_BTRIG; }
 static int32_t cw_mv(int32_t note) { int32_t s = note - 48; return (s * 1000 + (s < 0 ? -6 : 6)) / 12; }
@@ -182,7 +184,12 @@ static int cw_setup(uint32_t step)                      /* the set-up's line ste
         d = cw_s(d, "input["); *d++ = (char)('1' + o);
         return cw_line(b, cw_s(d, sw_kv[K_CW_IN1 + o] ? "].mode('stream',0.02)" : "].mode('none')"));
     }
-    if (step == 8u) return sw_kv[K_CW_JF] ? cw_line(b, cw_s(b, "ii.pullup(true) ii.jf.mode(1)")) : 1;
+    if (step == 8u) {
+        if (!sw_kv[K_CW_JF]) return 1;
+        if (!cw_line(b, cw_s(b, "ii.pullup(true) ii.jf.mode(1)"))) return 0;
+        cx.rest = CW_REST;
+        return 1;
+    }
     return sw_kv[K_CW_WS] ? cw_line(b, cw_s(b, sw_kv[K_CW_WS] == CI_PAD ? "ii.pullup(true) ii.wsyn.ar_mode(0)" : "ii.pullup(true) ii.wsyn.ar_mode(1)")) : 1;
 }
 static void cw_input(uint32_t i, uint32_t v)            /* an input's value as a FADERS link's CC value */
@@ -235,7 +242,7 @@ static int cw_pad_send(void)                            /* the voices' changes, 
     for (m = 0; m < 2u; m++)
         for (v = 0; v < 6u; v++) {
             t = cx.pt[m][v]; c = cx.pc[m][v];
-            if (t == c) continue;
+            if (t == c || (!m && cx.rest)) continue;    /* (JF resting: when it is done) */
             d = cw_s(b, m ? "ii.wsyn.play_voice(" : "ii.jf.play_voice(");
             *d++ = (char)('1' + v); *d++ = ',';
             d = cw_volts(d, cw_mv((int32_t)(t ? t : c) - CW_PB));   /* (let go: at the pitch it had) */
@@ -248,6 +255,7 @@ static void cw_tick(void)                               /* each audio block (mo_
 {
     char b[48], *d;
     uint32_t key = cw_key(), o, i;
+    if (cx.rest) cx.rest--;
     if (uh_crow && key != cx.key) {                     /* (PAD's held notes let go before a set-up, or all OFF; kept in mind while no crow is there) */
         memset(cx.pt, 0, sizeof cx.pt);
         if (!cw_pad_send()) return;
@@ -277,6 +285,7 @@ static void cw_tick(void)                               /* each audio block (mo_
     }
     while (cx.ii_r != cx.ii_w) {                        /* ii: "ii.jf.play_note(0.25,4)" */
         i = cx.ii_r % CW_II;
+        if (!cx.ii_m[i] && cx.rest) { cx.ii_r++; continue; }   /* (a stab or a bass note too early for JF: let go) */
         d = cw_s(b, cx.ii_m[i] ? "ii.wsyn.play_note(" : "ii.jf.play_note(");
         d = cw_volts(d, cw_mv(cx.ii_n[i]) + 1000 * ((int32_t)sw_kv[K_CW_JFOCT + cx.ii_m[i]] - 2)); *d++ = ',';
         d = cw_volts(d, (int32_t)cx.ii_v[i] * 100);
