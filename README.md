@@ -167,6 +167,8 @@ make demos        # build/render, then out/*.wav: ten scenes at 110 BPM in C min
 
 ## License
 
+By Theo Dainis. Coded by Claude; designed with love and an obsessive attention to detail.
+
 GPL-3.0-only (`LICENSE`). Samarkanda is Xaoc Devices' module: Soft Wax borrows its idea of four routable delay lines,
 not its design or code.
 
